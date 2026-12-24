@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "thephonemod",
+  "version": "${version}",
+  "name": "The Phone Mod",
+  "description": "One phone for everything: calls, texts, FaceTime, YouTube, a sharp fast camera, charms and cases, folders, a useful lock screen and goals for everything. Works across servers.",
+  "authors": ["kagaries", "nickklips", "reking", "javadawg"],
+  "license": "MIT",
+  "icon": "assets/phonelink/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.phonelink.PhoneLink"],
+    "voicechat": ["dev.phonelink.voice.PhoneLinkVoicechat"]
+  },
+  "mixins": ["phonelink.mixins.json"],
+  "depends": { "fabricloader": ">=0.17.0", "fabric-api": "*", "minecraft": "${minecraft}", "java": ">=${java}" },
+  "breaks": { "phonelink": "*", "pixelphone": "*", "pixellink": "*" },
+  "suggests": { "voicechat": "*" },
+  "jars": [
+    { "file": "META-INF/jars/concentus-1.0.2.jar" },
+    { "file": "META-INF/jars/jcef-api-146.0.10.jar" },
+    { "file": "META-INF/jars/jcodec-0.2.5.jar" },
+    { "file": "META-INF/jars/jcodec-javase-0.2.5.jar" },
+    { "file": "META-INF/jars/phonelink-browser.jar" }
+  ]
+}

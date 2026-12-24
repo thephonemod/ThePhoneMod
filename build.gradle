@@ -1,0 +1,249 @@
+plugins {
+    id 'java'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+// src/main is shared, version specific code is in the folders listed here
+def versions = [
+    '26.3'   : [api: '0.169.0+26.3', java: 25, remap: false, src: ['main', 'mc26', 'mc26.3']],
+    '26.2'   : [api: '0.161.2+26.2', java: 25, remap: false, src: ['main', 'mc26', 'glfw', 'mc26.2']],
+    '1.21.11': [api: '0.141.7+1.21.11', java: 21, remap: true, src: ['main', 'glfw', 'mc1.21.11']],
+]
+def bundled = ['concentus-1.0.2', 'jcodec-0.2.5', 'jcodec-javase-0.2.5', 'jcef-api-146.0.10']
+def browserJar = tasks.register('browserJar', Jar) {
+    archiveFileName = 'phonelink-browser.jar'
+    destinationDirectory = layout.buildDirectory.dir('browser')
+}
+// Optional extra public release key, built into the mod and the relay
+def ownKey = file(providers.gradleProperty('releaseKey').getOrElse('release-key.txt'))
+
+allprojects {
+    group = rootProject.maven_group
+    version = rootProject.mod_version
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xmaxerrs', '2000', '-nowarn']
+    }
+}
+
+subprojects {
+    def mc = project.name
+    def v = versions[mc]
+    def home = rootProject.projectDir
+    apply plugin: v.remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+    version = "${rootProject.mod_version}+${mc}"
+    base { archivesName = rootProject.archives_base_name }
+
+    repositories {
+        mavenCentral()
+        maven { name = 'Henkelmax'; url = 'https://maven.maxhenkel.de/repository/public' }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs = v.src.collect { new File(home, "src/${it}/java") }
+            resources.srcDirs = v.src.collect { new File(home, "src/${it}/resources") }
+        }
+        mcef {
+            java.srcDirs = [new File(home, 'src/mcef/java'), new File(home, "src/mcef/${mc == '26.3' ? 'renderpearl' : 'blaze3d'}")]
+            compileClasspath += sourceSets.main.compileClasspath
+        }
+        main { compileClasspath += sourceSets.mcef.output }
+        devtest {
+            def dirs = ['devtest', "devtest-${mc}"]
+            java.srcDirs = dirs.collect { new File(home, "src/${it}/java") }
+            resources.srcDirs = dirs.collect { new File(home, "src/${it}/resources") }
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+    }
+
+    configurations { prodMods }
+    dependencies {
+        minecraft "com.mojang:minecraft:${mc}"
+        if (v.remap) {
+            mappings loom.officialMojangMappings()
+            modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+            modImplementation "net.fabricmc.fabric-api:fabric-api:${v.api}"
+        } else {
+            implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+            implementation "net.fabricmc.fabric-api:fabric-api:${v.api}"
+        }
+        bundled.each { n -> implementation files(new File(home, "libs/${n}.jar")) }
+        implementation files(browserJar)
+        compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.6.27'
+        prodMods "net.fabricmc.fabric-api:fabric-api:${v.api}"
+    }
+
+    loom {
+        mods {
+            thephonemod { sourceSet sourceSets.main }
+            thephonemoddev { sourceSet sourceSets.devtest }
+        }
+        runs {
+            ['A', 'B'].each { who ->
+                register("client${who}") {
+                    client()
+                    source sourceSets.devtest
+                    runDir "../../run/${mc}/${who}"
+                    programArgs '--username', "Tester${who}", '--width', '1280', '--height', '720'
+                    vmArgs '-Dphonelink.selftest=1', '-Xmx1536m'
+                }
+            }
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach { options.release = v.java }
+
+    processResources {
+        def values = [version: project.version.toString(), minecraft: "~${mc}".toString(), java: v.java.toString()]
+        inputs.properties values
+        filesMatching(['fabric.mod.json', 'phonelink.mixins.json']) { expand values }
+        if (ownKey.exists()) {
+            from(ownKey) { rename { 'the-phone-mod-release-key.txt' } }
+        }
+    }
+
+    jar {
+        from(new File(home, 'libs')) {
+            include bundled.collect { "${it}.jar" }
+            into 'META-INF/jars'
+        }
+        from(browserJar) { into 'META-INF/jars' }
+    }
+
+    processDevtestResources {
+        def m = [mixins: v.src.contains('glfw') ? '"quiet.mixins.json"' : '']
+        inputs.properties m
+        filesMatching('fabric.mod.json') { expand m }
+    }
+    tasks.register('devtestJar', Jar) {
+        archiveClassifier = 'driver'
+        destinationDirectory = layout.buildDirectory.dir(v.remap ? 'tmp/driver' : 'driver')
+        from sourceSets.devtest.output
+    }
+    if (v.remap) {
+        tasks.register('remapDevtestJar', net.fabricmc.loom.task.RemapJarTask) {
+            inputFile = devtestJar.archiveFile
+            archiveClassifier = 'driver'
+            destinationDirectory = layout.buildDirectory.dir('driver')
+        }
+    }
+
+    // Runs the built jar like a launcher would: gradlew :1.21.11:prodClient -Pwho=A uses run/1.21.11/A
+    def who = providers.gradleProperty('who').getOrElse('prod')
+    tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+        group = 'phone'
+        mods.setFrom(configurations.prodMods)
+        outputs.upToDateWhen { false }
+        runDir = new File(home, "run/${mc}/${who}")
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(v.java) }
+        jvmArgs.addAll("-Xmx${providers.gradleProperty('mem').getOrElse('1536m')}", '-Dphonelink.selftest=1')
+        programArgs.addAll('--username', "Tester${who}", '--width', '1280', '--height', '720')
+    }
+}
+
+
+sourceSets {
+    main { java.srcDirs = []; resources.srcDirs = [] }
+    browserApi {
+        java.srcDirs = ['src/main/java']
+        java.include 'dev/phonelink/browser/api/**'
+        resources.srcDirs = []
+    }
+    relay {
+        compileClasspath = files('libs/relay/phonelink-relay.jar')
+    }
+    // Nested mod, the CEF classes have to be in org.cef.browser
+    browser {
+        java.srcDirs = ['src/browser/java']
+        resources.srcDirs = ['src/browser/resources']
+        compileClasspath = files('libs/jcef-api-146.0.10.jar') + browserApi.output
+    }
+    paper {
+        java.srcDirs = ['src/paper/java']
+        resources.srcDirs = ['src/paper/resources']
+        compileClasspath += sourceSets.relay.output
+    }
+}
+repositories {
+    mavenCentral()
+    maven { name = 'Paper'; url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+dependencies {
+    paperCompileOnly 'io.papermc.paper:paper-api:26.3.build.277-stable'
+}
+jar.enabled = false
+tasks.named('compileBrowserJava') { options.release = 21 }
+tasks.named('compileBrowserApiJava') { options.release = 21 }
+browserJar.configure { from sourceSets.browser.output }
+
+// The relay supports Java 17+
+tasks.named('compileRelayJava') { options.release = 17 }
+
+tasks.register('relayJar', Jar) {
+    description = 'Builds the relay: PhoneLink\'s, with the parts in src/relay replaced.'
+    group = 'phone'
+    archiveFileName = 'the-phone-mod-relay.jar'
+    destinationDirectory = file('release/relay')
+    from sourceSets.relay.output
+    from(zipTree('libs/relay/phonelink-relay.jar')) {
+        exclude 'dev/phonelink/relay/RelayActivities*.class', 'dev/phonelink/relay/RelayCore*.class', 'META-INF/MANIFEST.MF'
+    }
+    if (ownKey.exists()) {
+        from(ownKey) { rename { 'the-phone-mod-release-key.txt' } }
+    }
+    manifest { attributes 'Main-Class': 'dev.phonelink.relay.Start' }
+}
+
+processPaperResources {
+    def m = [version: rootProject.relay_version]
+    inputs.properties m
+    filesMatching('plugin.yml') { expand m }
+}
+tasks.named('compilePaperJava') { options.release = 25 }
+
+tasks.register('relayPlugin', Jar) {
+    description = 'Builds the relay as a plugin for a Paper server.'
+    group = 'phone'
+    archiveFileName = "ThePhoneModRelay-Paper-${rootProject.relay_version}.jar"
+    destinationDirectory = file('release/relay')
+    doFirst { fileTree('release/relay') { include 'ThePhoneModRelay-Paper-*.jar' }.each { it.delete() } }
+    from sourceSets.paper.output
+    from(zipTree(tasks.named('relayJar').flatMap { it.archiveFile })) { exclude 'META-INF/MANIFEST.MF', 'dev/phonelink/relay/Start*.class' }
+    manifest { attributes 'paperweight-mappings-namespace': 'mojang' }
+}
+
+// gradlew release [-Pkey=path/to/phonelink-release.key]
+tasks.register('release') {
+    description = 'Puts the mod for every Minecraft version, the relay and, with a key, signed updates in the release folder.'
+    group = 'phone'
+    dependsOn 'relayJar', 'relayPlugin'
+    versions.each { mc, v -> dependsOn ":${mc}:${v.remap ? 'remapJar' : 'jar'}" }
+    def names = versions.keySet().collectEntries { [(it): "the-phone-mod-${rootProject.mod_version}+${it}.jar".toString()] }
+    def built = names.collectEntries { mc, n -> [(n): file("versions/${mc}/build/libs/${n}")] }
+    def relay = tasks.named('relayJar').flatMap { it.archiveFile }
+    def out = file('release')
+    def keyPath = providers.gradleProperty('key').orNull
+    def java = "${System.getProperty('java.home')}/bin/java"
+    doLast {
+        out.listFiles()?.findAll { it.name ==~ /the-phone-mod-.*\.jar/ }?.each { it.delete() }
+        built.each { n, f -> new File(out, n).bytes = f.bytes }
+        if (keyPath == null) {
+            println 'No key given, so no update was signed. Use: gradlew release -Pkey=C:/path/to/phonelink-release.key'
+            return
+        }
+        def updates = new File(out, 'updates')
+        updates.mkdirs()
+        built.each { n, f ->
+            def jar = new File(updates, n)
+            jar.bytes = f.bytes
+            def p = new ProcessBuilder(java, '-jar', relay.get().asFile.path, '--sign', new File(keyPath).absolutePath, jar.path).inheritIO().start()
+            if (p.waitFor() != 0 || !new File(updates, n + '.sig').exists()) {
+                throw new GradleException("The update for ${n} could not be signed")
+            }
+        }
+        println 'Copy the jars and their .sig files from release/updates into the relay\'s updates folder. Phones that are online hear about it within seconds.'
+    }
+}

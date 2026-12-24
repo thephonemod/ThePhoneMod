@@ -1,0 +1,8 @@
+# The Phone Mod relay.
+# The port phones connect to (TCP). It has to be one of the server's ports in the panel and not the Minecraft port.
+# Simple Voice Chat can share a number with it: that one uses UDP.
+port: 25590
+# Days of messages kept so players can switch computers. 0 keeps none.
+history-days: 30
+# The most memory messages that wait for players may use, in MB.
+store-mb: 128

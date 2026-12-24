@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.phonelink.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": ["CameraMixin", "GameRendererMixin", "WorldDrawnMixin", "PauseMixin", "SelfiePassMixin", "CameraHudMixin", "CameraNamesMixin", "SelfieFovMixin", "SelfieCullMixin", "ArmOutMixin", "SelfieGraphMixin", "SelfieTrackerMixin", "HandPhoneMixin", "ArmAlphaMixin", "GuiRendererMixin", "HandPhoneRenderMixin", "AvatarLookStateMixin", "PlayerPhoneMixin", "LivingRendererAccessor", "PlayerPhoneArmMixin", "PlayerPhoneLayerMixin", "VignetteMixin", "KeyMappingMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

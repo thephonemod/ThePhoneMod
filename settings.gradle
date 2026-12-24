@@ -1,0 +1,13 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'the-phone-mod'
+// One project per Minecraft version. They share src/main and add their own folders, see build.gradle.
+['26.3', '26.2', '1.21.11'].each { v ->
+    include v
+    project(":${v}").projectDir = file("versions/${v}")
+}

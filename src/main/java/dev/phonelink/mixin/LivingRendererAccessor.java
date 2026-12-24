@@ -1,0 +1,12 @@
+package dev.phonelink.mixin;
+
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+@Mixin(LivingEntityRenderer.class)
+public interface LivingRendererAccessor {
+    @Accessor("itemModelResolver")
+    ItemModelResolver phonelink$itemModelResolver();
+}

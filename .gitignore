@@ -1,0 +1,9 @@
+.gradle/
+build/
+run/
+release/
+.idea/
+*.iml
+*.key
+release-key.txt
+phonelink-google.properties

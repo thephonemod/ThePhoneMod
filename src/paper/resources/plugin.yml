@@ -1,0 +1,15 @@
+name: ThePhoneModRelay
+version: '${version}'
+main: dev.phonelink.paper.ThePhoneModRelay
+api-version: '1.21'
+description: The relay for The Phone Mod - calls, messages, Mine and everything else phones do together
+authors: [nickklips, reking, kagaries, javadawg]
+commands:
+  phonerelay:
+    description: Show how the relay is doing, or run one of its commands
+    usage: /phonerelay [status | <relay command>]
+    permission: thephonemod.relay
+permissions:
+  thephonemod.relay:
+    description: Run The Phone Mod relay's commands
+    default: op
