@@ -18,7 +18,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
@@ -33,7 +32,7 @@ public final class PhoneScreenTexture {
     private static int waitingH;
     private static float u1;
     private static float v1;
-    private static final Texture TEXTURE = new Texture();
+    private static final Gpu.TargetTexture TEXTURE = new Gpu.TargetTexture();
     private static int probing;
     public static boolean flipped = true;
     private static final Identifier WHITE = Identifier.fromNamespaceAndPath("phonelink", "textures/misc/white.png");
@@ -71,7 +70,7 @@ public final class PhoneScreenTexture {
             canvas = new Gpu.Canvas();
             RenderQuirks.phoneScreenRecreated();
         } else if (target.width != fw || target.height != fh) {
-            target.resize(fw, fh);
+            Gpu.resize(target, fw, fh);
             TEXTURE.use(target);
             RenderQuirks.phoneScreenRecreated();
         }
@@ -140,7 +139,7 @@ public final class PhoneScreenTexture {
             boolean shaders = Shaders.active();
             int light = shaders ? shaderLight : 15728880;
             int color = shaders ? gray(shaderDim) : -1;
-            collector.submitCustomGeometry(pose, shaders ? shaderType(ID) : RenderTypes.beaconBeam(ID, false), (p, vc) -> {
+            Gpu.submit(collector, pose, shaders ? shaderType(ID) : RenderTypes.beaconBeam(ID, false), (p, vc) -> {
                 vertex(vc, p, -x, -y, z, 0.0F, bottom, light, color);
                 vertex(vc, p, x, -y, z, right, bottom, light, color);
                 vertex(vc, p, x, y, z, right, top, light, color);
@@ -151,7 +150,7 @@ public final class PhoneScreenTexture {
 
     public static int shaderLight = 15728880;
     public static float shaderDim = 1.0F;
-    public static int shaderKind = 1;
+    public static int shaderKind = Gpu.SHADER_SCREEN;
 
     private static net.minecraft.client.renderer.rendertype.RenderType shaderType(net.minecraft.resources.Identifier id) {
         return switch (shaderKind) {
@@ -179,7 +178,8 @@ public final class PhoneScreenTexture {
     }
 
     private static void drawScreenQuads(PoseStack pose, SubmitNodeCollector collector, List<Cosmetics.Quad> quads) {
-        collector.submitCustomGeometry(
+        Gpu.submit(
+            collector,
             pose,
             Shaders.active() ? shaderType(WHITE) : RenderTypes.beaconBeam(WHITE, false),
             (p, vc) -> {
@@ -197,17 +197,5 @@ public final class PhoneScreenTexture {
                 }
             }
         );
-    }
-
-    private static final class Texture extends AbstractTexture {
-        void use(TextureTarget t) {
-            this.texture = t.getColorTexture();
-            this.textureView = t.getColorTextureView();
-            this.sampler = Gpu.smooth();
-        }
-
-        @Override
-        public void close() {
-        }
     }
 }

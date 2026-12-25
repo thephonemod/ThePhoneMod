@@ -1,5 +1,6 @@
 package dev.phonelink;
 
+import dev.phonelink.compat.Loader;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -7,7 +8,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.stream.Stream;
-import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,13 +23,13 @@ public final class Folders {
     }
 
     private static Path config(String name) {
-        return FabricLoader.getInstance().getConfigDir().resolve(name);
+        return Loader.config().resolve(name);
     }
 
     // The built-in browser. It is some 600 MB, so an old one is moved and not copied
     public static synchronized Path browser() {
         if (browser == null) {
-            Path game = FabricLoader.getInstance().getGameDir();
+            Path game = Loader.game();
             Path now = game.resolve(NAME + "-browser");
             Path old = game.resolve(OLD + "-browser");
             browser = now;

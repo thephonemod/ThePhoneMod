@@ -99,7 +99,7 @@ public final class PhoneRender {
 
     static void quads(PoseStack pose, SubmitNodeCollector out, List<Cosmetics.Quad> quads, int light) {
         if (!quads.isEmpty()) {
-            out.submitCustomGeometry(pose, RenderTypes.entitySolid(WHITE), (p, vc) -> {
+            Gpu.submit(out, pose, RenderTypes.entitySolid(WHITE), (p, vc) -> {
                 for (Cosmetics.Quad q : quads) {
                     float[] v = q.xyz();
 

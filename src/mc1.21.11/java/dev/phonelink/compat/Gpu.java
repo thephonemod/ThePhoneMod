@@ -7,11 +7,15 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
 import dev.phonelink.mixin.GameRendererAccessor;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.phonelink.ui.Gfx;
 import java.nio.ByteOrder;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.state.GuiRenderState;
@@ -19,11 +23,33 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.fog.FogRenderer.FogMode;
 
 public final class Gpu {
+    static final int SHADER_SCREEN = 1;
+
     private Gpu() {
     }
 
     static TextureTarget target(String label, int w, int h) {
         return new TextureTarget(label, w, h, true);
+    }
+
+    static void resize(RenderTarget t, int w, int h) {
+        t.resize(w, h);
+    }
+
+    static void submit(SubmitNodeCollector to, PoseStack pose, RenderType type, SubmitNodeCollector.CustomGeometryRenderer what) {
+        to.submitCustomGeometry(pose, type, what);
+    }
+
+    static final class TargetTexture extends AbstractTexture {
+        void use(TextureTarget t) {
+            this.texture = t.getColorTexture();
+            this.textureView = t.getColorTextureView();
+            this.sampler = smooth();
+        }
+
+        @Override
+        public void close() {
+        }
     }
 
     static void clear(RenderTarget t) {
@@ -34,8 +60,12 @@ public final class Gpu {
         return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
     }
 
+    public static boolean exists(RenderTarget t) {
+        return t.getColorTexture() != null;
+    }
+
     public static boolean readable(RenderTarget t) {
-        return t.getColorTexture() != null && t.getColorTexture().getFormat().pixelSize() == 4;
+        return t.getColorTexture().getFormat().pixelSize() == 4;
     }
 
     // How much memory copying this many bytes out of a picture takes: this version wants to be able to fit all of it

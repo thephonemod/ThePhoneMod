@@ -8,6 +8,9 @@ import java.util.function.Consumer;
 public interface Engine {
     void start(File dir, File cache, Consumer<String> log) throws Exception;
 
+    // Waits until it has closed, or a few seconds
+    void stop() throws InterruptedException;
+
     Page open(String url, String referrer, int width, int height, FrameSink frames);
 
     Tab tab(int width, int height, double scale, boolean secret, FrameSink frames, Events events);

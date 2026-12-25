@@ -1,7 +1,7 @@
 # The Phone Mod
 
-A working phone for Minecraft (Fabric): calls, FaceTime, messages, camera, Safari, YouTube, music, games and more.
-Runs on 26.3, 26.2 and 1.21.11. By kagaries, nickklips, reking and javadawg.
+A working phone for Minecraft (Fabric, and NeoForge on 1.21.1): calls, FaceTime, messages, camera, Safari, YouTube, music, games and more.
+Runs on 26.3, 26.2, 1.21.11 and 1.21.1. By kagaries, nickklips, reking and javadawg.
 
 ## Building
 Needs JDK 25. `gradlew :26.3:build`, or `gradlew release` for all versions and the relay (output in `release/`).
@@ -11,16 +11,20 @@ Needs JDK 25. `gradlew :26.3:build`, or `gradlew release` for all versions and t
 - Google sign-in needs `src/main/resources/phonelink-google.properties` with `desktop.id`, `desktop.secret`, `device.id`
   and `device.secret`. It isn't in this repository.
 
-
 ## Downloads
 | Your Minecraft | File |
 |---|---|
-| 26.3 | `the-phone-mod-1.2.0+26.3.jar` |
-| 26.2 | `the-phone-mod-1.2.0+26.2.jar` |
-| 1.21.11 | `the-phone-mod-1.2.0+1.21.11.jar` |
+| 26.3 | `the-phone-mod-1.2.1+26.3.jar` |
+| 26.2 | `the-phone-mod-1.2.1+26.2.jar` |
+| 1.21.11 | `the-phone-mod-1.2.1+1.21.11.jar` |
+| 1.21.1 (NeoForge, no Fabric API needed) | `the-phone-mod-1.2.1+1.21.1-neoforge.jar` |
 
 Players on different versions can text, call and FaceTime each other, as long as they use the same relay.
 Joining a friend's server from Share still needs the same Minecraft version, like always in Minecraft.
+
+## Changes in 1.2.1
+- Updates are signed with a new key. Install 1.2.1 by hand once, later updates come through the relay.
+- NeoForge 1.21.1 version
 
 ## Changes in 1.2.0
 - New Safari app on the home screen, replaces the browser in BlockCast. Old bookmarks are moved over.
@@ -67,16 +71,18 @@ Minecraft versions. To take the place of a PhoneLink relay:
 PhoneLink players can keep using it alongside The Phone Mod players.
 
 ## Releasing an update
-1. Raise `mod_version` in `gradle.properties`, for example to `1.2.1`. The Minecraft version is added by itself.
-2. Build and sign all three with the key you already use for PhoneLink:
-   `gradlew release -Pkey=C:/path/to/phonelink-release.key`
-3. Copy everything from `release/updates` (three `.jar` files, each with its `.sig`) to the relay's `updates` folder
-   (`plugins/ThePhoneModRelay/updates` on the server).
+1. Raise `mod_version` in `gradle.properties`, for example to `1.2.2`. The Minecraft version is added by itself.
+2. Build and sign every version with the private release key, which isn't in this repository:
+   `gradlew release "-Pkey=C:/path/to/the-phone-mod-release.key"`
+3. Copy the `.jar` files from `release/updates`, each with its `.sig`, to `plugins/ThePhoneModRelay/updates` on the server.
+   Leave `release-key.txt` there, it's how the relay knows the key.
    Phones that are online hear about it within seconds, and each one only gets the file for its own Minecraft version.
 
-Phones only accept updates signed with that key. To replace a lost key, run
-`java -jar the-phone-mod-relay.jar --new-release-key`, save the public key as `release-key.txt` next to `build.gradle`,
-and hand out the next version by hand once.
+Never share `the-phone-mod-release.key`, and keep a copy of it somewhere else. Anyone who has it can send updates to
+every phone. Without it, the next version has to be handed out by hand again. `release-key.txt` is the public half and
+is safe to share.
+
+Phones on 1.2.0 and older don't know this key and ignore the updates.
 
 The first step from PhoneLink to The Phone Mod is also by hand: it's a different mod, and PhoneLink 2.3.2 throws away
 the updates it downloads (fixed in The Phone Mod).

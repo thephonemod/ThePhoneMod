@@ -1,6 +1,7 @@
 package dev.phonelink.net;
 
 import dev.phonelink.PhoneLink;
+import dev.phonelink.compat.Compat;
 import dev.phonelink.games.Rewards;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -50,7 +51,7 @@ public final class JoinServer {
         mc.execute(() -> {
             try {
                 if (mc.level != null) {
-                    mc.disconnectFromWorld(Component.literal("Joining " + ip));
+                    Compat.leaveWorld(Component.literal("Joining " + ip));
                 }
 
                 // A server you saved keeps its name and what you chose for its resource pack

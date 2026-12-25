@@ -48,9 +48,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
@@ -59,7 +56,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class PhoneLink implements ClientModInitializer {
+public final class PhoneLink {
     public static final String MOD_ID = "phonelink";
     public static final Logger LOG = LoggerFactory.getLogger("The Phone Mod");
     public static final PhoneData data = new PhoneData();
@@ -89,7 +86,7 @@ public final class PhoneLink implements ClientModInitializer {
         return ui;
     }
 
-    public void onInitializeClient() {
+    public static void start() {
         Config.load();
         ui = new PhoneUi();
         data.load(Compat.myId());
@@ -103,15 +100,15 @@ public final class PhoneLink implements ClientModInitializer {
         Compat.registerMenuHooks();
         relay = new RelayClient(PhoneLink::onFrame);
         relay.start();
-        ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> tick());
-        // Runs on window close and again on JVM exit, some drivers crash in between
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
-            data.save();
-            dev.phonelink.web.WebStore.flush();
-            Updater.onStopping();
-            dev.phonelink.media.Chromium.onStopping();
-        });
+        // Saves on window close and again on JVM exit, some drivers crash in between
         Runtime.getRuntime().addShutdownHook(new Thread(data::save, "The Phone Mod save"));
+    }
+
+    public static void stopping() {
+        data.save();
+        dev.phonelink.web.WebStore.flush();
+        Updater.onStopping();
+        dev.phonelink.media.Chromium.onStopping();
     }
 
     public static void onOpenKey() {
@@ -124,7 +121,7 @@ public final class PhoneLink implements ClientModInitializer {
         }
     }
 
-    private static void tick() {
+    public static void tick() {
         Backup.tick();
         Google.tick();
         WebView.tick();

@@ -73,13 +73,13 @@ public final class CameraFeed {
     }
 
     public static void grab(RenderTarget target, float aspect, float zoom, List<Sink> sinks) {
-        if (target.getColorTexture() == null || sinks.isEmpty()) {
+        if (!Gpu.exists(target) || sinks.isEmpty()) {
             return;
         }
 
         if (!Gpu.readable(target)) {
             broken = true;
-            PhoneLink.LOG.warn("The Phone Mod: the live camera can't read this screen format ({})", target.getColorTexture().getFormat());
+            PhoneLink.LOG.warn("The Phone Mod: the live camera can't read this screen format");
             return;
         }
 

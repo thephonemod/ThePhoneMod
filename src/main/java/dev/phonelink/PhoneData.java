@@ -23,7 +23,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class PhoneData {
     public static final int SENDING = 0;

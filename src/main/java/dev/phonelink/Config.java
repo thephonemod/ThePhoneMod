@@ -23,7 +23,6 @@ import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 import dev.phonelink.net.Relays;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class Config {
     private static final Path FILE = Folders.SETTINGS;

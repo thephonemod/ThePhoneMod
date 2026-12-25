@@ -1,0 +1,44 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "thephonemod"
+version = "${version}"
+displayName = "The Phone Mod"
+authors = "kagaries, nickklips, reking, javadawg"
+logoFile = "assets/phonelink/icon.png"
+description = "One phone for everything: calls, texts, FaceTime, YouTube, a sharp fast camera, charms and cases, folders, a useful lock screen and goals for everything. Works across servers."
+
+[[mixins]]
+config = "phonelink.mixins.json"
+
+[[dependencies.thephonemod]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+side = "CLIENT"
+
+[[dependencies.thephonemod]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+side = "CLIENT"
+
+[[dependencies.thephonemod]]
+modId = "phonelink"
+type = "incompatible"
+versionRange = "[0,)"
+side = "CLIENT"
+
+[[dependencies.thephonemod]]
+modId = "pixelphone"
+type = "incompatible"
+versionRange = "[0,)"
+side = "CLIENT"
+
+[[dependencies.thephonemod]]
+modId = "pixellink"
+type = "incompatible"
+versionRange = "[0,)"
+side = "CLIENT"

@@ -2,6 +2,7 @@ package dev.phonelink;
 
 import dev.phonelink.chat.ChatVideos;
 import dev.phonelink.compat.Compat;
+import dev.phonelink.compat.Loader;
 import dev.phonelink.media.Avatars;
 import dev.phonelink.media.Images;
 import dev.phonelink.media.Photos;
@@ -37,7 +38,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 public final class Transfer {
@@ -238,7 +238,7 @@ public final class Transfer {
     }
 
     private static Path here() {
-        return FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+        return Loader.game().toAbsolutePath().normalize();
     }
 
     private static boolean same(Path a, Path b) {

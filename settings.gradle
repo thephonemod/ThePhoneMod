@@ -1,13 +1,14 @@
 pluginManagement {
     repositories {
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'NeoForge'; url = 'https://maven.neoforged.net/releases' }
         mavenCentral()
         gradlePluginPortal()
     }
 }
 rootProject.name = 'the-phone-mod'
-// One project per Minecraft version. They share src/main and add their own folders, see build.gradle.
-['26.3', '26.2', '1.21.11'].each { v ->
+// One project per Minecraft version and mod loader. They share src/main and add their own folders, see build.gradle.
+['26.3', '26.2', '1.21.11', '1.21.1', '1.21.1-neoforge'].each { v ->
     include v
     project(":${v}").projectDir = file("versions/${v}")
 }

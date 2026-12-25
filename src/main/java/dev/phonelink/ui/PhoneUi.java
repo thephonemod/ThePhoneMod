@@ -7,6 +7,7 @@ import dev.phonelink.PhoneLink;
 import dev.phonelink.call.AudioIO;
 import dev.phonelink.call.CallManager;
 import dev.phonelink.compat.Compat;
+import dev.phonelink.compat.Loader;
 import dev.phonelink.compat.PhoneSounds;
 import dev.phonelink.games.Battle;
 import dev.phonelink.games.CardsOnline;
@@ -33,7 +34,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -163,7 +163,7 @@ public final class PhoneUi extends HomeScreens {
         }
 
         KeyMapping[] r = new KeyMapping[2];
-        if (FabricLoader.getInstance().isModLoaded("zoomify")) {
+        if (Loader.has("zoomify")) {
             String[] names = new String[]{"zoomKey", "secondaryZoomKey"};
 
             for (int i = 0; i < 2; i++) {

@@ -141,7 +141,7 @@ public final class BlockArt {
             try (InputStream in = r.get().open(); NativeImage img = NativeImage.read(in)) {
                 w = img.getWidth();
                 h = img.getHeight();
-                px = img.getPixels();
+                px = Compat.argbPixels(img);
             }
 
             if (cut != null) {

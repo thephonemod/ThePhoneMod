@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -29,6 +28,7 @@ import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -60,6 +60,14 @@ public final class Compat {
 
     public static RenderTarget mainTarget() {
         return Game.mainTarget();
+    }
+
+    public static void resizeMainTarget(int w, int h) {
+        mainTarget().resize(w, h);
+    }
+
+    public static void leaveWorld(Component why) {
+        Minecraft.getInstance().disconnectFromWorld(why);
     }
 
     public static void openPhone() {
@@ -269,7 +277,7 @@ public final class Compat {
     }
 
     public static WebView.Backend webBackend(String texture) {
-        if (!FabricLoader.getInstance().isModLoaded("mcef-modern")) {
+        if (!Loader.has("mcef-modern")) {
             return null;
         } else if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")) {
             PhoneLink.LOG.info("The Phone Mod: MCEF Modern is installed, but it freezes the game on macOS; the phone uses its own video player");

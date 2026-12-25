@@ -13,11 +13,9 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.UUID;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
-public final class Driver implements ClientModInitializer {
+public final class Driver {
     private static long freeze;
     private final Path in = Path.of("cmd.txt"), out = Path.of("out.txt");
     private final ArrayDeque<String> queue = new ArrayDeque<>();
@@ -25,18 +23,21 @@ public final class Driver implements ClientModInitializer {
     private float[] drag;
     private int dragAt, dragTicks;
 
-    @Override
-    public void onInitializeClient() {
+    Driver() {
         try { Files.deleteIfExists(in); Files.writeString(out, ""); } catch (IOException ignored) {}
-        ClientTickEvents.START_CLIENT_TICK.register(mc -> { long f = freeze; freeze = 0; if (f > 0) try { Thread.sleep(f); } catch (InterruptedException ignored) {} });
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> tick());
+    }
+
+    static void freezeNow() {
+        long f = freeze;
+        freeze = 0;
+        if (f > 0) try { Thread.sleep(f); } catch (InterruptedException ignored) {}
     }
 
     private void say(String s) {
         try { Files.writeString(out, s + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND); } catch (IOException ignored) {}
     }
 
-    private void tick() {
+    void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !Compat.phoneOpen()) mc.mouseHandler.releaseMouse();
         if (Files.exists(in)) {
@@ -125,7 +126,7 @@ public final class Driver implements ClientModInitializer {
                 return b + " camera=" + dev.phonelink.media.CameraFeed.fps() + "/s";
             }
             case "sendpic" -> PhoneLink.sendText(UUID.fromString(a[1]), a[2], a[3]);
-            case "leave" -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("bye"));
+            case "leave" -> Compat.leaveWorld(net.minecraft.network.chat.Component.literal("bye"));
             case "group" -> {
                 java.util.List<UUID> who = new java.util.ArrayList<>();
                 for (int i = 2; i < a.length; i++) who.add(UUID.fromString(a[i]));

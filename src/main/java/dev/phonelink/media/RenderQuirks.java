@@ -2,8 +2,8 @@ package dev.phonelink.media;
 
 import dev.phonelink.Config;
 import dev.phonelink.PhoneLink;
+import dev.phonelink.compat.Loader;
 import dev.phonelink.ui.Notifications;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class RenderQuirks {
     private static Boolean vulkan;
@@ -21,7 +21,7 @@ public final class RenderQuirks {
         if (vulkan == null) {
             boolean v;
             try {
-                v = FabricLoader.getInstance().isModLoaded("vulkanmod");
+                v = Loader.has("vulkanmod");
             } catch (Throwable t) {
                 v = false;
             }
@@ -36,8 +36,7 @@ public final class RenderQuirks {
         if (ownChunkRenderer == null) {
             boolean v;
             try {
-                FabricLoader fl = FabricLoader.getInstance();
-                v = fl.isModLoaded("sodium") || fl.isModLoaded("embeddium") || fl.isModLoaded("rubidium");
+                v = Loader.has("sodium") || Loader.has("embeddium") || Loader.has("rubidium");
             } catch (Throwable t) {
                 v = false;
             }

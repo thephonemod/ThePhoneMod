@@ -34,6 +34,17 @@ public final class HandDraw {
 
         Matrix4f base = HandPhone.steady(new Matrix4f(pose.last().pose()));
         Matrix4f phone = new Matrix4f(base).mul(HandPhone.phoneMatrix());
+        if (Minecraft.getInstance().player != null) {
+            pose.pushPose();
+            pose.last().pose().set(phone);
+            phone.normal(pose.last().normal());
+            PhoneRender.mine(pose, buffers, light);
+            PhoneScreenTexture.drawQuad(pose, buffers);
+            HandPhone.drawnAt(PhoneScreenTexture.handToCamera().mul(phone));
+            pose.popPose();
+        }
+
+        // After the phone, so a see-through arm doesn't hide it
         pose.pushPose();
         pose.last().pose().set(new Matrix4f(base).mul(HandPhone.armMatrix()));
         HandPhone.drawingArm = true;
@@ -47,15 +58,6 @@ public final class HandDraw {
         }
 
         pose.popPose();
-        if (Minecraft.getInstance().player != null) {
-            pose.pushPose();
-            pose.last().pose().set(phone);
-            phone.normal(pose.last().normal());
-            PhoneRender.mine(pose, buffers, light);
-            PhoneScreenTexture.drawQuad(pose, buffers);
-            HandPhone.drawnAt(PhoneScreenTexture.handToCamera().mul(phone));
-            pose.popPose();
-        }
 
         return true;
     }

@@ -132,6 +132,14 @@ public final class CefEngine implements Engine {
         log.accept("Chromium " + app.getVersion() + " ready");
     }
 
+    @Override
+    public void stop() throws InterruptedException {
+        CefApp.getInstance().dispose();
+        for (int i = 0; i < 60 && CefApp.getState() != CefApp.CefAppState.TERMINATED; i++) {
+            Thread.sleep(50L);
+        }
+    }
+
     private static void loadIfThere(File dir, String file) {
         File f = new File(dir, file);
         if (f.isFile()) {

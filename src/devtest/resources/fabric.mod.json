@@ -1,2 +1,2 @@
 { "schemaVersion": 1, "id": "thephonemoddev", "version": "0", "name": "The Phone Mod dev driver", "environment": "client",
-  "entrypoints": { "client": ["dev.thephonemoddev.Driver"] }, "mixins": [${mixins}], "depends": { "thephonemod": "*" } }
+  "entrypoints": { "client": ["dev.thephonemoddev.Start"] }, "mixins": [${mixins}], "depends": { "thephonemod": "*" } }

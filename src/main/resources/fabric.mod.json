@@ -9,7 +9,7 @@
   "icon": "assets/phonelink/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.phonelink.PhoneLink"],
+    "client": ["dev.phonelink.compat.Start"],
     "voicechat": ["dev.phonelink.voice.PhoneLinkVoicechat"]
   },
   "mixins": ["phonelink.mixins.json"],

@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class YouTube {
     private static final Map<String, Info> infos = new HashMap<>();

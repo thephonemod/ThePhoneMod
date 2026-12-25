@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "thephonemod",
+  "version": "${version}",
+  "name": "The Phone Mod (for NeoForge)",
+  "environment": "client",
+  "depends": { "neoforge": "*" }
+}

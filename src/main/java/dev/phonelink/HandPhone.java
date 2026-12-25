@@ -3,10 +3,10 @@ package dev.phonelink;
 import com.mojang.blaze3d.platform.Window;
 import dev.phonelink.call.CallManager;
 import dev.phonelink.compat.Compat;
+import dev.phonelink.compat.Loader;
 import dev.phonelink.media.Capture;
 import dev.phonelink.ui.PhoneUi;
 import java.lang.reflect.Method;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -448,7 +448,7 @@ public final class HandPhone {
 
         try {
             if (zoomDivisor == null) {
-                if (!FabricLoader.getInstance().isModLoaded("zoomify")) {
+                if (!Loader.has("zoomify")) {
                     zoomifyMissing = true;
                     return 1.0F;
                 }

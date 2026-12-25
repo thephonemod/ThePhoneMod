@@ -1,6 +1,5 @@
 package dev.phonelink.media;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Window;
 import dev.phonelink.Config;
 import dev.phonelink.HandPhone;
@@ -187,14 +186,13 @@ public final class Capture {
             int size = PHOTO_LONG[photoSize()];
             if (size > 0) {
                 Window win = mc.getWindow();
-                RenderTarget target = Compat.mainTarget();
                 int[] was = new int[]{win.getWidth(), win.getHeight()};
                 int side = size * 9 / 16;
                 int w = Config.photoPortrait ? side : size;
                 int h = Config.photoPortrait ? size : side;
                 win.setWidth(w);
                 win.setHeight(h);
-                target.resize(w, h);
+                Compat.resizeMainTarget(w, h);
                 passRestoreSize = was;
             }
         } else {
@@ -207,7 +205,7 @@ public final class Capture {
         if (passRestoreSize != null) {
             mc.getWindow().setWidth(passRestoreSize[0]);
             mc.getWindow().setHeight(passRestoreSize[1]);
-            Compat.mainTarget().resize(passRestoreSize[0], passRestoreSize[1]);
+            Compat.resizeMainTarget(passRestoreSize[0], passRestoreSize[1]);
             passRestoreSize = null;
         }
 

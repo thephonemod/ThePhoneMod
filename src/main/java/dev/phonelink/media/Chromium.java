@@ -4,7 +4,7 @@ import dev.phonelink.Folders;
 import dev.phonelink.Config;
 import dev.phonelink.PhoneLink;
 import dev.phonelink.browser.api.Engine;
-import dev.phonelink.browser.impl.CefEngine;
+import dev.phonelink.compat.Loader;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,10 +39,9 @@ import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import net.fabricmc.loader.api.FabricLoader;
 
 public final class Chromium {
-    private static final String RELEASE = "jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179";
+    public static final String RELEASE = "jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179";
     private static final Map<String, String> SHA1 = Map.of(
         "macosx-arm64",
         "1f248b59177c1f8558678a3b9f70233fe708c19f",
@@ -108,7 +107,7 @@ public final class Chromium {
         if (p == null || !SHA1.containsKey(p)) {
             return "Safari doesn't run on this computer.";
         } else if (!bundled()) {
-            return FabricLoader.getInstance().isModLoaded("mcef")
+            return Loader.has("mcef")
                 ? "Safari can't run while the MCEF mod is installed. Take it out to use Safari."
                 : "Another mod brings its own browser, and Safari can't run next to it.";
         } else if (p.startsWith("macosx") && !Config.macVideoPlayer) {
@@ -170,14 +169,13 @@ public final class Chromium {
 
     static boolean bundled() {
         if (bundled == null) {
-            FabricLoader fabric = FabricLoader.getInstance();
-            String jcef = fabric.getModContainer("me_friwi_jcef-api").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(null);
-            bundled = fabric.isModLoaded("phonelink-browser") && "jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179".equals(jcef);
+            String jcef = Loader.jcef();
+            bundled = "jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179".equals(jcef);
             if (!bundled) {
                 PhoneLink.LOG
                     .info(
                         "The Phone Mod: built-in browser off ({})",
-                        fabric.isModLoaded("mcef")
+                        Loader.has("mcef")
                             ? "MCEF provides Chromium"
                             : "JCEF " + jcef + " instead of jcef-d3de827+cef-146.0.10+g8219561+chromium-146.0.7680.179"
                     );
@@ -205,8 +203,8 @@ public final class Chromium {
             } catch (IOException ignored) {
             }
 
-            Engine e = new CefEngine();
-            Thread.currentThread().setContextClassLoader(Chromium.class.getClassLoader());
+            Engine e = Loader.browser();
+            Thread.currentThread().setContextClassLoader(e.getClass().getClassLoader());
             e.start(dir.toFile(), root().resolve("cache").toFile(), s -> PhoneLink.LOG.info("The Phone Mod browser: {}", s));
             engine = e;
             state = State.READY;
@@ -574,10 +572,7 @@ public final class Chromium {
 
     private static void closeEngine() {
         try {
-            org.cef.CefApp.getInstance().dispose();
-            for (int i = 0; i < 60 && org.cef.CefApp.getState() != org.cef.CefApp.CefAppState.TERMINATED; i++) {
-                Thread.sleep(50L);
-            }
+            engine.stop();
         } catch (Throwable t) {
             PhoneLink.LOG.warn("The Phone Mod: the built-in browser didn't close properly", t);
         } finally {

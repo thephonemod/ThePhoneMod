@@ -13,7 +13,7 @@ import dev.phonelink.call.AudioIO;
 import dev.phonelink.call.NearbyMix;
 import dev.phonelink.call.NearbyPlaces;
 
-public final class PhoneLinkVoicechat implements VoicechatPlugin {
+public class PhoneLinkVoicechat implements VoicechatPlugin {
     public String getPluginId() {
         return "phonelink";
     }

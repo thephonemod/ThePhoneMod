@@ -2,6 +2,8 @@ plugins {
     id 'java'
     id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
     id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+    id 'net.neoforged.moddev' version '2.0.151' apply false
+    id 'com.gradleup.shadow' version '9.6.1' apply false
 }
 
 // src/main is shared, version specific code is in the folders listed here
@@ -9,6 +11,20 @@ def versions = [
     '26.3'   : [api: '0.169.0+26.3', java: 25, remap: false, src: ['main', 'mc26', 'mc26.3']],
     '26.2'   : [api: '0.161.2+26.2', java: 25, remap: false, src: ['main', 'mc26', 'glfw', 'mc26.2']],
     '1.21.11': [api: '0.141.7+1.21.11', java: 21, remap: true, src: ['main', 'glfw', 'mc1.21.11']],
+    '1.21.1' : [api: '0.116.19+1.21.1', java: 21, remap: true, src: ['main', 'glfw', 'mc1.21.1'], old: true],
+    '1.21.1-neoforge': [neoforge: '21.1.259', java: 21, src: ['main', 'glfw', 'mc1.21.1', 'neoforge1.21.1'], old: true],
+]
+// For versions marked old: classes that got a new name since get the old one back, and what those versions don't have is left out
+def renames = [
+    'net.minecraft.resources.Identifier': 'net.minecraft.resources.ResourceLocation',
+    'net.minecraft.util.Util'           : 'net.minecraft.Util',
+    'net.minecraft.client.renderer.SubmitNodeCollector'   : 'net.minecraft.client.renderer.MultiBufferSource',
+    'net.minecraft.client.renderer.rendertype.RenderTypes': 'net.minecraft.client.renderer.RenderType',
+    'net.minecraft.client.renderer.rendertype.RenderType' : 'net.minecraft.client.renderer.RenderType',
+]
+def skip = [
+    'dev/phonelink/compat/McefPlayer.java', 'dev/phonelink/compat/PhoneLookHolder.java', 'dev/phonelink/mixin/AvatarLookStateMixin.java',
+    'dev/phonelink/mixin/LivingRendererAccessor.java',
 ]
 def bundled = ['concentus-1.0.2', 'jcodec-0.2.5', 'jcodec-javase-0.2.5', 'jcef-api-146.0.10']
 def browserJar = tasks.register('browserJar', Jar) {
@@ -28,11 +44,11 @@ allprojects {
 }
 
 subprojects {
-    def mc = project.name
-    def v = versions[mc]
+    def v = versions[project.name]
+    def mc = project.name.replace('-neoforge', '')
     def home = rootProject.projectDir
-    apply plugin: v.remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
-    version = "${rootProject.mod_version}+${mc}"
+    apply plugin: v.neoforge ? 'net.neoforged.moddev' : v.remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+    version = "${rootProject.mod_version}+${project.name}"
     base { archivesName = rootProject.archives_base_name }
 
     repositories {
@@ -40,18 +56,48 @@ subprojects {
         maven { name = 'Henkelmax'; url = 'https://maven.maxhenkel.de/repository/public' }
     }
 
+    // Old versions: a file replaces the one with the same name in the folders before it
+    def javaDirs = v.src.collect { new File(home, "src/${it}/java") }
+    if (v.old) {
+        def dirs = javaDirs
+        def own = dirs.last()
+        def shared = dirs.init()
+        def adapt = tasks.register('adaptSources', Sync) {
+            inputs.dir own
+            inputs.property 'renames', renames
+            shared.eachWithIndex { dir, i ->
+                from(dir) {
+                    exclude { !it.directory && (skip.contains(it.path) || dirs.drop(i + 1).any { d -> new File(d, it.path).exists() }) }
+                }
+            }
+            into layout.buildDirectory.dir('adapted')
+            filter { line ->
+                renames.each { now, then ->
+                    line = line.replace(now, then).replaceAll("\\b${now.tokenize('.').last()}\\b", then.tokenize('.').last())
+                }
+                line
+            }
+            filteringCharset = 'UTF-8'
+        }
+        javaDirs = [adapt, own]
+    }
+
     sourceSets {
         main {
-            java.srcDirs = v.src.collect { new File(home, "src/${it}/java") }
+            java.srcDirs = javaDirs
             resources.srcDirs = v.src.collect { new File(home, "src/${it}/resources") }
         }
         mcef {
-            java.srcDirs = [new File(home, 'src/mcef/java'), new File(home, "src/mcef/${mc == '26.3' ? 'renderpearl' : 'blaze3d'}")]
+            java.srcDirs = v.old ? [] : [new File(home, 'src/mcef/java'), new File(home, "src/mcef/${mc == '26.3' ? 'renderpearl' : 'blaze3d'}")]
             compileClasspath += sourceSets.main.compileClasspath
         }
         main { compileClasspath += sourceSets.mcef.output }
         devtest {
-            def dirs = ['devtest', "devtest-${mc}"]
+            def dirs = ['devtest', "devtest-${mc}"] + (v.neoforge ? ['devtest-1.21.1-neoforge'] : [])
+            if (v.neoforge) {
+                java.exclude { it.file.path.replace('\\', '/').endsWith('/devtest/java/dev/thephonemoddev/Start.java') }
+                resources.exclude 'fabric.mod.json'
+            }
             java.srcDirs = dirs.collect { new File(home, "src/${it}/java") }
             resources.srcDirs = dirs.collect { new File(home, "src/${it}/resources") }
             compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
@@ -59,10 +105,15 @@ subprojects {
         }
     }
 
-    configurations { prodMods }
+    configurations { prodMods; inside }
     dependencies {
-        minecraft "com.mojang:minecraft:${mc}"
-        if (v.remap) {
+        if (!v.neoforge) {
+            minecraft "com.mojang:minecraft:${mc}"
+            prodMods "net.fabricmc.fabric-api:fabric-api:${v.api}"
+        }
+        if (v.neoforge) {
+            bundled.findAll { !it.startsWith('jcef') }.each { n -> inside files(new File(home, "libs/${n}.jar")) }
+        } else if (v.remap) {
             mappings loom.officialMojangMappings()
             modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
             modImplementation "net.fabricmc.fabric-api:fabric-api:${v.api}"
@@ -73,10 +124,13 @@ subprojects {
         bundled.each { n -> implementation files(new File(home, "libs/${n}.jar")) }
         implementation files(browserJar)
         compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.6.27'
-        prodMods "net.fabricmc.fabric-api:fabric-api:${v.api}"
     }
 
-    loom {
+    if (v.neoforge) {
+        neoForge { version = v.neoforge }
+        // The voice chat jar is made for a newer Java than the game
+        tasks.withType(JavaCompile).configureEach { javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) } }
+    } else loom {
         mods {
             thephonemod { sourceSet sourceSets.main }
             thephonemoddev { sourceSet sourceSets.devtest }
@@ -97,9 +151,12 @@ subprojects {
     tasks.withType(JavaCompile).configureEach { options.release = v.java }
 
     processResources {
+        if (v.neoforge) {
+            exclude { it.path == 'fabric.mod.json' && !it.file.path.contains('neoforge') }
+        }
         def values = [version: project.version.toString(), minecraft: "~${mc}".toString(), java: v.java.toString()]
         inputs.properties values
-        filesMatching(['fabric.mod.json', 'phonelink.mixins.json']) { expand values }
+        filesMatching(['fabric.mod.json', 'phonelink.mixins.json', 'META-INF/neoforge.mods.toml']) { expand values }
         if (ownKey.exists()) {
             from(ownKey) { rename { 'the-phone-mod-release-key.txt' } }
         }
@@ -107,10 +164,20 @@ subprojects {
 
     jar {
         from(new File(home, 'libs')) {
-            include bundled.collect { "${it}.jar" }
+            include bundled.findAll { !v.neoforge || it.startsWith('jcef') }.collect { "${it}.jar" }
             into 'META-INF/jars'
         }
         from(browserJar) { into 'META-INF/jars' }
+        if (v.neoforge) { destinationDirectory = layout.buildDirectory.dir('tmp/plain') }
+    }
+    if (v.neoforge) {
+        // Other mods can have the same libraries, so these get names of their own
+        tasks.register('modJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+            from zipTree(jar.archiveFile)
+            configurations = [project.configurations.inside]
+            exclude 'META-INF/maven/**', 'git.properties', 'org/jcodec/testing/**'
+            ['io.github.jaredmdobson.concentus', 'org.jcodec', 'net.sourceforge.jaad'].each { relocate it, "dev.phonelink.libs.${it.tokenize('.').last()}" }
+        }
     }
 
     processDevtestResources {
@@ -133,7 +200,7 @@ subprojects {
 
     // Runs the built jar like a launcher would: gradlew :1.21.11:prodClient -Pwho=A uses run/1.21.11/A
     def who = providers.gradleProperty('who').getOrElse('prod')
-    tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    if (!v.neoforge) tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
         group = 'phone'
         mods.setFrom(configurations.prodMods)
         outputs.upToDateWhen { false }
@@ -220,7 +287,7 @@ tasks.register('release') {
     description = 'Puts the mod for every Minecraft version, the relay and, with a key, signed updates in the release folder.'
     group = 'phone'
     dependsOn 'relayJar', 'relayPlugin'
-    versions.each { mc, v -> dependsOn ":${mc}:${v.remap ? 'remapJar' : 'jar'}" }
+    versions.each { mc, v -> dependsOn ":${mc}:${v.neoforge ? 'modJar' : v.remap ? 'remapJar' : 'jar'}" }
     def names = versions.keySet().collectEntries { [(it): "the-phone-mod-${rootProject.mod_version}+${it}.jar".toString()] }
     def built = names.collectEntries { mc, n -> [(n): file("versions/${mc}/build/libs/${n}")] }
     def relay = tasks.named('relayJar').flatMap { it.archiveFile }

@@ -1,5 +1,6 @@
 package dev.phonelink;
 
+import dev.phonelink.compat.Loader;
 import dev.phonelink.proto.Proto;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -18,9 +19,6 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.metadata.ModOrigin.Kind;
 import net.minecraft.client.Minecraft;
 
 public final class Updater {
@@ -63,7 +61,7 @@ public final class Updater {
     }
 
     private static String fullVersion() {
-        return FabricLoader.getInstance().getModContainer("thephonemod").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0");
+        return Loader.version("thephonemod", "0");
     }
 
     public static int progress() {
@@ -321,7 +319,7 @@ public final class Updater {
     }
 
     private static Path modsDir() {
-        Path game = FabricLoader.getInstance().getGameDir().resolve("mods");
+        Path game = Loader.game().resolve("mods");
         Path running = runningJarAnywhere();
         if (running != null
             && running.getParent() != null
@@ -334,7 +332,7 @@ public final class Updater {
             return game;
         }
 
-        Path cfg = FabricLoader.getInstance().getConfigDir().toAbsolutePath().normalize().getParent();
+        Path cfg = Loader.config().toAbsolutePath().normalize().getParent();
         return cfg != null && hasPhoneLinkJar(cfg.resolve("mods")) ? cfg.resolve("mods") : game;
     }
 
@@ -375,10 +373,7 @@ public final class Updater {
         List<Path> seen = new ArrayList<>();
 
         try {
-            ModContainer c = (ModContainer)FabricLoader.getInstance().getModContainer("thephonemod").orElse(null);
-            if (c != null && c.getOrigin().getKind() == Kind.PATH) {
-                seen.addAll(c.getOrigin().getPaths());
-            }
+            seen.addAll(Loader.files());
         } catch (Exception ignored) {
         }
 
