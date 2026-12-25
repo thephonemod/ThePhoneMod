@@ -18,13 +18,13 @@ public final class Start {
                 var s = Minecraft.getInstance().getSingleplayerServer();
                 s.setUsesAuthentication(false);
                 s.publishServer(GameType.CREATIVE, true, 25570);
-                dev.phonelink.net.PhoneLooks.debugWorld = dev.phonelink.proto.Proto.Secure.sha256("phonelink-world|localhost:25570".getBytes());
+                dev.thephonemod.net.PhoneLooks.debugWorld = dev.thephonemod.proto.Proto.Secure.sha256("phonelink-world|localhost:25570".getBytes());
             }
             if (new File("join").delete()) {
-                dev.phonelink.net.Share.Status s = new dev.phonelink.net.Share.Status();
+                dev.thephonemod.net.Share.Status s = new dev.thephonemod.net.Share.Status();
                 s.active = true;
                 s.server = "localhost:25570";
-                dev.phonelink.net.JoinServer.join(s);
+                dev.thephonemod.net.JoinServer.join(s);
             }
         });
     }

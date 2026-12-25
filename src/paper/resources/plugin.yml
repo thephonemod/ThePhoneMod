@@ -1,6 +1,6 @@
 name: ThePhoneModRelay
 version: '${version}'
-main: dev.phonelink.paper.ThePhoneModRelay
+main: dev.thephonemod.paper.ThePhoneModRelay
 api-version: '1.21'
 description: The relay for The Phone Mod - calls, messages, Mine and everything else phones do together
 authors: [nickklips, reking, kagaries, javadawg]

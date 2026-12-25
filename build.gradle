@@ -23,16 +23,14 @@ def renames = [
     'net.minecraft.client.renderer.rendertype.RenderType' : 'net.minecraft.client.renderer.RenderType',
 ]
 def skip = [
-    'dev/phonelink/compat/McefPlayer.java', 'dev/phonelink/compat/PhoneLookHolder.java', 'dev/phonelink/mixin/AvatarLookStateMixin.java',
-    'dev/phonelink/mixin/LivingRendererAccessor.java',
+    'dev/thephonemod/compat/McefPlayer.java', 'dev/thephonemod/compat/PhoneLookHolder.java', 'dev/thephonemod/mixin/AvatarLookStateMixin.java',
+    'dev/thephonemod/mixin/LivingRendererAccessor.java',
 ]
 def bundled = ['concentus-1.0.2', 'jcodec-0.2.5', 'jcodec-javase-0.2.5', 'jcef-api-146.0.10']
 def browserJar = tasks.register('browserJar', Jar) {
-    archiveFileName = 'phonelink-browser.jar'
+    archiveFileName = 'thephonemod-browser.jar'
     destinationDirectory = layout.buildDirectory.dir('browser')
 }
-// Optional extra public release key, built into the mod and the relay
-def ownKey = file(providers.gradleProperty('releaseKey').getOrElse('release-key.txt'))
 
 allprojects {
     group = rootProject.maven_group
@@ -142,7 +140,7 @@ subprojects {
                     source sourceSets.devtest
                     runDir "../../run/${mc}/${who}"
                     programArgs '--username', "Tester${who}", '--width', '1280', '--height', '720'
-                    vmArgs '-Dphonelink.selftest=1', '-Xmx1536m'
+                    vmArgs '-Dthephonemod.selftest=1', '-Xmx1536m'
                 }
             }
         }
@@ -156,10 +154,7 @@ subprojects {
         }
         def values = [version: project.version.toString(), minecraft: "~${mc}".toString(), java: v.java.toString()]
         inputs.properties values
-        filesMatching(['fabric.mod.json', 'phonelink.mixins.json', 'META-INF/neoforge.mods.toml']) { expand values }
-        if (ownKey.exists()) {
-            from(ownKey) { rename { 'the-phone-mod-release-key.txt' } }
-        }
+        filesMatching(['fabric.mod.json', 'thephonemod.mixins.json', 'META-INF/neoforge.mods.toml']) { expand values }
     }
 
     jar {
@@ -176,7 +171,7 @@ subprojects {
             from zipTree(jar.archiveFile)
             configurations = [project.configurations.inside]
             exclude 'META-INF/maven/**', 'git.properties', 'org/jcodec/testing/**'
-            ['io.github.jaredmdobson.concentus', 'org.jcodec', 'net.sourceforge.jaad'].each { relocate it, "dev.phonelink.libs.${it.tokenize('.').last()}" }
+            ['io.github.jaredmdobson.concentus', 'org.jcodec', 'net.sourceforge.jaad'].each { relocate it, "dev.thephonemod.libs.${it.tokenize('.').last()}" }
         }
     }
 
@@ -206,7 +201,7 @@ subprojects {
         outputs.upToDateWhen { false }
         runDir = new File(home, "run/${mc}/${who}")
         javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(v.java) }
-        jvmArgs.addAll("-Xmx${providers.gradleProperty('mem').getOrElse('1536m')}", '-Dphonelink.selftest=1')
+        jvmArgs.addAll("-Xmx${providers.gradleProperty('mem').getOrElse('1536m')}", '-Dthephonemod.selftest=1')
         programArgs.addAll('--username', "Tester${who}", '--width', '1280', '--height', '720')
     }
 }
@@ -216,11 +211,11 @@ sourceSets {
     main { java.srcDirs = []; resources.srcDirs = [] }
     browserApi {
         java.srcDirs = ['src/main/java']
-        java.include 'dev/phonelink/browser/api/**'
+        java.include 'dev/thephonemod/browser/api/**'
         resources.srcDirs = []
     }
     relay {
-        compileClasspath = files('libs/relay/phonelink-relay.jar')
+        compileClasspath = files('libs/relay/relay-base.jar')
     }
     // Nested mod, the CEF classes have to be in org.cef.browser
     browser {
@@ -250,18 +245,15 @@ browserJar.configure { from sourceSets.browser.output }
 tasks.named('compileRelayJava') { options.release = 17 }
 
 tasks.register('relayJar', Jar) {
-    description = 'Builds the relay: PhoneLink\'s, with the parts in src/relay replaced.'
+    description = 'Builds the relay: relay-base.jar, with the parts in src/relay replaced.'
     group = 'phone'
     archiveFileName = 'the-phone-mod-relay.jar'
     destinationDirectory = file('release/relay')
     from sourceSets.relay.output
-    from(zipTree('libs/relay/phonelink-relay.jar')) {
-        exclude 'dev/phonelink/relay/RelayActivities*.class', 'dev/phonelink/relay/RelayCore*.class', 'META-INF/MANIFEST.MF'
+    from(zipTree('libs/relay/relay-base.jar')) {
+        exclude 'dev/thephonemod/relay/RelayActivities*.class', 'dev/thephonemod/relay/RelayCore*.class', 'META-INF/MANIFEST.MF'
     }
-    if (ownKey.exists()) {
-        from(ownKey) { rename { 'the-phone-mod-release-key.txt' } }
-    }
-    manifest { attributes 'Main-Class': 'dev.phonelink.relay.Start' }
+    manifest { attributes 'Main-Class': 'dev.thephonemod.relay.Start' }
 }
 
 processPaperResources {
@@ -278,11 +270,11 @@ tasks.register('relayPlugin', Jar) {
     destinationDirectory = file('release/relay')
     doFirst { fileTree('release/relay') { include 'ThePhoneModRelay-Paper-*.jar' }.each { it.delete() } }
     from sourceSets.paper.output
-    from(zipTree(tasks.named('relayJar').flatMap { it.archiveFile })) { exclude 'META-INF/MANIFEST.MF', 'dev/phonelink/relay/Start*.class' }
+    from(zipTree(tasks.named('relayJar').flatMap { it.archiveFile })) { exclude 'META-INF/MANIFEST.MF', 'dev/thephonemod/relay/Start*.class' }
     manifest { attributes 'paperweight-mappings-namespace': 'mojang' }
 }
 
-// gradlew release [-Pkey=path/to/phonelink-release.key]
+// gradlew release [-Pkey=path/to/the-phone-mod-release.key]
 tasks.register('release') {
     description = 'Puts the mod for every Minecraft version, the relay and, with a key, signed updates in the release folder.'
     group = 'phone'
@@ -298,7 +290,7 @@ tasks.register('release') {
         out.listFiles()?.findAll { it.name ==~ /the-phone-mod-.*\.jar/ }?.each { it.delete() }
         built.each { n, f -> new File(out, n).bytes = f.bytes }
         if (keyPath == null) {
-            println 'No key given, so no update was signed. Use: gradlew release -Pkey=C:/path/to/phonelink-release.key'
+            println 'No key given, so no update was signed. Use: gradlew release -Pkey=C:/path/to/the-phone-mod-release.key'
             return
         }
         def updates = new File(out, 'updates')

@@ -5,4 +5,5 @@ release/
 .idea/
 *.iml
 *.key
-phonelink-google.properties
+*-google.properties
+release-key.txt

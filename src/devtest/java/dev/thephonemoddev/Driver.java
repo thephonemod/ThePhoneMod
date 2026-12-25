@@ -1,9 +1,9 @@
 package dev.thephonemoddev;
 
-import dev.phonelink.HandPhone;
-import dev.phonelink.PhoneLink;
-import dev.phonelink.compat.Compat;
-import dev.phonelink.ui.PhoneUi;
+import dev.thephonemod.HandPhone;
+import dev.thephonemod.ThePhoneMod;
+import dev.thephonemod.compat.Compat;
+import dev.thephonemod.ui.PhoneUi;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -54,7 +54,7 @@ public final class Driver {
     }
 
     private float[] at(float x, float y) {
-        int[] r = PhoneLink.ui().debugScreenRect();
+        int[] r = ThePhoneMod.ui().debugScreenRect();
         if (HandPhone.handMode()) {
             float[] p = HandPhone.toScreen(r[0] + x, r[1] + y);
             if (p != null) return p;
@@ -65,7 +65,7 @@ public final class Driver {
     private void mouse(float[] p) { PhoneUi.debugMouse = new int[]{Math.round(p[0]), Math.round(p[1])}; }
 
     private void stepDrag() {
-        PhoneUi ui = PhoneLink.ui();
+        PhoneUi ui = ThePhoneMod.ui();
         dragAt++;
         float k = Math.min(1, dragAt / (float) dragTicks);
         float[] p = at(drag[0] + (drag[2] - drag[0]) * k, drag[1] + (drag[3] - drag[1]) * k);
@@ -79,7 +79,7 @@ public final class Driver {
 
     private String run(String l) throws Exception {
         Minecraft mc = Minecraft.getInstance();
-        PhoneUi ui = PhoneLink.ui();
+        PhoneUi ui = ThePhoneMod.ui();
         String[] a = l.split("\\s+");
         String rest = l.substring(a[0].length()).strip();
         switch (a[0]) {
@@ -110,35 +110,35 @@ public final class Driver {
             case "look" -> { mc.player.setYRot(Float.parseFloat(a[1])); mc.player.setXRot(Float.parseFloat(a[2])); }
             case "view" -> mc.options.setCameraType(net.minecraft.client.CameraType.values()[Integer.parseInt(a[1])]);
             case "scale" -> { mc.options.guiScale().set(Integer.parseInt(a[1])); Vary.resize(mc); }
-            case "case" -> dev.phonelink.games.Cases.wear(Integer.parseInt(a[1]) < 0 ? null : dev.phonelink.games.Cases.READY.get(Integer.parseInt(a[1])));
+            case "case" -> dev.thephonemod.games.Cases.wear(Integer.parseInt(a[1]) < 0 ? null : dev.thephonemod.games.Cases.READY.get(Integer.parseInt(a[1])));
             case "walk" -> mc.options.keyUp.setDown(a[1].equals("1"));
             case "looks" -> {
-                var mine = dev.phonelink.net.PhoneLooks.mine();
-                byte[] b = dev.phonelink.net.PhoneLooks.encode(mine);
-                var back = dev.phonelink.net.PhoneLooks.decode(net.minecraft.client.Minecraft.getInstance().player.getUUID(), b, new byte[0]);
+                var mine = dev.thephonemod.net.PhoneLooks.mine();
+                byte[] b = dev.thephonemod.net.PhoneLooks.encode(mine);
+                var back = dev.thephonemod.net.PhoneLooks.decode(net.minecraft.client.Minecraft.getInstance().player.getUUID(), b, new byte[0]);
                 return b.length + " bytes, same: " + mine.equals(back) + (mine.equals(back) ? "" : "\n" + mine + "\n" + back);
             }
-            case "ring" -> PhoneLink.calls.call(PhoneLink.data.person(UUID.fromString(a[1])), a[2].equals("video"));
+            case "ring" -> ThePhoneMod.calls.call(ThePhoneMod.data.person(UUID.fromString(a[1])), a[2].equals("video"));
             case "calls" -> {
-                var c = PhoneLink.calls;
+                var c = ThePhoneMod.calls;
                 StringBuilder b = new StringBuilder(c.state() + " video=" + c.video() + " group=" + c.isGroup() + " s=" + c.seconds() + " with=" + c.participants().values());
                 for (UUID id : c.participants().keySet()) b.append(" ").append(c.nameOf(id)).append(" picture=").append(c.seen(id)).append(" level=").append(c.level(id));
-                return b + " camera=" + dev.phonelink.media.CameraFeed.fps() + "/s";
+                return b + " camera=" + dev.thephonemod.media.CameraFeed.fps() + "/s";
             }
-            case "sendpic" -> PhoneLink.sendText(UUID.fromString(a[1]), a[2], a[3]);
+            case "sendpic" -> ThePhoneMod.sendText(UUID.fromString(a[1]), a[2], a[3]);
             case "leave" -> Compat.leaveWorld(net.minecraft.network.chat.Component.literal("bye"));
             case "group" -> {
                 java.util.List<UUID> who = new java.util.ArrayList<>();
                 for (int i = 2; i < a.length; i++) who.add(UUID.fromString(a[i]));
-                PhoneLink.createGroup(a[1], who);
+                ThePhoneMod.createGroup(a[1], who);
             }
             case "groups" -> {
                 StringBuilder b = new StringBuilder();
-                for (var g : PhoneLink.data.groups.values()) b.append(g.name).append(g.members.values()).append(" call=").append(g.activeCall != 0L).append("; ");
+                for (var g : ThePhoneMod.data.groups.values()) b.append(g.name).append(g.members.values()).append(" call=").append(g.activeCall != 0L).append("; ");
                 return b.toString();
             }
-            case "groupring" -> PhoneLink.calls.callGroup(PhoneLink.data.groups.values().stream().filter(g -> g.name.equals(a[1])).findFirst().orElseThrow(), a[2].equals("video"));
-            case "ended" -> { return String.valueOf(PhoneLink.calls.ended()); }
+            case "groupring" -> ThePhoneMod.calls.callGroup(ThePhoneMod.data.groups.values().stream().filter(g -> g.name.equals(a[1])).findFirst().orElseThrow(), a[2].equals("video"));
+            case "ended" -> { return String.valueOf(ThePhoneMod.calls.ended()); }
             case "overlaps" -> {
                 int[] r = ui.debugScreenRect();
                 int bar = r[1] + r[3] - 9;
@@ -158,7 +158,7 @@ public final class Driver {
                     for (int f = 0; f < secs * 50; f++) {
                         short[] pcm = new short[960];
                         for (int i = 0; i < 960; i++) pcm[i] = (short)(9000 * Math.sin((f * 960L + i) * 2 * Math.PI * 440 / 48000));
-                        dev.phonelink.call.AudioIO.onNearbyVoice(someone, pcm, 1.0F);
+                        dev.thephonemod.call.AudioIO.onNearbyVoice(someone, pcm, 1.0F);
                         next += 20_000_000L;
                         try { Thread.sleep(Math.max(0, (next - System.nanoTime()) / 1_000_000L)); } catch (InterruptedException e) { return; }
                     }
@@ -183,9 +183,9 @@ public final class Driver {
         String[] p = path.split("\\.");
         Object o;
         int i = 1;
-        if (p[0].equals("ui")) o = PhoneLink.ui();
+        if (p[0].equals("ui")) o = ThePhoneMod.ui();
         else {
-            StringBuilder n = new StringBuilder("dev.phonelink");
+            StringBuilder n = new StringBuilder("dev.thephonemod");
             i = 0;
             Class<?> c = null;
             while (c == null && i < p.length) {

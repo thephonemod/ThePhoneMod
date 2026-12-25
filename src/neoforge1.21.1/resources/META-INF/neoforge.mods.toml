@@ -7,11 +7,11 @@ modId = "thephonemod"
 version = "${version}"
 displayName = "The Phone Mod"
 authors = "kagaries, nickklips, reking, javadawg"
-logoFile = "assets/phonelink/icon.png"
+logoFile = "assets/thephonemod/icon.png"
 description = "One phone for everything: calls, texts, FaceTime, YouTube, a sharp fast camera, charms and cases, folders, a useful lock screen and goals for everything. Works across servers."
 
 [[mixins]]
-config = "phonelink.mixins.json"
+config = "thephonemod.mixins.json"
 
 [[dependencies.thephonemod]]
 modId = "neoforge"

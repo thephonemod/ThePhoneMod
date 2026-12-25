@@ -7,8 +7,8 @@ Runs on 26.3, 26.2, 1.21.11 and 1.21.1. By kagaries, nickklips, reking and javad
 Needs JDK 25. `gradlew :26.3:build`, or `gradlew release` for all versions and the relay (output in `release/`).
 
 - `src/main`: shared code, `src/mc*`: code per Minecraft version
-- `src/relay`, `src/paper`: relay and its Paper plugin, on top of `libs/relay/phonelink-relay.jar`
-- Google sign-in needs `src/main/resources/phonelink-google.properties` with `desktop.id`, `desktop.secret`, `device.id`
+- `src/relay`, `src/paper`: relay and its Paper plugin, on top of `libs/relay/relay-base.jar`
+- Google sign-in needs `src/main/resources/thephonemod-google.properties` with `desktop.id`, `desktop.secret`, `device.id`
   and `device.secret`. It isn't in this repository.
 
 ## Downloads
@@ -75,12 +75,12 @@ PhoneLink players can keep using it alongside The Phone Mod players.
 2. Build and sign every version with the private release key, which isn't in this repository:
    `gradlew release "-Pkey=C:/path/to/the-phone-mod-release.key"`
 3. Copy the `.jar` files from `release/updates`, each with its `.sig`, to `plugins/ThePhoneModRelay/updates` on the server.
-   Leave `release-key.txt` there, it's how the relay knows the key.
+   If there is a `release-key.txt` in it, leave it there. Older relays read the key from it.
    Phones that are online hear about it within seconds, and each one only gets the file for its own Minecraft version.
 
 Never share `the-phone-mod-release.key`, and keep a copy of it somewhere else. Anyone who has it can send updates to
-every phone. Without it, the next version has to be handed out by hand again. `release-key.txt` is the public half and
-is safe to share.
+every phone. Without it, the next version has to be handed out by hand again. The public half is
+in the code (`Proto.RELEASE_KEY` and `RelayActivities.UPDATE_KEY`) and is safe to share.
 
 Phones on 1.2.0 and older don't know this key and ignore the updates.
 

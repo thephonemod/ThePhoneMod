@@ -1,0 +1,19 @@
+{
+	"key.category.thephonemod.phone": "The Phone Mod",
+	"key.categories.thephonemod": "The Phone Mod",
+	"key.thephonemod.open": "Open Phone",
+	"key.thephonemod.photo": "Take photo (phone held out)",
+	"key.thephonemod.mute": "Mute / unmute microphone",
+	"key.thephonemod.deafen": "Deafen / undeafen",
+	"key.thephonemod.answer": "Answer / end call",
+	"key.thephonemod.status": "Change status",
+	"key.thephonemod.media_pause": "Pause / resume video or stream",
+	"key.thephonemod.volume_up": "Video volume up",
+	"key.thephonemod.volume_down": "Video volume down",
+	"key.thephonemod.open_settings": "Open Settings",
+	"key.thephonemod.open_messages": "Open Messages",
+	"key.thephonemod.open_camera": "Open Camera",
+	"key.thephonemod.open_mitch": "Open Mitch",
+	"key.thephonemod.open_clock": "Open Clock",
+	"key.thephonemod.inspect": "Show off your phone"
+}

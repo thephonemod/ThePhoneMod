@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"id": "phonelink-browser",
+	"id": "thephonemod-browser",
 	"version": "2.4.0",
 	"name": "The Phone Mod Browser",
 	"description": "The built-in Chromium bridge for the phone's browser and video player.",
