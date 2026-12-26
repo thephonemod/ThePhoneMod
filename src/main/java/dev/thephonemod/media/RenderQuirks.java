@@ -8,7 +8,6 @@ import dev.thephonemod.ui.Notifications;
 public final class RenderQuirks {
     private static Boolean vulkan;
     private static Boolean ownChunkRenderer;
-    public static boolean debugForceScreenLeak;
     private static boolean screenBroken;
     private static int screenRenders;
     private static int screenFails;
@@ -62,13 +61,6 @@ public final class RenderQuirks {
     public static void phoneScreenRecreated() {
         screenRenders = 0;
         screenFails = 0;
-    }
-
-    public static void resetPhoneScreenCheck() {
-        screenBroken = false;
-        screenRenders = 0;
-        screenFails = 0;
-        screenLastProbe = 0L;
     }
 
     public static boolean phoneScreenCheckDue() {

@@ -155,9 +155,9 @@ public final class BeatHop {
         return cols.toArray(new char[0][]);
     }
 
-    public BeatHop(Level level, boolean practice) {
-        this.level = level;
-        this.cells = parse(level.data());
+    public BeatHop(Level lvl, boolean practice) {
+        this.level = lvl;
+        this.cells = parse(lvl.data());
         this.length = this.cells.length;
         this.practice = practice;
         this.x = 0.0F;
@@ -375,32 +375,12 @@ public final class BeatHop {
         this.practice = practice;
     }
 
-    public String stateKey() {
-        return this.ticks
-            + ":"
-            + Math.round(this.y * 1000.0F)
-            + ":"
-            + Math.round(this.vy * 100.0F)
-            + ":"
-            + this.gravity
-            + ":"
-            + this.onGround
-            + ":"
-            + this.wasHeld
-            + ":"
-            + (this.pressBuffer > 0.0F)
-            + ":"
-            + this.speedMul
-            + ":"
-            + this.used;
-    }
-
     public boolean fresh(int cx, int cy) {
         return !this.used.contains(cx * 10 + cy);
     }
 
-    public static int reward(int level) {
-        return new int[]{15, 25, 40, 60, 90, 130, 180, 260}[level];
+    public static int reward(int lvl) {
+        return new int[]{15, 25, 40, 60, 90, 130, 180, 260}[lvl];
     }
 
     public record Level(String name, String difficulty, int top, int bottom, float speed, int bpm, String data) {

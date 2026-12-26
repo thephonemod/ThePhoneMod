@@ -17,10 +17,10 @@ public final class Sweeper {
     public int boom = -1;
     private int opened;
 
-    public Sweeper(Level level, long seed) {
-        this.level = level;
-        this.cols = level.cols;
-        this.rows = level.rows;
+    public Sweeper(Level lvl, long seed) {
+        this.level = lvl;
+        this.cols = lvl.cols;
+        this.rows = lvl.rows;
         int n = this.cols * this.rows;
         this.creeper = new boolean[n];
         this.open = new boolean[n];
@@ -221,8 +221,8 @@ public final class Sweeper {
         public final int creepers;
         public final int coins;
 
-        Level(String label, int cols, int rows, int creepers, int coins) {
-            this.label = label;
+        Level(String lab, int cols, int rows, int creepers, int coins) {
+            this.label = lab;
             this.cols = cols;
             this.rows = rows;
             this.creepers = creepers;

@@ -36,8 +36,8 @@ public final class Gpu {
         t.resize(w, h);
     }
 
-    static void submit(SubmitNodeCollector to, PoseStack pose, RenderType type, SubmitNodeCollector.CustomGeometryRenderer what) {
-        to.submitCustomGeometry(pose, type, what);
+    static void submit(SubmitNodeCollector to, PoseStack pose, RenderType typ, SubmitNodeCollector.CustomGeometryRenderer what) {
+        to.submitCustomGeometry(pose, typ, what);
     }
 
     static final class TargetTexture extends AbstractTexture {
@@ -68,7 +68,6 @@ public final class Gpu {
         return t.getColorTexture().getFormat().pixelSize() == 4;
     }
 
-    // How much memory copying this many bytes out of a picture takes: this version wants to be able to fit all of it
     public static long room(RenderTarget from, long bytes) {
         return 4L * from.width * from.height + bytes;
     }
@@ -76,8 +75,8 @@ public final class Gpu {
     public static final class Pixels {
         private final GpuBuffer buffer;
 
-        public Pixels(String label, long bytes) {
-            this.buffer = RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, bytes);
+        public Pixels(String lab, long buf) {
+            this.buffer = RenderSystem.getDevice().createBuffer(() -> lab, GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, buf);
         }
 
         public long size() {

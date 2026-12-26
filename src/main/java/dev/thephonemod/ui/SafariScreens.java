@@ -9,7 +9,6 @@ import dev.thephonemod.media.Images;
 import dev.thephonemod.web.Address;
 import dev.thephonemod.web.Downloads;
 import dev.thephonemod.web.Safari;
-import dev.thephonemod.web.SiteIcons;
 import dev.thephonemod.web.Suggest;
 import dev.thephonemod.web.Tab;
 import dev.thephonemod.web.WebPage;
@@ -21,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 
 abstract class SafariScreens extends SafariSheets {
-    // Page width in CSS px, same as an iPhone
     private static final double WIDE = 393.0;
     private static final long HOLD_MS = 480L;
 
@@ -29,7 +27,6 @@ abstract class SafariScreens extends SafariSheets {
     private float py;
     private float pw;
     private float ph;
-    // Units of the screen to one point of the page
     private float u = 0.25F;
     private float barTop;
     private final Spring bars = new Spring(1.0F, 240.0F, 1.0F);
@@ -199,7 +196,7 @@ abstract class SafariScreens extends SafariSheets {
         this.followTab(t);
         Tab front = t;
         boolean full = t.full;
-        float status = wide ? 0.0F : 12.0F;
+        float stat = wide ? 0.0F : 12.0F;
         float home = wide ? 0.0F : 7.0F;
         this.bars.to(this.barsUp || this.editing || this.finding != null || t.blank() ? 1.0F : 0.0F);
         float up = this.bars.update(this.dt);
@@ -214,9 +211,9 @@ abstract class SafariScreens extends SafariSheets {
 
         this.px = this.sx;
         this.pw = this.sw;
-        this.py = this.sy + status + (this.bars.target() > 0.5F ? headUp : headDown);
-        float bottom = this.sy + this.sh - (this.bars.target() > 0.5F ? footUp : footDown);
-        this.ph = bottom - this.py;
+        this.py = this.sy + stat + (this.bars.target() > 0.5F ? headUp : headDown);
+        float btm = this.sy + this.sh - (this.bars.target() > 0.5F ? footUp : footDown);
+        this.ph = btm - this.py;
         float head = Mth.lerp(up, headDown, headUp);
         float foot = Mth.lerp(up, footDown, footUp);
         this.barTop = this.sy + this.sh - foot;
@@ -237,7 +234,7 @@ abstract class SafariScreens extends SafariSheets {
         float over = this.overview.update(this.dt);
         g.fill(this.sx, this.sy, this.sx + this.sw, this.sy + this.sh, mix(this.statusColor(), this.overviewColor(), over));
         if (over < 0.995F) {
-            float pageTop = this.sy + status + head;
+            float pageTop = this.sy + stat + head;
             if (over > 0.002F) {
                 this.drawOverview(g, over, this.sx, pageTop, this.sw, this.barTop - pageTop);
             } else {
@@ -245,7 +242,7 @@ abstract class SafariScreens extends SafariSheets {
             }
 
             if (!wide && !full && over < 0.01F) {
-                this.tap(this.sx, this.sy, this.sx + this.sw, this.sy + status, () -> {
+                this.tap(this.sx, this.sy, this.sx + this.sw, this.sy + stat, () -> {
                     this.barsUp = true;
                     if (front.blank()) {
                         this.startGlide.roll(-this.startGlide.at);
@@ -258,7 +255,7 @@ abstract class SafariScreens extends SafariSheets {
             if (!full) {
                 float gone = Math.min(1.0F, over * 1.6F);
                 if (top) {
-                    this.drawHead(g, t, this.sy + status, head, up, gone, wide);
+                    this.drawHead(g, t, this.sy + stat, head, up, gone, wide);
                 }
 
                 if (foot > 0.0F) {
@@ -266,7 +263,7 @@ abstract class SafariScreens extends SafariSheets {
                 }
             }
         } else {
-            this.drawOverview(g, 1.0F, this.sx, this.sy + status, this.sw, 0.0F);
+            this.drawOverview(g, 1.0F, this.sx, this.sy + stat, this.sw, 0.0F);
         }
 
         if (over > 0.3F) {
@@ -274,7 +271,7 @@ abstract class SafariScreens extends SafariSheets {
         }
 
         if (this.editing) {
-            this.drawEditing(g, t, status, top);
+            this.drawEditing(g, t, stat, top);
         }
 
         if (full && !this.editing) {
@@ -387,9 +384,9 @@ abstract class SafariScreens extends SafariSheets {
             return;
         }
 
-        String error = p == null ? null : p.error();
-        if (error != null) {
-            this.drawTrouble(g, x, y, w, h - foot, "Safari Can’t Open the Page", trouble(error, t.url), "Try Again", t::reload, front);
+        String err = p == null ? null : p.error();
+        if (err != null) {
+            this.drawTrouble(g, x, y, w, h - foot, "Safari Can’t Open the Page", trouble(err, t.url), "Try Again", t::reload, front);
             return;
         }
 
@@ -441,13 +438,13 @@ abstract class SafariScreens extends SafariSheets {
         }
     }
 
-    private void drawTrouble(Gfx g, float x, float y, float w, float h, String title, String text, String label, Runnable r, boolean front) {
+    private void drawTrouble(Gfx g, float x, float y, float w, float h, String title, String str, String label, Runnable r, boolean front) {
         Symbols.rect(g, x, y, w, h + 60.0F, this.ground());
         float ts = even(0.85F * this.k);
         float s = even(0.62F * this.k);
         float room = Math.min(w - 18.0F, 190.0F);
         List<String> a = this.lines(title, room / ts, 3);
-        List<String> b = this.lines(text, room / s, 7);
+        List<String> b = this.lines(str, room / s, 7);
         float all = a.size() * 9.5F * ts + b.size() * 10.0F * s + 24.0F * this.k;
         float ty = y + (h - all) / 2.4F;
 
@@ -552,12 +549,12 @@ abstract class SafariScreens extends SafariSheets {
         return y + 11.0F * this.k;
     }
 
-    private float iconGrid(Gfx g, String title, List<WebStore.Entry> l, float x, float y, float w, WebStore.Shelf shelf) {
+    private float iconGrid(Gfx g, String ttl, List<WebStore.Entry> l, float x, float y, float w, WebStore.Shelf shelf) {
         if (l.isEmpty()) {
             return y;
         }
 
-        y = this.heading(g, title, x, y);
+        y = this.heading(g, ttl, x, y);
         int cols = Math.max(4, (int)(w / (28.0F * this.k)));
         float cw = w / cols;
         float size = Math.min(cw * 0.76F, 21.0F * this.k);
@@ -784,23 +781,23 @@ abstract class SafariScreens extends SafariSheets {
 
         Symbols.rect(g, this.sx, y + head - 1.0F / Symbols.ps, this.sw, 1.0F / Symbols.ps, this.hair());
         float cy = y + head / 2.0F;
-        float size = 9.4F * this.k;
+        float sz = 9.4F * this.k;
         float gap = 15.0F * this.k;
         float x = this.sx + 10.0F * this.k;
         int on = this.accent();
-        this.tool(g, "book", x, cy, size, on, () -> this.booksSheet(this.booksTab), () -> this.booksMenu(t));
-        this.tool(g, "back", x + gap, cy, size, this.canBack(t) ? on : this.faint(), () -> this.goBackIn(t), () -> this.pastMenu(t, true));
+        this.tool(g, "book", x, cy, sz, on, () -> this.booksSheet(this.booksTab), () -> this.booksMenu(t));
+        this.tool(g, "back", x + gap, cy, sz, this.canBack(t) ? on : this.faint(), () -> this.goBackIn(t), () -> this.pastMenu(t, true));
         boolean forward = t.canGo(false);
-        this.tool(g, "forward", x + gap * 2.0F, cy, size, forward ? on : this.faint(), () -> {
+        this.tool(g, "forward", x + gap * 2.0F, cy, sz, forward ? on : this.faint(), () -> {
             if (forward) {
                 t.go(false);
             }
         }, () -> this.pastMenu(t, false));
         float r = this.sx + this.sw - 10.0F * this.k;
-        this.tool(g, "shrink", r, cy, size, on, this::leaveWide, null);
-        this.tool(g, "tabs", r - gap, cy, size, on, () -> this.openOverview(true), () -> this.tabsMenu(t));
-        this.tool(g, "plus", r - gap * 2.0F, cy, size, on, () -> this.newTab(t.secret), null);
-        this.tool(g, "share", r - gap * 3.0F, cy, size, t.blank() ? this.faint() : on, () -> {
+        this.tool(g, "shrink", r, cy, sz, on, this::leaveWide, null);
+        this.tool(g, "tabs", r - gap, cy, sz, on, () -> this.openOverview(true), () -> this.tabsMenu(t));
+        this.tool(g, "plus", r - gap * 2.0F, cy, sz, on, () -> this.newTab(t.secret), null);
+        this.tool(g, "share", r - gap * 3.0F, cy, sz, t.blank() ? this.faint() : on, () -> {
             if (!t.blank()) {
                 this.shareSheet(t.url, t.name());
             }
@@ -811,8 +808,8 @@ abstract class SafariScreens extends SafariSheets {
         this.drawPill(g, t, from + (room - pill) / 2.0F, cy - 6.5F * this.k, pill, 13.0F * this.k, 1.0F);
     }
 
-    private void tool(Gfx g, String icon, float cx, float cy, float size, int color, Runnable r, Runnable held) {
-        Symbols.icon(g, icon, cx, cy, size, color);
+    private void tool(Gfx g, String icon, float cx, float cy, float size, int clr, Runnable r, Runnable held) {
+        Symbols.icon(g, icon, cx, cy, size, clr);
         float p = 7.4F * this.k;
         this.tap(cx - p, cy - p, cx + p, cy + p, r);
         if (held != null) {
@@ -873,14 +870,14 @@ abstract class SafariScreens extends SafariSheets {
             s = Math.max(s * 0.7F, (room - iconRoom) / this.font().width(not + shown));
         }
 
-        String text = this.cut(not + shown, (room - iconRoom) / s + 0.5F);
-        float tw = this.font().width(text) * s + iconRoom;
+        String txt = this.cut(not + shown, (room - iconRoom) / s + 0.5F);
+        float tw = this.font().width(txt) * s + iconRoom;
         float tx = px + Math.max(left + 1.0F, Math.min(w - right - 1.0F - tw, (w - tw) / 2.0F));
         if (!lead.isEmpty()) {
             Symbols.icon(g, lead, tx + 2.2F * s, cy, 7.4F * s, t.blank() ? soft : ink);
         }
 
-        this.text(g, text, tx + iconRoom, cy - 3.6F * s, s, t.blank() ? soft : ink);
+        this.text(g, txt, tx + iconRoom, cy - 3.6F * s, s, t.blank() ? soft : ink);
         if (up < 0.6F) {
             this.tap(this.sx, y - 4.0F, this.sx + this.sw, y + h, () -> this.barsUp = true);
             return;
@@ -1135,7 +1132,7 @@ abstract class SafariScreens extends SafariSheets {
         Safari.go(typed);
     }
 
-    private void drawEditing(Gfx g, Tab t, float status, boolean top) {
+    private void drawEditing(Gfx g, Tab t, float stat, boolean top) {
         this.modal(() -> {
         });
         float home = this.webWideShowing() ? 0.0F : 7.0F;
@@ -1143,10 +1140,10 @@ abstract class SafariScreens extends SafariSheets {
         float w = this.sw;
         int paper = this.startColor(t);
         float barH = 21.5F * this.k + (top ? 0.0F : home);
-        float barY = top ? this.sy + status : this.sy + this.sh - barH;
+        float barY = top ? this.sy + stat : this.sy + this.sh - barH;
         g.fill(this.sx, this.sy, this.sx + this.sw, this.sy + this.sh, paper);
-        float listY = top ? barY + barH : this.sy + status;
-        float listH = this.sh - status - barH - (top ? 0.0F : 0.0F);
+        float listY = top ? barY + barH : this.sy + stat;
+        float listH = this.sh - stat - barH - (top ? 0.0F : 0.0F);
         String typed = this.address.get();
         boolean fresh = typed.isEmpty() || this.address.changed == 0L && typed.equals(this.editFor) && this.address.some();
         if (this.address.changed != 0L && this.address.caret == typed.length() && !typed.isEmpty()) {
@@ -1196,11 +1193,11 @@ abstract class SafariScreens extends SafariSheets {
         float cw = w - m * 2.0F;
         float cx = x + m;
         y += 5.0F * this.k;
-        List<Suggest.Page> pages = Suggest.pages(typed, 7);
+        List<Suggest.Page> pgs = Suggest.pages(typed, 7);
         String finish = Suggest.finish(typed);
         String url = Address.typed(typed);
         if (finish != null || url != null) {
-            Suggest.Page hit = pages.stream().filter(p -> finish != null && Address.host(p.entry().url()).equals(finish)).findFirst().orElse(null);
+            Suggest.Page hit = pgs.stream().filter(p -> finish != null && Address.host(p.entry().url()).equals(finish)).findFirst().orElse(null);
             String to = finish != null ? finish : typed;
             y = this.smallHead(g, "Top Hit", cx, y);
             String name = hit == null ? to : hit.entry().name();
@@ -1242,7 +1239,7 @@ abstract class SafariScreens extends SafariSheets {
             y += 5.0F * this.k;
         }
 
-        List<Suggest.Page> rest = pages.stream().filter(p -> finish == null || !Address.host(p.entry().url()).equals(finish) || Address.plain(p.entry().url()).contains("/")).limit(5L).toList();
+        List<Suggest.Page> rest = pgs.stream().filter(p -> finish == null || !Address.host(p.entry().url()).equals(finish) || Address.plain(p.entry().url()).contains("/")).limit(5L).toList();
         if (!rest.isEmpty()) {
             y = this.smallHead(g, "Bookmarks and History", cx, y);
 
@@ -1290,7 +1287,7 @@ abstract class SafariScreens extends SafariSheets {
     }
 
     private float suggestion(
-        Gfx g, String icon, String url, String title, String under, float x, float y, float w, boolean first, boolean last, Runnable go, Runnable fill
+        Gfx g, String ico, String url, String ttl, String under, float x, float y, float w, boolean first, boolean last, Runnable go, Runnable fill
     ) {
         float h = (under == null ? 13.5F : 17.0F) * this.k;
         int n = this.editRows.size();
@@ -1301,11 +1298,11 @@ abstract class SafariScreens extends SafariSheets {
         int ink = on ? -1 : this.ink();
         int soft = on ? 0xCCFFFFFF : this.soft();
         float ix = x + 8.0F * this.k;
-        if (icon != null) {
-            Symbols.icon(g, icon, ix, y + h / 2.0F, 6.8F * this.k, soft);
+        if (ico != null) {
+            Symbols.icon(g, ico, ix, y + h / 2.0F, 6.8F * this.k, soft);
         } else {
             float z = 10.0F * this.k;
-            this.siteIcon(g, url, title, ix - z / 2.0F, y + (h - z) / 2.0F, z);
+            this.siteIcon(g, url, ttl, ix - z / 2.0F, y + (h - z) / 2.0F, z);
         }
 
         float tx = x + 16.0F * this.k;
@@ -1315,13 +1312,13 @@ abstract class SafariScreens extends SafariSheets {
         if (under == null) {
             String typed = this.address == null ? "" : this.address.get().strip().toLowerCase(Locale.ROOT);
             int space = typed.lastIndexOf(' ') + 1;
-            if (this.font().width(title) * s * 0.74F > room && space > 0 && title.toLowerCase(Locale.ROOT).startsWith(typed)) {
-                title = "…" + title.substring(space);
+            if (this.font().width(ttl) * s * 0.74F > room && space > 0 && ttl.toLowerCase(Locale.ROOT).startsWith(typed)) {
+                ttl = "…" + ttl.substring(space);
             }
 
-            this.fitFrom(g, title, tx, y + h / 2.0F, s, room, ink);
+            this.fitFrom(g, ttl, tx, y + h / 2.0F, s, room, ink);
         } else {
-            this.text(g, this.cut(title, room / s), tx, y + 3.0F * this.k, s, ink);
+            this.text(g, this.cut(ttl, room / s), tx, y + 3.0F * this.k, s, ink);
             this.text(g, this.cut(under, room / s2), tx, y + 10.2F * this.k, s2, soft);
         }
 
@@ -1645,20 +1642,20 @@ abstract class SafariScreens extends SafariSheets {
         return this.press != Press.NONE;
     }
 
-    boolean webDown(double mx, double my, int button) {
+    boolean webDown(double mx, double my, int btn) {
         float x = (float)mx;
         float y = (float)my;
         this.clickX = mx;
         this.clickY = my;
         Tab t = Safari.front();
-        if (button == 3) {
+        if (btn == 3) {
             this.goBack();
             return true;
-        } else if (button == 4) {
+        } else if (btn == 4) {
             t.go(false);
 
             return true;
-        } else if (button == 1) {
+        } else if (btn == 1) {
             Runnable r = this.holdAt(x, y);
             if (r != null) {
                 click();
@@ -1668,7 +1665,7 @@ abstract class SafariScreens extends SafariSheets {
             }
 
             return true;
-        } else if (button == 2) {
+        } else if (btn == 2) {
             if (this.topHit(x, y) == null && this.pageAt(x, y)) {
                 t.page.under(this.pageX(x), this.pageY(y), o -> Minecraft.getInstance().execute(() -> {
                     if (o != null && Address.web(o.link())) {
@@ -2172,7 +2169,7 @@ abstract class SafariScreens extends SafariSheets {
         }
     }
 
-    private boolean webLineKey(int key, int modifiers) {
+    private boolean webLineKey(int key, int mods) {
         if (this.line == this.address && this.editing) {
             if (key == 81 || key == 82) {
                 int n = this.editRows.size();
@@ -2193,15 +2190,15 @@ abstract class SafariScreens extends SafariSheets {
             return true;
         }
 
-        this.line.key(key, modifiers);
+        this.line.key(key, mods);
         return true;
     }
 
-    private void pageKey(Tab t, int key, int modifiers) {
-        boolean ctrl = (modifiers & 192) != 0;
-        boolean command = (modifiers & 3072) != 0;
-        boolean shift = (modifiers & 3) != 0;
-        boolean alt = (modifiers & 768) != 0;
+    private void pageKey(Tab t, int key, int mods) {
+        boolean ctrl = (mods & 192) != 0;
+        boolean command = (mods & 3072) != 0;
+        boolean shift = (mods & 3) != 0;
+        boolean alt = (mods & 768) != 0;
         int m = (alt ? 1 : 0) | (ctrl ? 2 : 0) | (command ? 4 : 0) | (shift ? 8 : 0);
         WebPage p = t.page;
         if (ctrl || command) {
@@ -2284,8 +2281,8 @@ abstract class SafariScreens extends SafariSheets {
         }
 
         String code = Character.isLetter(c) ? "Key" + Character.toUpperCase((char)c) : Character.isDigit(c) ? "Digit" + (char)c : c == ' ' ? "Space" : "";
-        int number = Character.isLetterOrDigit(c) ? Character.toUpperCase(c) : c == ' ' ? 32 : 0;
-        t.page.key(s, code, number, Character.isUpperCase(c) ? 8 : 0, s, null);
+        int num = Character.isLetterOrDigit(c) ? Character.toUpperCase(c) : c == ' ' ? 32 : 0;
+        t.page.key(s, code, num, Character.isUpperCase(c) ? 8 : 0, s, null);
     }
 
     private boolean webEscape(Tab t) {
@@ -2366,53 +2363,6 @@ abstract class SafariScreens extends SafariSheets {
             if (t.full) {
                 this.leaveFull();
             }
-        }
-    }
-
-    public String debugWeb() {
-        Tab t = Safari.front();
-        WebPage p = t.page;
-        return "tabs=" + Safari.all().size() + " url=" + t.url + " title=" + t.name() + " engine=" + (Chromium.engine() != null) + " missing=" + Chromium.missing()
-            + (p == null ? " page=none" : " stage=" + p.stage + " y=" + Math.round(p.scrollY) + "/" + Math.round(p.scrollMax) + " pinch=" + p.pinch + " edit=" + p.editing + " err=" + p.error()
-                + " view=" + Math.round(p.wide()) + "x" + Math.round(p.high()) + " reader=" + p.reader + " sound=" + p.sound)
-            + " pic=" + t.picture.width + "x" + t.picture.height + " paints=" + t.paints + " bars=" + this.bars.value() + " press=" + this.press + " typing=" + (this.focused == this.webKeys)
-            + " line=" + (this.line == null ? "none" : this.line.get()) + " full=" + t.full + " wide=" + this.webWide;
-    }
-
-    public void debugWebGo(String s) {
-        this.goTo(s);
-    }
-
-    public String debugWebFind(String css) {
-        Tab t = Safari.front();
-        if (t.page == null) {
-            return "no page";
-        }
-
-        java.util.concurrent.CompletableFuture<String> f = new java.util.concurrent.CompletableFuture<>();
-        t.page.ask("(()=>{const e=document.querySelector(" + new com.google.gson.Gson().toJson(css) + ");if(!e)return 'none';const b=e.getClientRects()[0]||e.getBoundingClientRect();return (b.x+b.width/2)+' '+(b.y+b.height/2)})()", f::complete);
-
-        try {
-            String[] p = f.get(4L, java.util.concurrent.TimeUnit.SECONDS).split(" ");
-            return p.length < 2 ? p[0] : (this.px + Float.parseFloat(p[0]) * this.u) + " " + (this.py + Float.parseFloat(p[1]) * this.u);
-        } catch (Exception e) {
-            return "none";
-        }
-    }
-
-    public String debugWebAsk(String js) {
-        Tab t = Safari.front();
-        java.util.concurrent.CompletableFuture<String> f = new java.util.concurrent.CompletableFuture<>();
-        if (t.page == null) {
-            return "no page";
-        }
-
-        t.page.ask(js, f::complete);
-
-        try {
-            return String.valueOf(f.get(5L, java.util.concurrent.TimeUnit.SECONDS));
-        } catch (Exception e) {
-            return "no answer";
         }
     }
 }

@@ -33,17 +33,17 @@ public final class CommentThreads {
         return out;
     }
 
-    public static <T> List<Row<T>> rows(List<T> list, ToLongFunction<T> id, ToLongFunction<T> parent, Set<Long> expanded, int shown) {
+    public static <T> List<Row<T>> rows(List<T> lst, ToLongFunction<T> id, ToLongFunction<T> parent, Set<Long> expanded, int shown) {
         Map<Long, T> byId = new HashMap<>();
 
-        for (T c : list) {
+        for (T c : lst) {
             byId.put(id.applyAsLong(c), c);
         }
 
         Map<Long, List<T>> kids = new LinkedHashMap<>();
         List<T> tops = new ArrayList<>();
 
-        for (T c : list) {
+        for (T c : lst) {
             long root = root(c, byId, id, parent);
             if (root == id.applyAsLong(c)) {
                 tops.add(c);

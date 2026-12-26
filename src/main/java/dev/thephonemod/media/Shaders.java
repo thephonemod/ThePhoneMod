@@ -8,7 +8,6 @@ public final class Shaders {
     private static boolean looked;
     private static boolean cached;
     private static long cachedAt;
-    public static Boolean debugForce;
 
     private Shaders() {
     }
@@ -25,10 +24,6 @@ public final class Shaders {
     }
 
     private static boolean ask() {
-        if (debugForce != null) {
-            return debugForce;
-        }
-
         if (!looked) {
             looked = true;
 

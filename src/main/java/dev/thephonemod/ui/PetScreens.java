@@ -142,12 +142,12 @@ abstract class PetScreens extends ArtScreens {
     }
 
     private static IntUnaryOperator palette(int kind) {
-        int body = kind == 0 ? 0xFF9C9CA6 : (kind == 1 ? 0xFFB07A4A : 0xFFE8742A);
+        int bdy = kind == 0 ? 0xFF9C9CA6 : (kind == 1 ? 0xFFB07A4A : 0xFFE8742A);
         int dark = kind == 0 ? 0xFF6E6E78 : (kind == 1 ? 0xFF6B4423 : 0xFF2A2020);
         int light = kind == 0 ? 0xFFD8D8DE : (kind == 1 ? 0xFFE8CFA8 : 0xFFF6EEE4);
         return c -> {
             return switch (c) {
-                case 98 -> body;
+                case 98 -> bdy;
                 default -> 0;
                 case 100 -> dark;
                 case 101 -> 0xFF101010;
@@ -289,8 +289,8 @@ abstract class PetScreens extends ArtScreens {
         int w = this.sw - 12;
         int kind = kindIndex(Config.petKind);
         if (kind < 0) {
-            for (String line : this.wrap("Choose a pet for your home screen", (int)((this.sw - 12) / 0.7F))) {
-                this.centeredScaled(g, line, this.sx + this.sw / 2, y + 2, 0.7F, -1);
+            for (String ln : this.wrap("Choose a pet for your home screen", (int)((this.sw - 12) / 0.7F))) {
+                this.centeredScaled(g, ln, this.sx + this.sw / 2, y + 2, 0.7F, -1);
                 y += 9;
             }
 
@@ -410,20 +410,5 @@ abstract class PetScreens extends ArtScreens {
         }
 
         super.go(next);
-    }
-
-    public void debugPet(String kind, String name) {
-        Config.petKind = kind;
-        Config.petName = name;
-        Config.petFed = Config.petPetted = System.currentTimeMillis();
-        Config.save();
-    }
-
-    public void debugPetIt() {
-        this.petIt();
-    }
-
-    public int[] debugPetRemove() {
-        return this.petRemoveAt == null ? null : new int[]{this.petRemoveAt[0], this.petRemoveAt[1], this.sy + this.sh};
     }
 }

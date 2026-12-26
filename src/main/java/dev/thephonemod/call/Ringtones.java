@@ -269,9 +269,9 @@ public final class Ringtones {
             }
 
             AudioFormat fmt = FORMATS.get(key);
-            byte[] data = PCM.get(key);
+            byte[] dat = PCM.get(key);
             Clip c = AudioSystem.getClip();
-            c.open(fmt, data, 0, data.length);
+            c.open(fmt, dat, 0, dat.length);
             if (c.isControlSupported(Type.MASTER_GAIN)) {
                 float vol = Math.max(1.0E-4F, Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER) * 0.8F);
                 FloatControl gain = (FloatControl)c.getControl(Type.MASTER_GAIN);
@@ -304,12 +304,12 @@ public final class Ringtones {
                 }
             }
         } else {
-            byte[] bytes = Files.readAllBytes(p);
-            ByteBuffer buf = BufferUtils.createByteBuffer(bytes.length).put(bytes);
+            byte[] raw = Files.readAllBytes(p);
+            ByteBuffer buf = BufferUtils.createByteBuffer(raw.length).put(raw);
             buf.flip();
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                IntBuffer channels = stack.mallocInt(1);
-                IntBuffer rate = stack.mallocInt(1);
+            try (MemoryStack stk = MemoryStack.stackPush()) {
+                IntBuffer channels = stk.mallocInt(1);
+                IntBuffer rate = stk.mallocInt(1);
                 ShortBuffer samples = STBVorbis.stb_vorbis_decode_memory(buf, channels, rate);
                 if (samples == null) {
                     throw new IOException("not a valid OGG Vorbis file");
@@ -334,18 +334,6 @@ public final class Ringtones {
                 }
             }
         }
-    }
-
-    public static long debugLengthMs() {
-        return clip == null ? -1L : clip.getMicrosecondLength() / 1000L;
-    }
-
-    public static long debugPreviewLeftMs() {
-        return previewUntil - System.currentTimeMillis();
-    }
-
-    public static String debugPlaying() {
-        return playing + (clip != null ? (clip.isRunning() ? " (file playing)" : " (file stopped)") : "");
     }
 
     public record Choice(String id, String name) {

@@ -71,17 +71,17 @@ public final class YouTube {
         }
     }
 
-    public static String rating(String videoId) {
-        if (Google.signedIn() && !BlockCast.isTwitch(videoId)) {
-            String r = ratings.get(videoId);
+    public static String rating(String vid_id) {
+        if (Google.signedIn() && !BlockCast.isTwitch(vid_id)) {
+            String r = ratings.get(vid_id);
             if (r != null) {
                 return r.isEmpty() ? null : r;
             }
 
-            ratings.put(videoId, "");
-            Google.api("videos/getRating?id=" + Web.enc(videoId), true, reply -> {
-                JsonArray items = Web.arr(reply.json(), "items");
-                ratings.put(videoId, reply.ok() && !items.isEmpty() ? Web.str(items.get(0).getAsJsonObject(), "rating", "none") : "none");
+            ratings.put(vid_id, "");
+            Google.api("videos/getRating?id=" + Web.enc(vid_id), true, reply -> {
+                JsonArray itms = Web.arr(reply.json(), "items");
+                ratings.put(vid_id, reply.ok() && !itms.isEmpty() ? Web.str(itms.get(0).getAsJsonObject(), "rating", "none") : "none");
             });
             return null;
         } else {
@@ -89,16 +89,16 @@ public final class YouTube {
         }
     }
 
-    public static void rate(String videoId, String rating, Consumer<String> done) {
-        String before = ratings.getOrDefault(videoId, "none");
-        ratings.put(videoId, rating);
-        adjustLikes(videoId, before, rating);
-        Google.request("POST", "videos/rate?id=" + Web.enc(videoId) + "&rating=" + rating, "", reply -> {
+    public static void rate(String vid_id, String rating, Consumer<String> done) {
+        String before = ratings.getOrDefault(vid_id, "none");
+        ratings.put(vid_id, rating);
+        adjustLikes(vid_id, before, rating);
+        Google.request("POST", "videos/rate?id=" + Web.enc(vid_id) + "&rating=" + rating, "", reply -> {
             if (reply.ok()) {
                 done.accept(null);
             } else {
-                ratings.put(videoId, before);
-                adjustLikes(videoId, rating, before);
+                ratings.put(vid_id, before);
+                adjustLikes(vid_id, rating, before);
                 done.accept(why(reply));
             }
         });
@@ -138,15 +138,15 @@ public final class YouTube {
     }
 
     public static void subscribe(String channelId, Consumer<String> done) {
-        JsonObject body = new JsonObject();
+        JsonObject bdy = new JsonObject();
         JsonObject sn = new JsonObject();
         JsonObject res = new JsonObject();
         res.addProperty("kind", "youtube#channel");
         res.addProperty("channelId", channelId);
         sn.add("resourceId", res);
-        body.add("snippet", sn);
+        bdy.add("snippet", sn);
         subs.put(channelId, "pending");
-        Google.request("POST", "subscriptions?part=snippet", body.toString(), r -> {
+        Google.request("POST", "subscriptions?part=snippet", bdy.toString(), r -> {
             if (r.ok()) {
                 subs.put(channelId, Web.str(r.json(), "id", "pending"));
                 BlockCast.forget("subs");
@@ -191,9 +191,9 @@ public final class YouTube {
                 false,
                 r -> {
                     channelLoading.remove(id);
-                    JsonArray items = Web.arr(r.json(), "items");
-                    if (r.ok() && !items.isEmpty()) {
-                        JsonObject o = items.get(0).getAsJsonObject();
+                    JsonArray itms = Web.arr(r.json(), "items");
+                    if (r.ok() && !itms.isEmpty()) {
+                        JsonObject o = itms.get(0).getAsJsonObject();
                         JsonObject sn = Web.obj(o, "snippet");
                         JsonObject st = Web.obj(o, "statistics");
                         boolean hidden = st.has("hiddenSubscriberCount") && st.get("hiddenSubscriberCount").getAsBoolean();
@@ -249,10 +249,6 @@ public final class YouTube {
         }
     }
 
-    public static void reloadComments(String key) {
-        comments.remove(key);
-    }
-
     private static void loadComments(String key, Comments c) {
         c.loading = true;
         String page = c.next.isEmpty() ? "" : "&pageToken=" + Web.enc(c.next);
@@ -301,33 +297,33 @@ public final class YouTube {
         );
     }
 
-    public static void comment(String videoId, String parentId, String text, Consumer<String> done) {
-        JsonObject body = new JsonObject();
+    public static void comment(String videoId, String parentId, String str, Consumer<String> done) {
+        JsonObject bdy = new JsonObject();
         JsonObject sn = new JsonObject();
-        String path;
+        String where;
         if (parentId == null) {
             JsonObject top = new JsonObject();
             JsonObject topSn = new JsonObject();
-            topSn.addProperty("textOriginal", text);
+            topSn.addProperty("textOriginal", str);
             top.add("snippet", topSn);
             sn.addProperty("videoId", videoId);
             sn.add("topLevelComment", top);
-            path = "commentThreads?part=snippet";
+            where = "commentThreads?part=snippet";
         } else {
             sn.addProperty("parentId", parentId);
-            sn.addProperty("textOriginal", text);
-            path = "comments?part=snippet";
+            sn.addProperty("textOriginal", str);
+            where = "comments?part=snippet";
         }
 
-        body.add("snippet", sn);
-        Google.request("POST", path, body.toString(), r -> {
+        bdy.add("snippet", sn);
+        Google.request("POST", where, bdy.toString(), r -> {
             if (!r.ok()) {
                 done.accept(why(r));
             } else {
                 JsonObject o = r.json();
                 Comment mine = comment(parentId == null ? Web.obj(Web.obj(o, "snippet"), "topLevelComment") : o, 0L);
                 if (mine.author().isEmpty()) {
-                    mine = new Comment(mine.id(), Google.accountName(), "", text, 0L, Instant.now().toString(), 0L, videoId);
+                    mine = new Comment(mine.id(), Google.accountName(), "", str, 0L, Instant.now().toString(), 0L, videoId);
                 }
 
                 Comments list = comments.get(parentId == null ? "video:" + videoId : "replies:" + parentId);
@@ -387,16 +383,16 @@ public final class YouTube {
         playlists = null;
     }
 
-    public static void addToPlaylist(String playlistId, String videoId, Consumer<String> done) {
-        JsonObject body = new JsonObject();
+    public static void addToPlaylist(String playlistId, String vidId, Consumer<String> done) {
+        JsonObject bdy = new JsonObject();
         JsonObject sn = new JsonObject();
         JsonObject res = new JsonObject();
         res.addProperty("kind", "youtube#video");
-        res.addProperty("videoId", videoId);
+        res.addProperty("videoId", vidId);
         sn.addProperty("playlistId", playlistId);
         sn.add("resourceId", res);
-        body.add("snippet", sn);
-        Google.request("POST", "playlistItems?part=snippet", body.toString(), r -> {
+        bdy.add("snippet", sn);
+        Google.request("POST", "playlistItems?part=snippet", bdy.toString(), r -> {
             if (r.ok()) {
                 forgetPlaylists();
                 BlockCast.forget("playlist:" + playlistId);
@@ -406,22 +402,22 @@ public final class YouTube {
         });
     }
 
-    public static void newPlaylist(String title, String videoId, Consumer<String> done) {
+    public static void newPlaylist(String heading, String vidId, Consumer<String> done) {
         JsonObject body = new JsonObject();
         JsonObject sn = new JsonObject();
-        JsonObject status = new JsonObject();
-        sn.addProperty("title", title);
-        status.addProperty("privacyStatus", "private");
+        JsonObject stat = new JsonObject();
+        sn.addProperty("title", heading);
+        stat.addProperty("privacyStatus", "private");
         body.add("snippet", sn);
-        body.add("status", status);
+        body.add("status", stat);
         Google.request("POST", "playlists?part=snippet,status", body.toString(), r -> {
             if (!r.ok()) {
                 done.accept(why(r));
             } else {
                 String id = Web.str(r.json(), "id", "");
                 forgetPlaylists();
-                if (videoId != null && !id.isEmpty()) {
-                    addToPlaylist(id, videoId, done);
+                if (vidId != null && !id.isEmpty()) {
+                    addToPlaylist(id, vidId, done);
                 } else {
                     done.accept(null);
                 }
@@ -430,15 +426,15 @@ public final class YouTube {
     }
 
     static String why(Web.Reply r) {
-        String text = r.body();
+        String txt = r.body();
         if (r.status() == 0) {
             return r.error();
         }
 
-        if (!text.contains("insufficientPermissions") && !text.contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT") && (r.status() != 403 || !text.contains("scope"))) {
-            if (text.contains("commentsDisabled")) {
+        if (!txt.contains("insufficientPermissions") && !txt.contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT") && (r.status() != 403 || !txt.contains("scope"))) {
+            if (txt.contains("commentsDisabled")) {
                 return "Comments are turned off for this video";
-            } else if (text.contains("quotaExceeded")) {
+            } else if (txt.contains("quotaExceeded")) {
                 return "YouTube's daily limit for this relay is used up - try tomorrow";
             } else {
                 return r.status() == 401 ? "Sign in to Google again" : r.error();
@@ -564,20 +560,6 @@ public final class YouTube {
     public static void clearHistory() {
         saved().history.clear();
         save();
-    }
-
-    public static void debugReset() {
-        infos.clear();
-        infoLoading.clear();
-        ratings.clear();
-        subs.clear();
-        subsLoading.clear();
-        channels.clear();
-        channelLoading.clear();
-        comments.clear();
-        playlists = null;
-        playlistsLoading = false;
-        saved = new Saved();
     }
 
     public record ChannelInfo(String title, String thumb, long subscribers, long videos, String description) {

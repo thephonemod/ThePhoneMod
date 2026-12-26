@@ -1,4 +1,3 @@
-// Runs in the page's own world before its scripts
 (() => {
   const tell = (what, detail) => document.dispatchEvent(new CustomEvent('thephonemod-' + what, {detail}));
   const instead = (o, name, f) => {
@@ -21,7 +20,6 @@
     };
   });
 
-  // Suspend WebAudio while Safari isn't visible
   if (window.AudioContext) {
     const live = new Set();
     let quiet = [];

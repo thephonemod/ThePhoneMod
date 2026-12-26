@@ -117,9 +117,9 @@ public final class ThePhoneModRelay extends JavaPlugin {
             return true;
         }
 
-        String line = String.join(" ", args);
+        String ln = String.join(" ", args);
         getServer().getScheduler().runTaskAsynchronously(this, () -> {
-            List<String> said = r.command(line);
+            List<String> said = r.command(ln);
             getServer().getScheduler().runTask(this, () -> said.forEach(sender::sendMessage));
         });
         return true;

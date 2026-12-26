@@ -16,16 +16,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerRenderer.class)
 abstract class PlayerPhoneMixin {
     @Inject(method = "setModelProperties", at = @At("TAIL"))
-    private void thephonemod$phoneOut(AbstractClientPlayer player, CallbackInfo ci) {
-        if (HeldPhone.look(player) != null) {
+    private void thephonemod$phoneOut(AbstractClientPlayer plr, CallbackInfo ci) {
+        if (HeldPhone.look(plr) != null) {
             PlayerModel<?> model = (PlayerModel<?>)((LivingEntityRenderer<?, ?>)(Object)this).getModel();
-            if (player.getMainArm() == HumanoidArm.RIGHT) {
+            if (plr.getMainArm() == HumanoidArm.RIGHT) {
                 model.leftArmPose = ArmPose.ITEM;
             } else {
                 model.rightArmPose = ArmPose.ITEM;
             }
 
-            ThirdPersonPhone.seen(player.getUUID());
+            ThirdPersonPhone.seen(plr.getUUID());
         }
     }
 }

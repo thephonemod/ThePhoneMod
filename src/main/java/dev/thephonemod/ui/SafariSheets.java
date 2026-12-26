@@ -65,7 +65,7 @@ abstract class SafariSheets extends SafariBase {
 
     abstract void visit(String url);
 
-    abstract void startFinding(String text);
+    abstract void startFinding(String txt);
 
     abstract void startEditing(Tab t);
 
@@ -115,9 +115,9 @@ abstract class SafariSheets extends SafariBase {
         }
     }
 
-    void siteIcon(Gfx g, String url, String name, float x, float y, float size) {
+    void siteIcon(Gfx g, String url, String name, float x, float y, float sz) {
         Images.LiveTexture t = SiteIcons.of(url);
-        float s = Symbols.snap(size);
+        float s = Symbols.snap(sz);
         x = Symbols.snap(x);
         y = Symbols.snap(y);
         if (t != null) {
@@ -165,9 +165,9 @@ abstract class SafariSheets extends SafariBase {
         boolean on;
         boolean gap;
 
-        Item(String label, String icon, Runnable run) {
-            this.label = label;
-            this.icon = icon;
+        Item(String lab, String ico, Runnable run) {
+            this.label = lab;
+            this.icon = ico;
             this.run = run;
         }
 
@@ -207,8 +207,8 @@ abstract class SafariSheets extends SafariBase {
             this.y = y;
         }
 
-        Item add(String label, String icon, Runnable run) {
-            Item i = new Item(label, icon, run);
+        Item add(String lab, String icon, Runnable run) {
+            Item i = new Item(lab, icon, run);
             this.items.add(i);
             return i;
         }
@@ -254,10 +254,10 @@ abstract class SafariSheets extends SafariBase {
         }
 
         float top = this.sy + (this.webWide ? 4.0F : 14.0F);
-        float bottom = this.sy + this.sh - (this.webWide ? 4.0F : 9.0F);
-        float h = Math.min(all, bottom - top);
+        float yEnd = this.sy + this.sh - (this.webWide ? 4.0F : 9.0F);
+        float h = Math.min(all, yEnd - top);
         float x = Mth.clamp(m.x - w * 0.3F, this.sx + 4.0F, this.sx + this.sw - w - 4.0F);
-        float y = m.y + h + 4.0F <= bottom ? m.y + 4.0F : m.y - h - 4.0F >= top ? m.y - h - 4.0F : bottom - h;
+        float y = m.y + h + 4.0F <= yEnd ? m.y + 4.0F : m.y - h - 4.0F >= top ? m.y - h - 4.0F : yEnd - h;
         float grow = 0.72F + 0.28F * in;
         float ax = Mth.clamp(m.x, x, x + w);
         float ay = Mth.clamp(m.y, y, y + h);
@@ -409,12 +409,12 @@ abstract class SafariSheets extends SafariBase {
             m.sizes = t;
             if (p.reader == 2) {
                 m.add("Hide Reader", "reader", () -> p.ask("P.unread()", null));
-                String[] names = {"White", "Sepia", "Gray", "Black"};
+                String[] nameList = {"White", "Sepia", "Gray", "Black"};
                 int now = (int)Config.num("safari.reader.paper", this.dark() ? 3 : 0);
 
                 for (int i = 0; i < 4; i++) {
                     int n = i;
-                    Item it = m.add(names[i] + " Background", null, () -> {
+                    Item it = m.add(nameList[i] + " Background", null, () -> {
                         Config.put("safari.reader.paper", String.valueOf(n));
                         this.readNow(t);
                     }).on(now == i);
@@ -538,14 +538,14 @@ abstract class SafariSheets extends SafariBase {
             return;
         }
 
-        t.page.image(url, data -> {
+        t.page.image(url, raw -> {
             Thread th = new Thread(() -> {
                 String say = "Couldn't save that picture";
-                if (data != null) {
+                if (raw != null) {
                     try {
-                        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(data));
+                        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(raw));
                         if (img != null) {
-                            Photos.saveImported(img, data[0] == (byte)0x89);
+                            Photos.saveImported(img, raw[0] == (byte)0x89);
                             say = "Saved to Photos";
                         }
                     } catch (java.io.IOException | RuntimeException e) {
@@ -707,8 +707,8 @@ abstract class SafariSheets extends SafariBase {
         }
     }
 
-    Sheet sheet(String title, Rows rows) {
-        return new Sheet(title, rows);
+    Sheet sheet(String ttl, Rows rows) {
+        return new Sheet(ttl, rows);
     }
 
     void open(Sheet s) {
@@ -762,12 +762,12 @@ abstract class SafariSheets extends SafariBase {
         float cy = y + 9.0F * this.k;
         float ts = even(0.74F * this.k);
         float side = this.font().width("§l" + s.done) * ts;
-        String title = "§l" + s.title;
+        String heading = "§l" + s.title;
         float lead = s.back != null ? 15.0F * this.k : 6.0F * this.k;
-        if (this.font().width(title) * ts <= w - side * 2.0F - 16.0F * this.k) {
-            this.middle(g, title, x + w / 2.0F, cy - 3.6F * ts, ts, this.ink());
+        if (this.font().width(heading) * ts <= w - side * 2.0F - 16.0F * this.k) {
+            this.middle(g, heading, x + w / 2.0F, cy - 3.6F * ts, ts, this.ink());
         } else {
-            this.fitFrom(g, title, x + lead, cy, ts, w - side - lead - 9.0F * this.k, this.ink());
+            this.fitFrom(g, heading, x + lead, cy, ts, w - side - lead - 9.0F * this.k, this.ink());
         }
 
         if (live) {
@@ -788,12 +788,12 @@ abstract class SafariSheets extends SafariBase {
             top = s.head.draw(g, x, top, w);
         }
 
-        float bottom = this.sy + this.sh;
-        float listTop = top;
-        if (bottom - top > 4.0F) {
-            this.list(g, s.glide, x, top, w, bottom - top, t -> {
+        float btm = this.sy + this.sh;
+        float listY = top;
+        if (btm - top > 4.0F) {
+            this.list(g, s.glide, x, top, w, btm - top, t -> {
                 float end = s.rows.draw(g, x, t, w) + 11.0F;
-                s.need = end - t + (listTop - y - headH);
+                s.need = end - t + (listY - y - headH);
                 return end;
             });
         }
@@ -845,10 +845,10 @@ abstract class SafariSheets extends SafariBase {
             boolean last = n == l.size() - 1;
             Symbols.round(g, x, y, w, row, first ? r : 0.0F, last ? r : 0.0F, this.cell());
             int c = i.off ? this.faint() : i.red ? this.red() : this.ink();
-            String icon = i.on ? "check" : i.icon;
-            this.fitFrom(g, i.label, x + 5.0F * this.k, y + row / 2.0F, s, w - (icon == null ? 10.0F : 20.0F) * this.k, c);
-            if (icon != null) {
-                Symbols.icon(g, icon, x + w - 8.0F * this.k, y + row / 2.0F, 7.8F * this.k, i.on ? this.accent() : c);
+            String ico = i.on ? "check" : i.icon;
+            this.fitFrom(g, i.label, x + 5.0F * this.k, y + row / 2.0F, s, w - (ico == null ? 10.0F : 20.0F) * this.k, c);
+            if (ico != null) {
+                Symbols.icon(g, ico, x + w - 8.0F * this.k, y + row / 2.0F, 7.8F * this.k, i.on ? this.accent() : c);
             }
 
             if (!last) {
@@ -882,14 +882,14 @@ abstract class SafariSheets extends SafariBase {
         return y + 3.0F * this.k;
     }
 
-    void shareSheet(String url, String title) {
+    void shareSheet(String url, String ttl) {
         boolean web = Address.web(url);
         Sheet s = this.sheet("Share", (g, x, y, w) -> {
             float m = 6.0F * this.k;
             float cw = w - m * 2.0F;
             float cx = x + m;
             y += 1.0F * this.k;
-            WebStore.Entry e = new WebStore.Entry(url, title, 0L);
+            WebStore.Entry e = new WebStore.Entry(url, ttl, 0L);
             float h = 17.0F * this.k;
             Symbols.round(g, cx, y, cw, h, 4.4F * this.k, this.cell());
             if (web) {
@@ -909,12 +909,12 @@ abstract class SafariSheets extends SafariBase {
             int[] colors = {0xFF34C759, 0xFF8E8E93, 0xFFFF9500, 0xFF0A84FF};
             Runnable[] runs = {() -> {
                 this.closePanels(true);
-                this.shareInMessage(url, title.isBlank() ? url : title);
+                this.shareInMessage(url, ttl.isBlank() ? url : ttl);
             }, () -> {
                 this.copy(url, web ? "Link copied" : "Copied");
                 this.closeSheet();
             }, () -> {
-                this.keep(WebStore.Shelf.READING, url, title);
+                this.keep(WebStore.Shelf.READING, url, ttl);
                 this.closeSheet();
             }, () -> {
                 this.closeSheet();
@@ -940,11 +940,11 @@ abstract class SafariSheets extends SafariBase {
                 List<Item> a = new ArrayList<>();
                 a.add(new Item("Add Bookmark", "book", () -> {
                     this.closeSheet();
-                    this.keep(WebStore.Shelf.BOOKMARKS, url, title);
+                    this.keep(WebStore.Shelf.BOOKMARKS, url, ttl);
                 }));
                 a.add(new Item("Add to Favorites", "star", () -> {
                     this.closeSheet();
-                    this.keep(WebStore.Shelf.FAVORITES, url, title);
+                    this.keep(WebStore.Shelf.FAVORITES, url, ttl);
                 }));
                 if (here) {
                     a.add(new Item("Find on Page", "find", () -> {
@@ -968,8 +968,8 @@ abstract class SafariSheets extends SafariBase {
     void booksSheet(int tab) {
         this.booksTab = tab;
         this.bookFind = new Line("Search", "", false, () -> this.typeIn(null));
-        String[] names = {"Bookmarks", "Reading List", "History"};
-        Sheet s = this.sheet(names[tab], (g, x, y, w) -> this.bookRows(g, x, y, w));
+        String[] nameList = {"Bookmarks", "Reading List", "History"};
+        Sheet s = this.sheet(nameList[tab], (g, x, y, w) -> this.bookRows(g, x, y, w));
         s.head = (g, x, y, w) -> {
             float m = 6.0F * this.k;
             float h = 12.0F * this.k;
@@ -1042,7 +1042,7 @@ abstract class SafariSheets extends SafariBase {
         }
     }
 
-    private float shelfRows(Gfx g, String title, WebStore.Shelf shelf, float x, float y, float w, String q) {
+    private float shelfRows(Gfx g, String ttl, WebStore.Shelf shelf, float x, float y, float w, String q) {
         List<WebStore.Entry> l = new ArrayList<>(WebStore.list(shelf));
         if (!q.isBlank()) {
             l.removeIf(e -> !fits(e, q));
@@ -1057,8 +1057,8 @@ abstract class SafariSheets extends SafariBase {
             return y + 34.0F * this.k;
         }
 
-        if (title != null) {
-            y = this.groupHead(g, title, x, y);
+        if (ttl != null) {
+            y = this.groupHead(g, ttl, x, y);
         }
 
         return this.entryRows(g, l, x, y, w, e -> WebStore.remove(shelf, e.url()), shelf, false) + 6.0F * this.k;
@@ -1218,12 +1218,12 @@ abstract class SafariSheets extends SafariBase {
         this.open(s);
     }
 
-    private void toggle(Gfx g, String label, boolean on, float x, float y, float w, boolean first, boolean last, Runnable r) {
+    private void toggle(Gfx g, String lbl, boolean on, float x, float y, float w, boolean first, boolean last, Runnable r) {
         float row = 14.0F * this.k;
         float c = 4.4F * this.k;
         float s = even(0.7F * this.k);
         Symbols.round(g, x, y, w, row, first ? c : 0.0F, last ? c : 0.0F, this.cell());
-        this.text(g, this.cut(label, (w - 26.0F * this.k) / s), x + 5.0F * this.k, y + row / 2.0F - 3.6F * s, s, this.ink());
+        this.text(g, this.cut(lbl, (w - 26.0F * this.k) / s), x + 5.0F * this.k, y + row / 2.0F - 3.6F * s, s, this.ink());
         float tw = 14.0F * this.k;
         float th = 8.4F * this.k;
         float tx = x + w - tw - 4.0F * this.k;
@@ -1238,19 +1238,19 @@ abstract class SafariSheets extends SafariBase {
         this.tap(x, y, x + w, y + row, r);
     }
 
-    private void choice(Gfx g, String label, String now, float x, float y, float w, boolean first, boolean last, Runnable r) {
+    private void choice(Gfx g, String lbl, String now, float x, float y, float w, boolean first, boolean last, Runnable r) {
         float row = 14.0F * this.k;
         float c = 4.4F * this.k;
         float s = even(0.7F * this.k);
         Symbols.round(g, x, y, w, row, first ? c : 0.0F, last ? c : 0.0F, this.cell());
         float room = w - 18.0F * this.k;
-        float all = (this.font().width(label) + this.font().width(now)) * s;
+        float all = (this.font().width(lbl) + this.font().width(now)) * s;
         if (all > room) {
             s = Math.max(s * 0.74F, s * room / all);
         }
 
-        this.text(g, label, x + 5.0F * this.k, y + row / 2.0F - 3.6F * s, s, this.ink());
-        this.right(g, this.cut(now, room / s - this.font().width(label) + 0.5F), x + w - 10.0F * this.k, y + row / 2.0F - 3.6F * s, s, this.soft());
+        this.text(g, lbl, x + 5.0F * this.k, y + row / 2.0F - 3.6F * s, s, this.ink());
+        this.right(g, this.cut(now, room / s - this.font().width(lbl) + 0.5F), x + w - 10.0F * this.k, y + row / 2.0F - 3.6F * s, s, this.soft());
         Symbols.icon(g, "forward", x + w - 6.0F * this.k, y + row / 2.0F, 5.6F * this.k, this.faint());
         if (!last) {
             Symbols.rect(g, x + 5.0F * this.k, y + row - 1.0F / Symbols.ps, w - 5.0F * this.k, 1.0F / Symbols.ps, this.hair());
@@ -1438,14 +1438,14 @@ abstract class SafariSheets extends SafariBase {
 
     private void chooseFile(Tab t) {
         Object f = t.files;
-        Compat.openFileDialog("Choose a file", path -> Minecraft.getInstance().execute(() -> {
+        Compat.openFileDialog("Choose a file", where -> Minecraft.getInstance().execute(() -> {
             if (t.files == null || t.files != f) {
                 return;
             }
 
-            if (path != null && !path.isEmpty()) {
-                this.handFiles(t, List.of(path));
-            } else if (path != null) {
+            if (where != null && !where.isEmpty()) {
+                this.handFiles(t, List.of(where));
+            } else if (where != null) {
                 this.toast("Drop the file on the phone instead");
             }
         }));
@@ -1467,16 +1467,16 @@ abstract class SafariSheets extends SafariBase {
         float s = even(0.66F * this.k);
         float want = Math.max(50.0F * this.k, p.w() * u);
         int n = 0;
-        String group = "";
+        String grp = "";
         float all = 0.0F;
         float at = 0.0F;
 
         for (int i = 0; i < p.choices().size(); i++) {
             WebPage.Choice c = p.choices().get(i);
             if (!c.hidden()) {
-                if (!c.group().equals(group)) {
-                    group = c.group();
-                    all += group.isEmpty() ? 0.0F : 9.0F * this.k;
+                if (!c.group().equals(grp)) {
+                    grp = c.group();
+                    all += grp.isEmpty() ? 0.0F : 9.0F * this.k;
                 }
 
                 if (i == p.at()) {
@@ -1491,12 +1491,12 @@ abstract class SafariSheets extends SafariBase {
 
         float w = Math.min(want, this.sw - 8.0F);
         float top = this.sy + (this.webWide ? 4.0F : 14.0F);
-        float bottom = this.sy + this.sh - 9.0F;
-        float h = Math.min(all, Math.min(bottom - top, 11.5F * row));
+        float bot = this.sy + this.sh - 9.0F;
+        float h = Math.min(all, Math.min(bot - top, 11.5F * row));
         float ax = p.main() ? px + p.x() * u : this.sx + (this.sw - w) / 2.0F;
         float ay = p.main() ? py + (p.y() + p.h()) * u + 2.0F : this.sy + (this.sh - h) / 2.0F;
         float x = Mth.clamp(ax, this.sx + 4.0F, this.sx + this.sw - w - 4.0F);
-        float y = ay + h <= bottom ? ay : p.main() && py + p.y() * u - h - 2.0F >= top ? py + p.y() * u - h - 2.0F : bottom - h;
+        float y = ay + h <= bot ? ay : p.main() && py + p.y() * u - h - 2.0F >= top ? py + p.y() * u - h - 2.0F : bot - h;
         if (this.pickGlide.max == 0.0F && all > h) {
             this.pickGlide.size(all, h);
             this.pickGlide.at = Mth.clamp(at - h / 2.0F + row / 2.0F, 0.0F, all - h);
@@ -1574,12 +1574,12 @@ abstract class SafariSheets extends SafariBase {
         float s = even(0.74F * this.k);
         float s2 = even(0.62F * this.k);
         float pad = 6.0F * this.k;
-        List<String> title = this.lines(a.title, (w - pad * 2.0F) / s / 1.1F, 6);
-        List<String> message = a.message == null || a.message.isBlank() ? List.of() : this.lines(a.message, (w - pad * 2.0F) / s2, 12);
+        List<String> ttl = this.lines(a.title, (w - pad * 2.0F) / s / 1.1F, 6);
+        List<String> msg = a.message == null || a.message.isBlank() ? List.of() : this.lines(a.message, (w - pad * 2.0F) / s2, 12);
         int fields = this.askLine2 != null ? 2 : this.askLine != null ? 1 : 0;
         float fh = 12.0F * this.k;
         float bh = 14.5F * this.k;
-        float h = 7.0F * this.k + title.size() * 9.4F * s + (message.isEmpty() ? 0.0F : 2.0F * this.k + message.size() * 9.8F * s2) + fields * (fh + 1.0F) + (fields > 0 ? 4.0F * this.k : 0.0F) + 5.0F * this.k + bh;
+        float h = 7.0F * this.k + ttl.size() * 9.4F * s + (msg.isEmpty() ? 0.0F : 2.0F * this.k + msg.size() * 9.8F * s2) + fields * (fh + 1.0F) + (fields > 0 ? 4.0F * this.k : 0.0F) + 5.0F * this.k + bh;
         float y = this.sy + (this.sh - h) / 2.0F - (fields > 0 ? this.sh * 0.06F : 0.0F);
         float grow = 1.12F - 0.12F * in;
         boolean moving = Math.abs(grow - 1.0F) > 0.004F;
@@ -1590,15 +1590,15 @@ abstract class SafariSheets extends SafariBase {
         Symbols.round(g, x, y, w, h, 7.0F * this.k, this.dark() ? 0xFF2A2A2D : 0xFFF6F6F8);
         float ty = y + 7.0F * this.k;
 
-        for (String l : title) {
+        for (String l : ttl) {
             this.middle(g, "§l" + l, x + w / 2.0F, ty, s, this.ink());
             ty += 9.4F * s;
         }
 
-        if (!message.isEmpty()) {
+        if (!msg.isEmpty()) {
             ty += 2.0F * this.k;
 
-            for (String l : message) {
+            for (String l : msg) {
                 this.middle(g, l, x + w / 2.0F, ty, s2, this.ink());
                 ty += 9.8F * s2;
             }
@@ -1773,7 +1773,6 @@ abstract class SafariSheets extends SafariBase {
 
     private boolean showFront;
 
-    // over: 0 the page at the front fills the screen, 1 it's one card among the others
     void drawOverview(Gfx g, float over, float px, float py, float pw, float ph) {
         Tab front = Safari.front();
         List<Tab> l = new ArrayList<>(Safari.of(front.secret));
@@ -2029,5 +2028,4 @@ abstract class SafariSheets extends SafariBase {
             this.showFront = true;
         }
     }
-
 }

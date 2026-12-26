@@ -19,20 +19,18 @@ final class HandMotion {
     private final Spring roll = new Spring(0.0F, 110.0F, 0.85F);
     private final Spring size = new Spring(1.0F, 150.0F, 1.0F);
     private final Spring side = new Spring(0.0F, 62.0F, 0.86F);
-    // 0 away, 1 in hand, 2 close up
     private final Spring raise = new Spring(0.0F, 110.0F, 1.0F);
     private final Spring walk = new Spring(0.0F, 40.0F, 1.0F);
     private float step;
     private float idle;
 
-    // target: x, y, z, yaw, pitch, roll, size
-    void update(float dt, Mode mode, float[] hidden, float[] target, boolean sideways, float spin, float turnYaw, float turnPitch, float speed, float sway) {
+    void update(float dt, Mode mode, float[] hidden, float[] dest, boolean sideways, float spin, float turnYaw, float turnPitch, float speed, float sway) {
         if (mode != Mode.HIDDEN && this.gone()) {
             this.start(hidden);
             this.side.snap(sideways ? 1.0F : 0.0F);
         }
 
-        float[] t = mode == Mode.HIDDEN ? hidden : target;
+        float[] t = mode == Mode.HIDDEN ? hidden : dest;
         this.x.to(t[0]);
         this.y.to(t[1]);
         this.z.to(t[2]);
@@ -88,7 +86,6 @@ final class HandMotion {
         return this.side.value();
     }
 
-    // x, y, z, yaw, pitch, roll, size, sideways
     float[] pose(boolean middle) {
         float w = this.walk.value();
         float l = this.side.value();

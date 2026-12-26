@@ -233,10 +233,10 @@ public final class SiegeGame {
         return null;
     }
 
-    public boolean build(TowerType type, int c, int r) {
-        if (!this.over() && this.canBuild(c, r) && this.emeralds >= type.cost) {
-            this.emeralds = this.emeralds - type.cost;
-            this.towers.add(new Tower(type, c, r));
+    public boolean build(TowerType typ, int c, int r) {
+        if (!this.over() && this.canBuild(c, r) && this.emeralds >= typ.cost) {
+            this.emeralds = this.emeralds - typ.cost;
+            this.towers.add(new Tower(typ, c, r));
             return true;
         } else {
             return false;
@@ -295,10 +295,10 @@ public final class SiegeGame {
             pool.add(MobType.IRON_ZOMBIE);
         }
 
-        int count = 4 + wave * 2 + levelIndex;
+        int cnt = 4 + wave * 2 + levelIndex;
         List<MobType> out = new ArrayList<>();
 
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < cnt; i++) {
             out.add(pool.get(random.nextInt(pool.size())));
         }
 
@@ -317,9 +317,9 @@ public final class SiegeGame {
         return Math.max(0.35F, 1.0F - this.wave * 0.04F - this.levelIndex * 0.06F);
     }
 
-    private Mob spawn(MobType type) {
+    private Mob spawn(MobType typ) {
         float grow = 1.0F + 0.12F * (this.wave - 1);
-        Mob m = new Mob(type, type.hp * this.level.hpScale() * grow, type.speed * this.level.speedScale());
+        Mob m = new Mob(typ, typ.hp * this.level.hpScale() * grow, typ.speed * this.level.speedScale());
         this.mobs.add(m);
         return m;
     }
@@ -382,9 +382,9 @@ public final class SiegeGame {
             t.sinceShot += dt;
             t.cooldown -= dt;
             if (!(t.cooldown > 0.0F)) {
-                Mob target = this.target(t);
-                if (target != null) {
-                    this.fire(t, target);
+                Mob dest = this.target(t);
+                if (dest != null) {
+                    this.fire(t, dest);
                     t.cooldown = t.type.cooldown;
                 }
             }
@@ -423,8 +423,8 @@ public final class SiegeGame {
         return best;
     }
 
-    private void fire(Tower t, Mob target) {
-        float[] p = this.at(target.dist);
+    private void fire(Tower t, Mob dest) {
+        float[] p = this.at(dest.dist);
         float tx = t.col + 0.5F;
         float ty = t.row + 0.5F;
         this.shots.add(new Shot(t.type, tx, ty, p[0], p[1], this.time));
@@ -444,10 +444,10 @@ public final class SiegeGame {
                 }
             }
         } else {
-            this.hurt(target, t.damage(), t.type.piercing());
-            if (t.type == TowerType.FROST && target.hp > 0.0F) {
-                target.slow = Math.min(target.slow, t.slowFactor());
-                target.slowFor = 1.6F;
+            this.hurt(dest, t.damage(), t.type.piercing());
+            if (t.type == TowerType.FROST && dest.hp > 0.0F) {
+                dest.slow = Math.min(dest.slow, t.slowFactor());
+                dest.slowFor = 1.6F;
             }
         }
     }
@@ -552,10 +552,6 @@ public final class SiegeGame {
         return this.queue.size();
     }
 
-    public void debugGive(int n) {
-        this.emeralds += n;
-    }
-
     public record Blast(float x, float y, float radius, float born) {
     }
 
@@ -577,9 +573,9 @@ public final class SiegeGame {
         public final String label;
         public final int color;
 
-        Difficulty(String label, int color) {
-            this.label = label;
-            this.color = color;
+        Difficulty(String lbl, int clr) {
+            this.label = lbl;
+            this.color = clr;
         }
     }
 
@@ -608,8 +604,8 @@ public final class SiegeGame {
         public float sinceHit = 1.0F;
         final float speed;
 
-        Mob(MobType type, float hp, float speed) {
-            this.type = type;
+        Mob(MobType typ, float hp, float speed) {
+            this.type = typ;
             this.maxHp = hp;
             this.hp = hp;
             this.speed = speed;
@@ -632,8 +628,8 @@ public final class SiegeGame {
         public final int damage;
         public final int armor;
 
-        MobType(String label, float hp, float speed, int bounty, int damage, int armor) {
-            this.label = label;
+        MobType(String lbl, float hp, float speed, int bounty, int damage, int armor) {
+            this.label = lbl;
             this.hp = hp;
             this.speed = speed;
             this.bounty = bounty;
@@ -699,8 +695,8 @@ public final class SiegeGame {
         public final float cooldown;
         final int[] upgrades;
 
-        TowerType(String label, int cost, float range, float damage, float cooldown, int[] upgrades) {
-            this.label = label;
+        TowerType(String lab, int cost, float range, float damage, float cooldown, int[] upgrades) {
+            this.label = lab;
             this.cost = cost;
             this.range = range;
             this.damage = damage;

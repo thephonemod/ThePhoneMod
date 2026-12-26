@@ -25,12 +25,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void thephonemod$selfie(BlockGetter level, Entity watching, boolean outside, boolean mirrored, float partialTick, CallbackInfo ci) {
-        if (Capture.debugCamera != null && this.entity != null && !Capture.selfiePass) {
-            double[] c = Capture.debugCameraPose(this.entity, partialTick);
-            this.setRotation((float)c[3], (float)c[4]);
-            this.setPosition(c[0], c[1], c[2]);
-            this.detached = true;
-        } else if (Capture.frontPass && this.entity != null) {
+        if (Capture.frontPass && this.entity != null) {
             double[] pose = Capture.selfiePose(this.entity, partialTick);
             this.setRotation((float)pose[3], (float)pose[4]);
             this.setPosition(pose[0], pose[1], pose[2]);

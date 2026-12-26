@@ -139,8 +139,8 @@ public final class Battle {
                 }
 
                 if (!alive.isEmpty()) {
-                    Opponent target = alive.get(ThreadLocalRandom.current().nextInt(alive.size()));
-                    send(Proto.w().i(2).u(target.id).i(out).done());
+                    Opponent tgt = alive.get(ThreadLocalRandom.current().nextInt(alive.size()));
+                    send(Proto.w().i(2).u(tgt.id).i(out).done());
                 }
             }
 
@@ -179,9 +179,9 @@ public final class Battle {
         send(Proto.w().i(3).done());
     }
 
-    private static void send(byte[] data) {
+    private static void send(byte[] dat) {
         if (inRoom() && ThePhoneMod.relay.online()) {
-            ThePhoneMod.relay.send((byte)35, Proto.w().l(room).b(data).done());
+            ThePhoneMod.relay.send((byte)35, Proto.w().l(room).b(dat).done());
         }
     }
 
@@ -305,10 +305,10 @@ public final class Battle {
                         o.incoming = d.i();
                         return;
                     case 2:
-                        UUID target = d.u();
-                        int lines = Math.max(0, Math.min(30, d.i()));
-                        if (target.equals(Compat.myId())) {
-                            game.receiveGarbage(lines);
+                        UUID dest = d.u();
+                        int lns = Math.max(0, Math.min(30, d.i()));
+                        if (dest.equals(Compat.myId())) {
+                            game.receiveGarbage(lns);
                         }
 
                         return;
@@ -321,14 +321,14 @@ public final class Battle {
             }
             case 98: {
                 long id = r.l();
-                String reason = r.s();
+                String why = r.s();
                 invites.removeIf(i -> i.room() == id);
                 if (id != room) {
                     return;
                 }
 
-                if (!reason.isEmpty()) {
-                    ThePhoneMod.ui().toast(reason);
+                if (!why.isEmpty()) {
+                    ThePhoneMod.ui().toast(why);
                 }
 
                 reset();

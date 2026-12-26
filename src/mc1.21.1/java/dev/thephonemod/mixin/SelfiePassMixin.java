@@ -19,7 +19,7 @@ public abstract class SelfiePassMixin {
     Minecraft minecraft;
 
     @Shadow
-    public abstract void renderLevel(DeltaTracker delta);
+    public abstract void renderLevel(DeltaTracker dlt);
 
     @Inject(method = "render", at = @At("HEAD"))
     private void thephonemod$selfiePass(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {

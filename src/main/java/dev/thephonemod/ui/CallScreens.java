@@ -23,10 +23,6 @@ abstract class CallScreens extends PhoneUiBase {
     int volumeScroll;
     private boolean callExpanded;
 
-    public void debugVolumePanel(boolean on) {
-        this.volumePanel = on;
-    }
-
     void dial(int mode) {
         String q = this.dialField.get().trim();
         if (!q.isEmpty()) {
@@ -44,15 +40,15 @@ abstract class CallScreens extends PhoneUiBase {
         }
     }
 
-    void startGroupCall(PhoneData.Group g, boolean video) {
-        ThePhoneMod.calls.callGroup(g, video);
+    void startGroupCall(PhoneData.Group g, boolean vid) {
+        ThePhoneMod.calls.callGroup(g, vid);
         if (ThePhoneMod.calls.state() != CallManager.State.NONE) {
             this.go(PhoneUiBase.App.CALL);
         }
     }
 
-    void startCall(PhoneData.Contact c, boolean video) {
-        ThePhoneMod.calls.call(c, video);
+    void startCall(PhoneData.Contact c, boolean vid) {
+        ThePhoneMod.calls.call(c, vid);
         if (ThePhoneMod.calls.state() != CallManager.State.NONE) {
             this.go(PhoneUiBase.App.CALL);
         }
@@ -105,19 +101,19 @@ abstract class CallScreens extends PhoneUiBase {
 
         g.text("§lRecents", this.sx + 6, top, -1);
         top += 11;
-        int bottom = this.sy + this.sh - 10;
+        int btm = this.sy + this.sh - 10;
         List<PhoneData.CallLog> logs = ThePhoneMod.data.calls;
         if (logs.isEmpty()) {
             this.centered(g, "No recent calls", this.sx + this.sw / 2, top + 16, 0xFF9A9AA4);
         } else {
             int rowH = 20;
-            this.scroll = Math.min(this.scroll, Math.max(0, logs.size() * rowH - (bottom - top)));
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
+            this.scroll = Math.min(this.scroll, Math.max(0, logs.size() * rowH - (btm - top)));
+            g.scissor(this.sx, top, this.sx + this.sw, btm);
             int y = top - this.scroll;
 
             for (int i = logs.size() - 1; i >= 0; i--) {
                 PhoneData.CallLog l = logs.get(i);
-                if (y + rowH > top && y < bottom) {
+                if (y + rowH > top && y < btm) {
                     Icons.centered(
                         g, l.group ? Icons.GROUP : (l.video ? Icons.VIDEO : Icons.PHONE), this.sx + 10, y + rowH / 2.0F, 8.0F, l.missed ? 0xFFFF3B30 : 0xFF9A9AA4
                     );
@@ -132,9 +128,9 @@ abstract class CallScreens extends PhoneUiBase {
                     PhoneData.Group grp = ThePhoneMod.data.groups.get(l.peer);
                     boolean video = l.video;
                     if (grp != null) {
-                        this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, bottom), () -> this.startGroupCall(grp, video));
+                        this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, btm), () -> this.startGroupCall(grp, video));
                     } else if (c != null) {
-                        this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, bottom), () -> this.startCall(c, video));
+                        this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, btm), () -> this.startCall(c, video));
                     }
                 }
 
@@ -157,12 +153,12 @@ abstract class CallScreens extends PhoneUiBase {
             }
         }
 
-        boolean contacts = this.faceContacts || logs.isEmpty();
+        boolean people = this.faceContacts || logs.isEmpty();
         int half = (this.sw - 10) / 2;
         roundRect(g, this.sx + 5, top + 4, this.sw - 10, 13, 6, 0xFF1C1C22);
-        roundRect(g, this.sx + 5 + (contacts ? half : 0), top + 4, half, 13, 6, FACETIME);
-        this.centeredScaled(g, "Recents", this.sx + 5 + half / 2, top + 8, 0.75F, contacts ? 0xFF9A9AA4 : -1);
-        this.centeredScaled(g, "Contacts", this.sx + 5 + half + half / 2, top + 8, 0.75F, contacts ? -1 : 0xFF9A9AA4);
+        roundRect(g, this.sx + 5 + (people ? half : 0), top + 4, half, 13, 6, FACETIME);
+        this.centeredScaled(g, "Recents", this.sx + 5 + half / 2, top + 8, 0.75F, people ? 0xFF9A9AA4 : -1);
+        this.centeredScaled(g, "Contacts", this.sx + 5 + half + half / 2, top + 8, 0.75F, people ? -1 : 0xFF9A9AA4);
         this.hit(this.sx + 5, top + 3, this.sx + 5 + half, top + 18, () -> {
             this.faceContacts = false;
             this.scroll = 0;
@@ -172,12 +168,12 @@ abstract class CallScreens extends PhoneUiBase {
             this.scroll = 0;
         });
         int y0 = top + 20;
-        int bottom = this.sy + this.sh - 10;
+        int bot = this.sy + this.sh - 10;
         int row = 22;
-        g.scissor(this.sx, y0, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        g.scissor(this.sx, y0, this.sx + this.sw, bot);
+        int hit0 = this.hits.size();
         int y = y0 + 1 - this.scroll;
-        if (contacts) {
+        if (people) {
             for (PhoneData.Group grp : ThePhoneMod.data.groups.values()) {
                 boolean live = grp.activeCall != 0L;
                 circle(g, this.sx + 14, y + row / 2, 8, avatarColor(grp.id));
@@ -190,7 +186,7 @@ abstract class CallScreens extends PhoneUiBase {
 
             List<PhoneData.Contact> all = ThePhoneMod.data.sortedContacts();
             for (PhoneData.Contact c : all) {
-                if (y + row > y0 && y < bottom) {
+                if (y + row > y0 && y < bot) {
                     this.avatar(g, c.id, c.shown(), this.sx + 14, y + row / 2, 8);
                     if (c.online) {
                         circle(g, this.sx + 20, y + row / 2 + 6, 3, c.presenceColor());
@@ -212,7 +208,7 @@ abstract class CallScreens extends PhoneUiBase {
             }
         } else {
             for (PhoneData.CallLog l : logs) {
-                if (y + row > y0 && y < bottom) {
+                if (y + row > y0 && y < bot) {
                     String name = l.group ? l.name : PhoneData.nick(l.peer, l.name);
                     if (l.group) {
                         circle(g, this.sx + 14, y + row / 2, 8, avatarColor(l.peer));
@@ -246,8 +242,8 @@ abstract class CallScreens extends PhoneUiBase {
         }
 
         g.endScissor();
-        this.scroll = Math.max(0, Math.min(this.scroll, y + this.scroll - bottom + 4));
-        this.clipHits(firstHit, y0, bottom);
+        this.scroll = Math.max(0, Math.min(this.scroll, y + this.scroll - bot + 4));
+        this.clipHits(hit0, y0, bot);
     }
 
     private void callArrow(Gfx g, int x, int y, boolean out, boolean missed) {
@@ -343,22 +339,22 @@ abstract class CallScreens extends PhoneUiBase {
 
     void drawCall(Gfx g) {
         CallManager calls = ThePhoneMod.calls;
-        CallManager.State state = calls.state();
+        CallManager.State st = calls.state();
         CallManager.Ended over = calls.ended();
         if (over != null) {
             this.drawEnded(g, over);
         }
 
-        if (state != CallManager.State.NONE) {
-            boolean active = state == CallManager.State.ACTIVE;
-            boolean group = calls.isGroup();
+        if (st != CallManager.State.NONE) {
+            boolean active = st == CallManager.State.ACTIVE;
+            boolean grp = calls.isGroup();
             UUID main = calls.mainSpeaker();
             Map<UUID, String> people = calls.participants();
             int cx = this.sx + this.sw / 2;
             boolean videoActive = calls.video() && active;
             Images.LiveTexture mainView = main == null ? null : calls.view(main);
             boolean remoteVideo = false;
-            boolean selfBig = calls.video() && !active && state == CallManager.State.OUTGOING && calls.cameraOn() && Capture.selfView.prepare();
+            boolean selfBig = calls.video() && !active && st == CallManager.State.OUTGOING && calls.cameraOn() && Capture.selfView.prepare();
             if (videoActive) {
                 this.drawVideoCall(g);
             } else if (remoteVideo) {
@@ -371,19 +367,19 @@ abstract class CallScreens extends PhoneUiBase {
                 g.endScissor();
                 g.fill(this.sx, this.sy, this.sx + this.sw, this.sy + this.sh, 1426063360);
             } else {
-                this.backdrop(g, active && main != null ? main : group ? calls.groupId() : calls.ringPeer());
+                this.backdrop(g, active && main != null ? main : grp ? calls.groupId() : calls.ringPeer());
             }
 
             if (!videoActive) {
                 if (remoteVideo) {
                     g.fill(this.sx, this.sy + 12, this.sx + this.sw, this.sy + 34, 1711276032);
                     g.text("§l" + this.ellipsize(calls.nameOf(main), this.sw - 12), this.sx + 6, this.sy + 14, -1);
-                    String sub = (group ? calls.title() + " · " : "") + this.callLine(calls);
+                    String sub = (grp ? calls.title() + " · " : "") + this.callLine(calls);
                     g.textScaled(this.ellipsize(sub, (int)((this.sw - 12) / 0.75F)), this.sx + 6, this.sy + 25, 0.75F, 0xFFDDDDDD);
                 } else {
                     int ry = this.sy + this.sh / 3 - 8;
                     String bigName;
-                    if (!active && group) {
+                    if (!active && grp) {
                         circle(g, cx, ry, 22, avatarColor(calls.groupId()));
                         Icons.centered(g, Icons.GROUP, cx, ry, 26.0F, -1);
                         bigName = calls.title();
@@ -406,13 +402,13 @@ abstract class CallScreens extends PhoneUiBase {
 
                     this.centeredScaled(g, this.ellipsize(bigName, (int)((this.sw - 10) / 1.5F)), cx, ry + 30, 1.5F, -1);
 
-                    String sub = switch (state) {
-                        case INCOMING -> group ? calls.ringPeerName() + " is calling" : (calls.video() ? "FaceTime Video..." : "FaceTime Audio...");
-                        case OUTGOING -> (group ? "Ringing the group" : "Calling") + ".".repeat((int)(System.currentTimeMillis() / 400L % 4L));
-                        default -> (group ? calls.title() + " · " : "") + this.callLine(calls);
+                    String sub = switch (st) {
+                        case INCOMING -> grp ? calls.ringPeerName() + " is calling" : (calls.video() ? "FaceTime Video..." : "FaceTime Audio...");
+                        case OUTGOING -> (grp ? "Ringing the group" : "Calling") + ".".repeat((int)(System.currentTimeMillis() / 400L % 4L));
+                        default -> (grp ? calls.title() + " · " : "") + this.callLine(calls);
                     };
                     this.centered(g, this.ellipsize(sub, this.sw - 10), cx, ry + 46, 0xFFCCCCCC);
-                    if (group && active && people.isEmpty()) {
+                    if (grp && active && people.isEmpty()) {
                         this.centeredScaled(g, "Waiting for others to join...", cx, ry + 58, 0.75F, 0xFF9A9AA4);
                     }
                 }
@@ -420,7 +416,7 @@ abstract class CallScreens extends PhoneUiBase {
 
             boolean selfPip = false;
             if (selfPip) {
-                int pw = group ? this.sw / 3 : this.sw * 2 / 5;
+                int pw = grp ? this.sw / 3 : this.sw * 2 / 5;
                 int ph = pw * 4 / 3;
                 int px = this.sx + this.sw - pw - 5;
                 int py = this.sy + 38;
@@ -486,10 +482,10 @@ abstract class CallScreens extends PhoneUiBase {
                 this.centeredScaled(g, this.ellipsize(audioError, (int)((this.sw - 8) / 0.75F)), cx, ey, 0.75F, 0xFFFF3B30);
             }
 
-            if (state == CallManager.State.INCOMING) {
+            if (st == CallManager.State.INCOMING) {
                 this.callButton(g, this.sx + this.sw / 4, by, 12, Icons.CLOSE, 0xFFFF3B30, -1, "Decline", calls::hangUp);
                 this.callButton(
-                    g, this.sx + this.sw * 3 / 4, by, 12, calls.video() ? Icons.VIDEO : Icons.PHONE, 0xFF34C759, -1, group ? "Join" : "Accept", calls::accept
+                    g, this.sx + this.sw * 3 / 4, by, 12, calls.video() ? Icons.VIDEO : Icons.PHONE, 0xFF34C759, -1, grp ? "Join" : "Accept", calls::accept
                 );
             } else {
                 g.fill(this.sx, by - 18, this.sx + this.sw, this.sy + this.sh, 1426063360);
@@ -551,7 +547,7 @@ abstract class CallScreens extends PhoneUiBase {
                     x += step;
                 }
 
-                this.callButton(g, x, by, r, Icons.HANG_UP, 0xFFFF3B30, -1, group ? "Leave" : "End", calls::hangUp);
+                this.callButton(g, x, by, r, Icons.HANG_UP, 0xFFFF3B30, -1, grp ? "Leave" : "End", calls::hangUp);
                 this.captionMaxW = Integer.MAX_VALUE;
             }
 
@@ -700,8 +696,8 @@ abstract class CallScreens extends PhoneUiBase {
                 int maxW = expanded ? 80 : 34;
                 int tw = Math.max(12, Math.min(maxW, (this.sw - 8 - (others.size() - 1) * gap) / others.size()));
                 int th = expanded ? tw * 3 / 4 : tw * 4 / 3;
-                int total = others.size() * tw + (others.size() - 1) * gap;
-                int tx = this.sx + (this.sw - total) / 2;
+                int tot = others.size() * tw + (others.size() - 1) * gap;
+                int tx = this.sx + (this.sw - tot) / 2;
                 int ty = areaBottom - th - 2;
 
                 for (int i = 0; i < others.size(); i++) {
@@ -717,14 +713,14 @@ abstract class CallScreens extends PhoneUiBase {
         }
 
         g.fill(this.sx, top, this.sx + this.sw, top + 22, 1996488704);
-        String title = grid ? calls.title() : (me.equals(focus) ? "You" : calls.nameOf(focus));
+        String heading = grid ? calls.title() : (me.equals(focus) ? "You" : calls.nameOf(focus));
         String sub = grid ? people.size() + 1 + " people" : (calls.isGroup() ? calls.title() : "");
         sub = (sub.isEmpty() ? "" : sub + " · ") + this.callLine(calls);
         boolean pairCall = people.size() == 1;
         int buttonsW = pairCall ? 34 : 50;
-        g.text("§l" + this.ellipsize(title == null ? "" : title, this.sw - 12 - buttonsW - (pinned != null && !grid ? 10 : 0)), this.sx + 6, top + 2, -1);
+        g.text("§l" + this.ellipsize(heading == null ? "" : heading, this.sw - 12 - buttonsW - (pinned != null && !grid ? 10 : 0)), this.sx + 6, top + 2, -1);
         if (pinned != null && !grid && !pairCall && pinned.equals(focus)) {
-            int tw = Math.min(this.font().width("§l" + this.ellipsize(title == null ? "" : title, this.sw - 12 - buttonsW - 10)), this.sw - 12 - buttonsW - 10);
+            int tw = Math.min(this.font().width("§l" + this.ellipsize(heading == null ? "" : heading, this.sw - 12 - buttonsW - 10)), this.sw - 12 - buttonsW - 10);
             Icons.draw(g, Icons.PIN, this.sx + 8 + tw, top + 2, 8.0F, 0xFF2F7CF6);
         }
 
@@ -769,8 +765,8 @@ abstract class CallScreens extends PhoneUiBase {
             float scale = w >= 60 ? 0.75F : 0.6F;
             int lh = Math.round(9.0F * scale / 0.6F * 0.75F) + 2;
             g.fill(x, y + h - lh, x + w, y + h, -2013265920);
-            String label = name == null ? "" : name;
-            g.textScaled(this.ellipsize(label, (int)((w - 4 - (pinned ? 7 : 0)) / scale)), x + 2, y + h - lh + 1, scale, -1);
+            String lab = name == null ? "" : name;
+            g.textScaled(this.ellipsize(lab, (int)((w - 4 - (pinned ? 7 : 0)) / scale)), x + 2, y + h - lh + 1, scale, -1);
             if (pinned) {
                 Icons.draw(g, Icons.PIN, x + w - 7, y + h - lh + 1, 6.0F, 0xFF2F7CF6);
             }
@@ -784,25 +780,20 @@ abstract class CallScreens extends PhoneUiBase {
         }
     }
 
-    public void debugCallLayout(boolean grid, boolean expanded) {
-        ThePhoneMod.calls.setGrid(grid);
-        this.callExpanded = expanded;
-    }
-
-    void drawVolumePanel(Gfx g, Map<UUID, String> people, int bottom) {
+    void drawVolumePanel(Gfx g, Map<UUID, String> people, int yEnd) {
         List<UUID> order = new ArrayList<>(people.keySet());
         order.sort(Comparator.comparing(idx -> people.get(idx).toLowerCase(Locale.ROOT)));
         int rowH = 24;
         int head = 16;
-        int maxRows = Math.max(1, (bottom - (this.sy + 16) - head - 4) / rowH);
+        int maxRows = Math.max(1, (yEnd - (this.sy + 16) - head - 4) / rowH);
         int rows = Math.min(order.size(), maxRows);
         this.volumeScroll = Math.max(0, Math.min(this.volumeScroll, order.size() - rows));
         int foot = 34;
-        int top = bottom - head - rows * rowH - 4 - foot;
+        int top = yEnd - head - rows * rowH - 4 - foot;
         int x1 = this.sx + 3;
         int x2 = this.sx + this.sw - 3;
-        roundRect(g, x1, top, x2 - x1, bottom - top, 6, 0xFF1C1C22);
-        this.hit(x1, top, x2, bottom, () -> {});
+        roundRect(g, x1, top, x2 - x1, yEnd - top, 6, 0xFF1C1C22);
+        this.hit(x1, top, x2, yEnd, () -> {});
         g.text("§lVolume", x1 + 6, top + 5, -1);
         if (order.size() > rows) {
             String more = "scroll for more";
@@ -811,7 +802,7 @@ abstract class CallScreens extends PhoneUiBase {
 
         boolean share = Config.shareGameSound;
         String sl = !Google.soundsOffered ? "Sharing sound needs a newer relay" : (share ? "Sharing your game sound" : "Share game sound");
-        int sy2 = bottom - foot;
+        int sy2 = yEnd - foot;
         roundRect(g, x1 + 4, sy2, x2 - x1 - 8, 14, 6, share && Google.soundsOffered ? 0xFF248A3D : 0xFF3A3A42);
         this.centeredScaled(g, sl, (x1 + x2) / 2, sy2 + 4, Math.min(0.75F, (float)(x2 - x1 - 14) / Math.max(1, this.font().width(sl))), -1);
         this.hit(x1 + 4, sy2, x2 - 4, sy2 + 14, () -> {
@@ -823,7 +814,7 @@ abstract class CallScreens extends PhoneUiBase {
         });
         boolean deaf = AudioIO.deafened;
         String dl = deaf ? "Deafened - tap to hear" : "Deafen";
-        int fy = bottom - 18;
+        int fy = yEnd - 18;
         roundRect(g, x1 + 4, fy, x2 - x1 - 8, 14, 6, deaf ? 0xFFFF3B30 : 0xFF3A3A42);
         float tw = this.font().width(dl) * 0.75F;
         float tx = (x1 + x2) / 2.0F - (tw + 10.0F) / 2.0F;

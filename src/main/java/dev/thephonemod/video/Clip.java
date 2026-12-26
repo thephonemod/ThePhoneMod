@@ -53,8 +53,8 @@ public final class Clip {
         this(frames, 144, 256, 12);
     }
 
-    public Clip(List<int[]> frames, int w, int h, int fps) {
-        this(frames, w, h, fps, null);
+    public Clip(List<int[]> frms, int w, int h, int fps) {
+        this(frms, w, h, fps, null);
     }
 
     public Clip(List<int[]> frames, int w, int h, int fps, Supplier<Reader> readers) {
@@ -140,18 +140,18 @@ public final class Clip {
         List<int[]> batch = new ArrayList<>();
         List<Integer> repeats = new ArrayList<>();
         int i = 0;
-        int count = 0;
+        int num = 0;
         double nextT = 0.0;
 
         Picture p;
-        while (count < max && (p = grab.getNativeFrame()) != null) {
+        while (num < max && (p = grab.getNativeFrame()) != null) {
             double t = i++ / srcFps;
             if (!(t + 1.0E-6 < nextT)) {
                 int copies = 0;
 
-                while (nextT <= t + 1.0E-6 && count < max) {
+                while (nextT <= t + 1.0E-6 && num < max) {
                     copies++;
-                    count++;
+                    num++;
                     nextT += 1.0 / spec.fps();
                 }
 
@@ -274,10 +274,6 @@ public final class Clip {
         return out;
     }
 
-    public List<int[]> materialized() {
-        return !(this.frames instanceof FrameStore) && !(this.frames instanceof ArrayList) ? new ArrayList<>(this.frames) : this.frames;
-    }
-
     public List<int[]> render(Edit e) {
         return this.rendered(e).frames;
     }
@@ -359,24 +355,24 @@ public final class Clip {
         }
     }
 
-    public static int[] apply(int[] src, Filter filter, BufferedImage caption) {
-        return apply(src, filter, caption, 144, 256);
+    public static int[] apply(int[] src, Filter filter, BufferedImage cap) {
+        return apply(src, filter, cap, 144, 256);
     }
 
-    public static int[] apply(int[] src, Filter filter, BufferedImage caption, int w, int h) {
+    public static int[] apply(int[] src, Filter filter, BufferedImage cap, int w, int h) {
         int[] px = new int[src.length];
         filterInto(src, px, filter);
-        if (caption != null) {
-            blend(px, captionPixels(caption, w, h));
+        if (cap != null) {
+            blend(px, captionPixels(cap, w, h));
         }
 
         return px;
     }
 
-    private static synchronized int[] captionPixels(BufferedImage caption, int w, int h) {
-        if (caption != capFor || capPixels == null || capPixels.length != w * h) {
-            capFor = caption;
-            capPixels = caption.getWidth() == w && caption.getHeight() == h ? caption.getRGB(0, 0, w, h, null, 0, w) : new int[w * h];
+    private static synchronized int[] captionPixels(BufferedImage cap, int w, int h) {
+        if (cap != capFor || capPixels == null || capPixels.length != w * h) {
+            capFor = cap;
+            capPixels = cap.getWidth() == w && cap.getHeight() == h ? cap.getRGB(0, 0, w, h, null, 0, w) : new int[w * h];
         }
 
         return capPixels;
@@ -448,24 +444,24 @@ public final class Clip {
         return v < 0 ? 0 : (v > 255 ? 255 : v);
     }
 
-    public static BufferedImage captionLayer(String text) {
-        return captionLayer(text, 144, 256);
+    public static BufferedImage captionLayer(String txt) {
+        return captionLayer(txt, 144, 256);
     }
 
-    public static BufferedImage captionLayer(String text, int w, int h) {
+    public static BufferedImage captionLayer(String str, int w, int h) {
         float k = w / 144.0F;
         BufferedImage img = new BufferedImage(w, h, 2);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font("SansSerif", 1, Math.round(14.0F * k)));
         FontMetrics fm = g.getFontMetrics();
-        List<String> lines = new ArrayList<>();
+        List<String> lns = new ArrayList<>();
         StringBuilder line = new StringBuilder();
 
-        for (String word : text.strip().split("\\s+")) {
+        for (String word : str.strip().split("\\s+")) {
             String tryLine = line.isEmpty() ? word : line + " " + word;
             if (fm.stringWidth(tryLine) > w - Math.round(12.0F * k) && !line.isEmpty()) {
-                lines.add(line.toString());
+                lns.add(line.toString());
                 line = new StringBuilder(word);
             } else {
                 line = new StringBuilder(tryLine);
@@ -473,17 +469,17 @@ public final class Clip {
         }
 
         if (!line.isEmpty()) {
-            lines.add(line.toString());
+            lns.add(line.toString());
         }
 
-        if (lines.size() > 4) {
-            lines = lines.subList(0, 4);
+        if (lns.size() > 4) {
+            lns = lns.subList(0, 4);
         }
 
-        int y = h * 2 / 3 - lines.size() * fm.getHeight() / 2 + fm.getAscent();
+        int y = h * 2 / 3 - lns.size() * fm.getHeight() / 2 + fm.getAscent();
         int o = Math.max(1, Math.round(k));
 
-        for (String l : lines) {
+        for (String l : lns) {
             int x = (w - fm.stringWidth(l)) / 2;
             g.setColor(new Color(0, 0, 0, 200));
 
@@ -523,9 +519,9 @@ public final class Clip {
         }
     }
 
-    public static byte[] jpeg(int[] frame) throws Exception {
+    public static byte[] jpeg(int[] fr) throws Exception {
         BufferedImage img = new BufferedImage(144, 256, 1);
-        img.setRGB(0, 0, 144, 256, frame, 0, 144);
+        img.setRGB(0, 0, 144, 256, fr, 0, 144);
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         ImageIO.write(img, "jpg", b);
         return b.toByteArray();
@@ -547,8 +543,8 @@ public final class Clip {
 
         public final String label;
 
-        Filter(String label) {
-            this.label = label;
+        Filter(String lbl) {
+            this.label = lbl;
         }
     }
 

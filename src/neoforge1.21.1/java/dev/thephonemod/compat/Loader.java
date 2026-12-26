@@ -35,12 +35,10 @@ public final class Loader {
         return f == null ? otherwise : f.versionString();
     }
 
-    // Where this mod was loaded from
     public static List<Path> files() {
         return List.of(LoadingModList.get().getModFileById("thephonemod").getFile().getFilePath());
     }
 
-    // The version of the browser library that can be used, if any
     public static String jcef() {
         return has("mcef") ? null : Chromium.RELEASE;
     }
@@ -50,7 +48,6 @@ public final class Loader {
         return (Engine)c.loadClass("dev.thephonemod.browser.impl.CefEngine").getConstructor().newInstance();
     }
 
-    // Two mods with the same package stop the game from starting, so the browser library is kept away from the other mods
     private static final class BrowserClasses extends ClassLoader {
         private final Map<String, byte[]> classes = new HashMap<>();
 

@@ -131,15 +131,15 @@ public final class Transfer {
     private record Have(UUID me, Set<UUID> contacts, Set<String> messages, Set<String> notes, Set<String> alarms) {
         static Have now() {
             Set<String> messages = new HashSet<>();
-            ThePhoneMod.data.threads.forEach((peer, list) -> list.forEach(m -> messages.add(key(peer, m))));
+            ThePhoneMod.data.threads.forEach((peer, lst) -> lst.forEach(m -> messages.add(key(peer, m))));
             Set<String> notes = new HashSet<>();
             Notes.all().forEach(n -> notes.add(n.text.strip()));
             Set<String> alarms = new HashSet<>();
             Alarms.all().forEach(a -> alarms.add(alarmKey(a)));
-            Set<UUID> contacts = new HashSet<>(ThePhoneMod.data.contacts.keySet());
-            contacts.addAll(ThePhoneMod.data.blocked.keySet());
-            contacts.add(Compat.myId());
-            return new Have(Compat.myId(), contacts, messages, notes, alarms);
+            Set<UUID> people = new HashSet<>(ThePhoneMod.data.contacts.keySet());
+            people.addAll(ThePhoneMod.data.blocked.keySet());
+            people.add(Compat.myId());
+            return new Have(Compat.myId(), people, messages, notes, alarms);
         }
     }
 
@@ -156,15 +156,15 @@ public final class Transfer {
             looking = true;
             Have have = Have.now();
             background("The Phone Mod look for old phones", () -> {
-                List<Source> list = new ArrayList<>();
+                List<Source> lst = new ArrayList<>();
 
                 try {
                     for (Path game : folders()) {
-                        list.addAll(read(game, have));
+                        lst.addAll(read(game, have));
                     }
                 } finally {
-                    list.sort(Comparator.comparing(Source::empty).thenComparing(s -> s.pixel).thenComparing(s -> -s.messages - s.photos));
-                    found = List.copyOf(list);
+                    lst.sort(Comparator.comparing(Source::empty).thenComparing(s -> s.pixel).thenComparing(s -> -s.messages - s.photos));
+                    found = List.copyOf(lst);
                     looked = true;
                     looking = false;
                 }
@@ -359,9 +359,9 @@ public final class Transfer {
     }
 
     private static Source readPhone(Path game, Have have) {
-        Path data = linkData(game);
+        Path raw = linkData(game);
         Path pictures = game.resolve("screenshots").resolve("phone");
-        if (!Files.isDirectory(data) && !Files.isDirectory(pictures)) {
+        if (!Files.isDirectory(raw) && !Files.isDirectory(pictures)) {
             return null;
         }
 
@@ -384,11 +384,11 @@ public final class Transfer {
             }
         }
 
-        for (String text : noteTexts(data.resolve("notes")).keySet()) {
-            s.extras += have.notes.contains(text.strip()) ? 0 : 1;
+        for (String txt : noteTexts(raw.resolve("notes")).keySet()) {
+            s.extras += have.notes.contains(txt.strip()) ? 0 : 1;
         }
 
-        for (Alarms.Alarm a : Alarms.read(data.resolve("alarms.properties"))) {
+        for (Alarms.Alarm a : Alarms.read(raw.resolve("alarms.properties"))) {
             s.extras += have.alarms.contains(alarmKey(a)) ? 0 : 1;
         }
 
@@ -414,9 +414,9 @@ public final class Transfer {
         if (Files.isDirectory(dir)) {
             try (Stream<Path> all = Files.list(dir)) {
                 for (Path p : all.filter(f -> f.getFileName().toString().matches("\\d+\\.txt")).toList()) {
-                    String text = Files.readString(p, StandardCharsets.UTF_8);
-                    if (!text.isBlank()) {
-                        out.putIfAbsent(text.length() > Notes.MAX_LENGTH ? text.substring(0, Notes.MAX_LENGTH) : text, p);
+                    String str = Files.readString(p, StandardCharsets.UTF_8);
+                    if (!str.isBlank()) {
+                        out.putIfAbsent(str.length() > Notes.MAX_LENGTH ? str.substring(0, Notes.MAX_LENGTH) : str, p);
                     }
                 }
             } catch (IOException e) {
@@ -444,7 +444,6 @@ public final class Transfer {
         return p;
     }
 
-    // id,name,since;id,name,since;...
     private static Map<UUID, String> pixelContacts(Properties p) {
         Map<UUID, String> out = new LinkedHashMap<>();
 
@@ -560,10 +559,10 @@ public final class Transfer {
     private static final class NoRoom extends IOException {
     }
 
-    private static void room(List<Path> files) throws IOException {
+    private static void room(List<Path> fileList) throws IOException {
         long need = 0L;
 
-        for (Path f : files) {
+        for (Path f : fileList) {
             need += Files.size(f);
         }
 
@@ -599,18 +598,18 @@ public final class Transfer {
     }
 
     private static void bringPhone(Source s, Have have) throws Exception {
-        Path data = linkData(s.game);
+        Path dat = linkData(s.game);
         Path shots = s.game.resolve("screenshots");
         Path pictures = shots.resolve("phone");
         PhoneData old = linkPhone(s.game, have.me);
-        List<Path> files = media(pictures);
-        room(files);
-        s.of = files.size();
+        List<Path> fileList = media(pictures);
+        room(fileList);
+        s.of = fileList.size();
         int photos = 0;
         int videos = 0;
         Map<String, String> renamed = new HashMap<>();
 
-        for (Path f : files) {
+        for (Path f : fileList) {
             String rel = pictures.relativize(f).toString().replace('\\', '/');
             boolean isNew = !Files.exists(Photos.dir().resolve(rel));
             renamed.put(rel, copy(f, rel));
@@ -625,8 +624,8 @@ public final class Transfer {
             s.done++;
         }
 
-        for (List<PhoneData.Message> list : old.threads.values()) {
-            for (PhoneData.Message m : list) {
+        for (List<PhoneData.Message> all : old.threads.values()) {
+            for (PhoneData.Message m : all) {
                 if (m.photo.startsWith("shot:") && !renamed.containsKey(m.photo)) {
                     Path f = shots.resolve(m.photo.substring(5)).normalize();
                     renamed.put(m.photo, f.startsWith(shots) && Files.isRegularFile(f) ? copy(f, f.getFileName().toString()) : "");
@@ -637,29 +636,29 @@ public final class Transfer {
         }
 
         for (String dir : new String[]{"emoji", "ringtones"}) {
-            copyMissing(data.resolve(dir), Config.dataDir().resolve(dir));
+            copyMissing(dat.resolve(dir), Config.dataDir().resolve(dir));
         }
 
-        boolean picture = copyIfNone(data.resolve("my-avatar.png"), Config.dataDir().resolve("my-avatar.png"));
-        boolean wallpaper = copyIfNone(data.resolve("wallpaper.png"), Config.dataDir().resolve("wallpaper.png"));
-        boolean drawing = bringDrawing(data.resolve("pixel"));
-        int notes = bringNotes(noteTexts(data.resolve("notes")), have);
+        boolean pic = copyIfNone(dat.resolve("my-avatar.png"), Config.dataDir().resolve("my-avatar.png"));
+        boolean wallpaper = copyIfNone(dat.resolve("wallpaper.png"), Config.dataDir().resolve("wallpaper.png"));
+        boolean drawing = bringDrawing(dat.resolve("pixel"));
+        int notes = bringNotes(noteTexts(dat.resolve("notes")), have);
         Properties settings = properties(Folders.settingsIn(s.game));
-        Properties digger = properties(data.resolve("digger.properties"));
+        Properties digger = properties(dat.resolve("digger.properties"));
         int newPhotos = photos;
         int newVideos = videos;
         List<UUID> add = new ArrayList<>();
         onGameWait(() -> {
-            int contacts = mergeContacts(old, add);
+            int people = mergeContacts(old, add);
             int messages = mergeChats(old);
-            int alarms = Alarms.bringIn(data.resolve("alarms.properties"));
+            int alarms = Alarms.bringIn(dat.resolve("alarms.properties"));
             Notes.reload();
             Backup.bringIn(settings, digger);
-            MusicLibrary.bringIn(data.resolve("music.json"));
-            YouTube.bringIn(data.resolve("blockcast.json"));
+            MusicLibrary.bringIn(dat.resolve("music.json"));
+            YouTube.bringIn(dat.resolve("blockcast.json"));
             ThePhoneMod.data.markDirty();
             ThePhoneMod.data.save();
-            if (picture) {
+            if (pic) {
                 Avatars.forget(have.me);
             }
 
@@ -671,15 +670,15 @@ public final class Transfer {
                 ThePhoneMod.ui().reloadArt();
             }
 
-            s.note = said(contacts, messages, newPhotos, newVideos, notes + alarms);
+            s.note = said(people, messages, newPhotos, newVideos, notes + alarms);
         });
         askFor(add);
     }
 
-    private static String said(int contacts, int messages, int photos, int videos, int extras) {
+    private static String said(int contacts, int msgs, int photos, int videos, int extras) {
         List<String> parts = new ArrayList<>();
         part(parts, contacts, "contact");
-        part(parts, messages, "message");
+        part(parts, msgs, "message");
         part(parts, photos, "photo");
         part(parts, videos, "video");
         part(parts, extras, "other thing");
@@ -696,7 +695,6 @@ public final class Transfer {
                 PhoneData.Contact mine = new PhoneData.Contact();
                 mine.id = c.id;
                 mine.name = c.name;
-                // Shown as added by us until the relay confirms
                 mine.state = PhoneData.LEGACY;
                 d.contacts.put(c.id, mine);
                 d.names.putIfAbsent(c.id, c.name);
@@ -734,7 +732,6 @@ public final class Transfer {
         return n;
     }
 
-    // The relay rate limits these
     private static void askFor(List<UUID> ids) throws InterruptedException {
         for (UUID id : ids) {
             if (ThePhoneMod.relay.online()) {
@@ -847,14 +844,14 @@ public final class Transfer {
 
     private static void bringPixelPhone(Source s, Have have) throws Exception {
         Properties p = pixelConfig(s.game);
-        List<Path> files = pixelMedia(s.game);
-        room(files);
-        s.of = files.size();
+        List<Path> fileList = pixelMedia(s.game);
+        room(fileList);
+        s.of = fileList.size();
         int photos = 0;
         int videos = 0;
         int broken = 0;
 
-        for (Path f : files) {
+        for (Path f : fileList) {
             String rel = pixelTarget(f);
             Path to = Photos.dir().resolve(rel);
             if (!isAvi(f)) {
@@ -917,7 +914,6 @@ public final class Transfer {
         });
     }
 
-    // PixelPhone shop prices, refunded as coins
     private static final Map<String, Integer> PIXEL_PRICES = Map.ofEntries(
         Map.entry("case_mint", 150), Map.entry("case_bubblegum", 150), Map.entry("case_sunset", 200), Map.entry("case_ocean", 200),
         Map.entry("case_lavender", 250), Map.entry("case_obsidian", 400), Map.entry("case_lava", 450), Map.entry("case_gold", 800),
@@ -951,7 +947,6 @@ public final class Transfer {
         return true;
     }
 
-    // name|x|z|dimension per line. There is no map app here, so they become a note
     private static String pixelPlaces(String waypoints) {
         StringBuilder b = new StringBuilder();
 
@@ -1031,23 +1026,4 @@ public final class Transfer {
         });
         done.get();
     }
-
-    public static String debugFound() {
-        StringBuilder b = new StringBuilder();
-
-        for (Source s : found) {
-            b.append(s.place).append(" [").append(s.kind()).append("] ").append(s.summary()).append(" ").append(s.step).append(" ").append(s.note).append("\n");
-        }
-
-        return b.toString();
-    }
-
-    public static boolean debugAdd(String folder) {
-        return add(Path.of(folder));
-    }
-
-    public static void debugBring(int i) {
-        bring(found.get(i));
-    }
-
 }

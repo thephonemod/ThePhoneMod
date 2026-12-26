@@ -4,7 +4,6 @@ import dev.thephonemod.Config;
 import dev.thephonemod.HandPhone;
 import dev.thephonemod.ThePhoneMod;
 import dev.thephonemod.call.CallManager;
-import dev.thephonemod.compat.Compat;
 import dev.thephonemod.compat.PhoneSounds;
 import dev.thephonemod.games.Battle;
 import dev.thephonemod.games.CardsOnline;
@@ -113,15 +112,15 @@ abstract class HomeScreens extends LockScreens {
     }
 
     private List<Item> layout() {
-        String text = Config.opt("home.layout", "");
-        if (this.layout != null && text.equals(this.layoutText)) {
+        String str = Config.opt("home.layout", "");
+        if (this.layout != null && str.equals(this.layoutText)) {
             return this.layout;
         }
 
         List<Item> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
 
-        for (String part : text.isEmpty() ? Config.homeOrder.split(",") : text.split(";")) {
+        for (String part : str.isEmpty() ? Config.homeOrder.split(",") : str.split(";")) {
             part = part.strip();
             if (part.startsWith("=") && part.indexOf('~') > 0 && part.indexOf(':') > part.indexOf('~')) {
                 int tilde = part.indexOf('~');
@@ -167,7 +166,7 @@ abstract class HomeScreens extends LockScreens {
         }
 
         this.layout = out;
-        this.layoutText = text;
+        this.layoutText = str;
         return out;
     }
 
@@ -233,10 +232,6 @@ abstract class HomeScreens extends LockScreens {
         return null;
     }
 
-    int homeAppCount() {
-        return this.visible().size();
-    }
-
     int[] homeGrid() {
         int cols = Config.homeColumns;
         int icon = cols == 4 ? Math.min(24, (this.sw - 34) / 4) : Math.min(30, (this.sw - 40) / 3);
@@ -274,7 +269,7 @@ abstract class HomeScreens extends LockScreens {
 
     float[] finger() {
         if (HandPhone.handMode()) {
-            return PhoneUi.debugPhoneMouse != null ? PhoneUi.debugPhoneMouse : HandPhone.toPhone(this.lastMouseX, this.lastMouseY);
+            return HandPhone.toPhone(this.lastMouseX, this.lastMouseY);
         } else {
             return new float[]{this.lastMouseX, this.lastMouseY};
         }
@@ -373,13 +368,13 @@ abstract class HomeScreens extends LockScreens {
 
         if (this.paging) {
             this.paging = false;
-            float page = this.pageX.value() / Math.max(1, this.sw);
+            float pg = this.pageX.value() / Math.max(1, this.sw);
             int start = Math.round(this.pageFrom / Math.max(1, this.sw));
-            int to = Math.round(page);
+            int to = Math.round(pg);
             if (Math.abs(this.flick) > 90.0F) {
                 to = start + (this.flick < 0.0F ? 1 : -1);
-            } else if (to == start && Math.abs(page - start) * this.sw >= PhoneUi.SWIPE) {
-                to = start + (page > start ? 1 : -1);
+            } else if (to == start && Math.abs(pg - start) * this.sw >= PhoneUi.SWIPE) {
+                to = start + (pg > start ? 1 : -1);
             }
 
             to = Math.max(0, Math.min(this.homePages() - 1, to));
@@ -413,11 +408,11 @@ abstract class HomeScreens extends LockScreens {
     }
 
     private String keyAt(float x, float y) {
-        int icon = this.homeGrid()[0];
+        int ico = this.homeGrid()[0];
         if (this.openFolder != null) {
             for (Map.Entry<String, float[]> e : this.folderSpots.entrySet()) {
                 float[] s = e.getValue();
-                if (x >= s[0] - 2 && x < s[0] + icon + 2 && y >= s[1] - 2 && y < s[1] + icon + 10) {
+                if (x >= s[0] - 2 && x < s[0] + ico + 2 && y >= s[1] - 2 && y < s[1] + ico + 10) {
                     return e.getKey();
                 }
             }
@@ -429,7 +424,7 @@ abstract class HomeScreens extends LockScreens {
             float[] s = this.spots.get(i.key());
             if (s != null) {
                 float sx0 = this.sx + s[0] - this.pageX.value();
-                if (x >= sx0 - 2 && x < sx0 + icon + 2 && y >= s[1] - 2 && y < s[1] + icon + 10) {
+                if (x >= sx0 - 2 && x < sx0 + ico + 2 && y >= s[1] - 2 && y < s[1] + ico + 10) {
                     return i.key();
                 }
             }
@@ -468,9 +463,9 @@ abstract class HomeScreens extends LockScreens {
 
     private void dragOver() {
         int[] grid = this.homeGrid();
-        int icon = grid[0];
-        float cx = this.dragX - this.grabX + icon / 2.0F;
-        float cy = this.dragY - this.grabY + icon / 2.0F;
+        int ico = grid[0];
+        float cx = this.dragX - this.grabX + ico / 2.0F;
+        float cy = this.dragY - this.grabY + ico / 2.0F;
         if (this.dragFrom != null && this.openFolder != null) {
             int[] r = this.folderRect;
             if (r != null && (cx < r[0] - 4 || cx > r[0] + r[2] + 4 || cy < r[1] - 4 || cy > r[1] + r[3] + 4)) {
@@ -490,7 +485,7 @@ abstract class HomeScreens extends LockScreens {
                 int cols = 3;
                 int cell = (r[2] - 8) / cols;
                 int col = Math.max(0, Math.min(cols - 1, (int)((cx - r[0] - 4) / cell)));
-                int row = Math.max(0, (int)((cy - r[1] - 20) / (icon + 13)));
+                int row = Math.max(0, (int)((cy - r[1] - 20) / (ico + 13)));
                 Item f = this.find(this.dragFrom);
                 this.folderDropAt = f == null ? -1 : Math.min(this.shown(f).size() - 1, row * cols + col);
             }
@@ -515,17 +510,17 @@ abstract class HomeScreens extends LockScreens {
         List<Item> others = this.visible();
         others.removeIf(i -> i.key().equals(this.dragKey));
         int per = grid[4] * grid[5];
-        int col = Math.max(0, Math.min(grid[5] - 1, (int)((cx - this.sx - grid[1] / 2.0F) / (icon + grid[1]))));
+        int col = Math.max(0, Math.min(grid[5] - 1, (int)((cx - this.sx - grid[1] / 2.0F) / (ico + grid[1]))));
         int row = Math.max(0, Math.min(grid[4] - 1, (int)((cy - grid[2] + 4) / grid[3])));
         int at = this.homePage * per + row * grid[5] + col;
         float[] c = slot(at, grid, this.sw);
-        float ox = cx - (this.sx + c[0] - this.homePage * this.sw + icon / 2.0F);
-        float oy = cy - (c[1] + icon / 2.0F);
+        float ox = cx - (this.sx + c[0] - this.homePage * this.sw + ico / 2.0F);
+        float oy = cy - (c[1] + ico / 2.0F);
         int gapAt = this.dropAt < 0 ? others.size() : this.dropAt;
         int idx = at == gapAt ? -1 : (at > gapAt ? at - 1 : at);
         Item under = idx >= 0 && idx < others.size() ? others.get(idx) : null;
         boolean app = !this.dragKey.startsWith("=");
-        if (under != null && app && Math.abs(ox) < icon * 0.42F && Math.abs(oy) < icon * 0.45F) {
+        if (under != null && app && Math.abs(ox) < ico * 0.42F && Math.abs(oy) < ico * 0.45F) {
             if (!under.key().equals(this.mergeKey)) {
                 this.mergeKey = under.key();
                 this.mergeSince = now;
@@ -713,12 +708,12 @@ abstract class HomeScreens extends LockScreens {
                     apps.add(Math.min(this.folderDropAt, apps.size()), held);
                 }
 
-                int icon = this.homeGrid()[0];
+                int ico = this.homeGrid()[0];
                 int cols = 3;
                 int rows = Math.max(1, (apps.size() + cols - 1) / cols);
                 int w = this.sw - 10;
                 int cell = (w - 8) / cols;
-                int rowH = icon + 13;
+                int rowH = ico + 13;
                 int h = Math.min(this.sh - 40, 24 + rows * rowH);
                 int x = this.sx + 5;
                 int y = this.sy + Math.max(20, (this.sh - h) / 2 - 6);
@@ -745,20 +740,20 @@ abstract class HomeScreens extends LockScreens {
 
                 for (int i = 0; i < apps.size(); i++) {
                     String k = apps.get(i);
-                    float tx = x + 4 + i % cols * cell + (cell - icon) / 2.0F;
+                    float tx = x + 4 + i % cols * cell + (cell - ico) / 2.0F;
                     float ty = y + 21 + i / cols * rowH;
                     float[] at = this.glide(this.folderSpots, k, tx, ty);
                     PhoneUi.HomeApp app = appOf(k);
                     if (app != null && !k.equals(held)) {
-                        this.drawItemIcon(g, null, k, at[0], at[1], icon, i);
+                        this.drawItemIcon(g, null, k, at[0], at[1], ico, i);
                         if (Config.homeLabels) {
-                            this.label(g, app.name(), at[0] + icon / 2.0F, at[1] + icon + 3, cell - 2);
+                            this.label(g, app.name(), at[0] + ico / 2.0F, at[1] + ico + 3, cell - 2);
                         }
 
                         int bx = Math.round(tx);
                         int by = Math.round(ty);
                         if (!this.homeEditing && t > 0.6F) {
-                            this.hit(bx - 2, by - 2, bx + icon + 2, by + icon + 11, () -> this.launch(app, new float[]{bx, by, icon}));
+                            this.hit(bx - 2, by - 2, bx + ico + 2, by + ico + 11, () -> this.launch(app, new float[]{bx, by, ico}));
                         }
                     }
                 }
@@ -857,7 +852,7 @@ abstract class HomeScreens extends LockScreens {
         }
     }
 
-    private void drawItemIcon(Gfx g, Item folder, String key, float x, float y, int icon, int n) {
+    private void drawItemIcon(Gfx g, Item folder, String key, float x, float y, int ico, int n) {
         Spring q = this.squish.get(key);
         float s = q == null ? 1.0F : q.value();
         float wx = 0.0F;
@@ -873,23 +868,23 @@ abstract class HomeScreens extends LockScreens {
             s *= 1.1F;
         }
 
-        g.push(x + wx + icon * (1.0F - s) / 2.0F, y + wy + icon * (1.0F - s) / 2.0F, s);
+        g.push(x + wx + ico * (1.0F - s) / 2.0F, y + wy + ico * (1.0F - s) / 2.0F, s);
         this.iconFade = Config.homeIconOpacity / 100.0F;
         int badge = 0;
         if (folder != null && folder.folder()) {
-            roundRect(g, 0, 0, icon, icon, 8, this.faded(target ? 0xAAFFFFFF : 0x66FFFFFF));
-            roundRect(g, 1, 1, icon - 2, icon - 2, 7, this.faded(0x44202028));
+            roundRect(g, 0, 0, ico, ico, 8, this.faded(target ? 0xAAFFFFFF : 0x66FFFFFF));
+            roundRect(g, 1, 1, ico - 2, ico - 2, 7, this.faded(0x44202028));
             List<String> apps = this.shown(folder);
-            int m = Math.max(2, icon / 10);
-            float cell = (icon - m * 3) / 2.0F;
+            int m = Math.max(2, ico / 10);
+            float cell = (ico - m * 3) / 2.0F;
 
             for (int i = 0; i < apps.size(); i++) {
                 PhoneUi.HomeApp a = appOf(apps.get(i));
                 if (a != null) {
                     badge += badgeOf(a.app());
                     if (i < 4) {
-                        g.push(m + i % 2 * (cell + m), m + i / 2 * (cell + m), cell / icon);
-                        this.drawAppFace(g, a, icon);
+                        g.push(m + i % 2 * (cell + m), m + i / 2 * (cell + m), cell / ico);
+                        this.drawAppFace(g, a, ico);
                         g.pop();
                     }
                 }
@@ -898,18 +893,18 @@ abstract class HomeScreens extends LockScreens {
             PhoneUi.HomeApp a = appOf(key);
             if (a != null) {
                 if (target) {
-                    roundRect(g, -3, -3, icon + 6, icon + 6, 9, 0x88FFFFFF);
+                    roundRect(g, -3, -3, ico + 6, ico + 6, 9, 0x88FFFFFF);
                 }
 
-                this.drawAppFace(g, a, icon);
+                this.drawAppFace(g, a, ico);
                 badge = badgeOf(a.app());
             }
         }
 
         this.iconFade = 1.0F;
         if (badge > 0) {
-            circle(g, icon - 2, 2, 6, 0xFFFF3B30);
-            this.centeredScaled(g, badge > 9 ? "9+" : String.valueOf(badge), icon - 2, -1, 0.75F, -1);
+            circle(g, ico - 2, 2, 6, 0xFFFF3B30);
+            this.centeredScaled(g, badge > 9 ? "9+" : String.valueOf(badge), ico - 2, -1, 0.75F, -1);
         }
 
         g.pop();
@@ -921,8 +916,8 @@ abstract class HomeScreens extends LockScreens {
         }
     }
 
-    static int badgeOf(PhoneUiBase.App target) {
-        return switch (target) {
+    static int badgeOf(PhoneUiBase.App tgt) {
+        return switch (tgt) {
             case CONTACTS -> ThePhoneMod.data.requests().size();
             case GAMES -> Battle.invites.size() + ChessOnline.invites.size() + FourOnline.invites.size() + CardsOnline.invites.size() + Sketch.invites.size();
             case MESSAGES -> ThePhoneMod.data.totalUnread();
@@ -943,8 +938,8 @@ abstract class HomeScreens extends LockScreens {
                 g, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.ENGLISH)), this.sx + this.sw / 2, this.sy + 47, -570425345
             );
             RelayClient r = ThePhoneMod.relay;
-            String line = r.status == RelayClient.Status.ONLINE ? "@" + r.myName : r.statusText;
-            this.centeredScaled(g, this.ellipsize(line, (int)((this.sw - 10) / 0.65F)), this.sx + this.sw / 2, this.sy + 57, 0.65F, -1140850689);
+            String ln = r.status == RelayClient.Status.ONLINE ? "@" + r.myName : r.statusText;
+            this.centeredScaled(g, this.ellipsize(ln, (int)((this.sw - 10) / 0.65F)), this.sx + this.sw / 2, this.sy + 57, 0.65F, -1140850689);
         } else if (Config.homeClock == 1) {
             this.centeredScaled(
                 g, LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)), this.sx + this.sw / 2, this.sy + 19, 0.8F, -570425345
@@ -952,50 +947,50 @@ abstract class HomeScreens extends LockScreens {
         }
 
         int[] grid = this.homeGrid();
-        int icon = grid[0];
+        int ico = grid[0];
         int per = grid[4] * grid[5];
-        List<Item> items = this.visible();
+        List<Item> itms = this.visible();
         boolean dragging = this.dragKey != null && this.dragFrom == null;
         Item held = null;
         if (dragging) {
-            for (Item i : items) {
+            for (Item i : itms) {
                 if (i.key().equals(this.dragKey)) {
                     held = i;
                 }
             }
 
-            items.remove(held);
+            itms.remove(held);
         }
 
-        int pages = this.homePages();
-        this.homePage = Math.max(0, Math.min(pages - 1, this.homePage));
+        int pgs = this.homePages();
+        this.homePage = Math.max(0, Math.min(pgs - 1, this.homePage));
         float view = this.pageX.value();
         boolean still = Math.abs(view - this.homePage * this.sw) < 1.0F;
         g.scissor(this.sx, this.sy + 12, this.sx + this.sw, this.sy + this.sh);
 
-        for (int n = 0; n < items.size(); n++) {
-            Item i = items.get(n);
+        for (int n = 0; n < itms.size(); n++) {
+            Item i = itms.get(n);
             int at = dragging && this.dropAt >= 0 && n >= this.dropAt ? n + 1 : n;
             float[] want = slot(at, grid, this.sw);
             float[] pos = this.glide(this.spots, i.key(), want[0], want[1]);
             float x = this.sx + pos[0] - view;
-            if (!(x < this.sx - icon - 4) && !(x > this.sx + this.sw + 4)) {
-                this.drawItemIcon(g, i, i.key(), x, pos[1], icon, n);
+            if (!(x < this.sx - ico - 4) && !(x > this.sx + this.sw + 4)) {
+                this.drawItemIcon(g, i, i.key(), x, pos[1], ico, n);
                 PhoneUi.HomeApp a = i.folder() ? null : appOf(i.apps.get(0));
                 String name = i.folder() ? i.name : a.name();
                 if (Config.homeLabels) {
-                    this.label(g, name, x + icon / 2.0F, pos[1] + icon + 3, icon + grid[1] - 2);
+                    this.label(g, name, x + ico / 2.0F, pos[1] + ico + 3, ico + grid[1] - 2);
                 }
 
                 if (still && at / per == this.homePage) {
                     int hx = Math.round(this.sx + want[0] - this.homePage * this.sw);
                     int hy = Math.round(want[1]);
                     if (!this.homeEditing || i.folder()) {
-                        this.hit(hx - 2, hy - 2, hx + icon + 2, hy + icon + (Config.homeLabels ? 12 : 4), () -> {
+                        this.hit(hx - 2, hy - 2, hx + ico + 2, hy + ico + (Config.homeLabels ? 12 : 4), () -> {
                             if (i.folder()) {
                                 this.showFolder(i);
                             } else {
-                                this.launch(a, new float[]{hx, hy, icon});
+                                this.launch(a, new float[]{hx, hy, ico});
                             }
                         });
                     } else if (!i.key().equals("settings")) {
@@ -1006,23 +1001,23 @@ abstract class HomeScreens extends LockScreens {
         }
 
         g.endScissor();
-        this.drawHomePet(g, this.sy + this.sh - (pages > 1 ? 18 : 10));
-        if (pages > 1) {
+        this.drawHomePet(g, this.sy + this.sh - (pgs > 1 ? 18 : 10));
+        if (pgs > 1) {
             int dy = this.sy + this.sh - 14;
-            int dx = this.sx + this.sw / 2 - (pages - 1) * 4;
+            int dx = this.sx + this.sw / 2 - (pgs - 1) * 4;
 
-            for (int p = 0; p < pages; p++) {
+            for (int p = 0; p < pgs; p++) {
                 float near = Math.max(0.0F, 1.0F - Math.abs(view / this.sw - p));
                 circle(g, dx + p * 8, dy, 2, Math.round(103.0F + 152.0F * near) << 24 | 0xFFFFFF);
-                int page = p;
-                this.hit(dx + p * 8 - 4, dy - 5, dx + p * 8 + 4, dy + 5, () -> this.homeTurn(page - this.homePage));
+                int pg = p;
+                this.hit(dx + p * 8 - 4, dy - 5, dx + p * 8 + 4, dy + 5, () -> this.homeTurn(pg - this.homePage));
             }
 
             if (this.homePage > 0 && !this.homeEditing) {
                 this.hit(this.sx, grid[2], this.sx + 5, this.sy + this.sh - 20, () -> this.homeTurn(-1));
             }
 
-            if (this.homePage < pages - 1 && !this.homeEditing) {
+            if (this.homePage < pgs - 1 && !this.homeEditing) {
                 this.hit(this.sx + this.sw - 5, grid[2], this.sx + this.sw, this.sy + this.sh - 20, () -> this.homeTurn(1));
             }
         }
@@ -1040,16 +1035,16 @@ abstract class HomeScreens extends LockScreens {
 
         this.drawFolder(g);
         if (this.dragKey != null) {
-            this.drawItemIcon(g, held, this.dragKey, this.dragX - this.grabX, this.dragY - this.grabY, icon, 0);
+            this.drawItemIcon(g, held, this.dragKey, this.dragX - this.grabX, this.dragY - this.grabY, ico, 0);
         }
     }
 
     void launch(PhoneUi.HomeApp a, float[] from) {
-        PhoneUiBase.App target = a.app();
+        PhoneUiBase.App dest = a.app();
         this.shutFolder();
         this.openFolder = null;
-        this.go(target);
-        if (this.app == target) {
+        this.go(dest);
+        if (this.app == dest) {
             this.zoomRect = from;
             this.zoomApp = a;
             this.opening = true;
@@ -1059,15 +1054,15 @@ abstract class HomeScreens extends LockScreens {
             PhoneSounds.play(PhoneSounds.Kind.OPEN);
         }
 
-        this.launched(target);
+        this.launched(dest);
     }
 
-    void launched(PhoneUiBase.App target) {
-        if (target == PhoneUiBase.App.GALLERY) {
+    void launched(PhoneUiBase.App dest) {
+        if (dest == PhoneUiBase.App.GALLERY) {
             Photos.refresh();
         }
 
-        if (target == PhoneUiBase.App.MINE) {
+        if (dest == PhoneUiBase.App.MINE) {
             this.openMine();
         }
     }
@@ -1144,8 +1139,8 @@ abstract class HomeScreens extends LockScreens {
     private void drawZoomCard(Gfx g, float x, float y, float w, float h, float alpha) {
         if (alpha > 0.02F && this.zoomApp != null) {
             int a = Math.round(Math.min(1.0F, alpha) * 255.0F) << 24;
-            int color = this.zoomApp.app() == PhoneUiBase.App.GAMES ? 0x55555F : this.zoomApp.color() & 0xFFFFFF;
-            g.fill((int)x, (int)y, (int)Math.ceil(x + w), (int)Math.ceil(y + h), a | color);
+            int col = this.zoomApp.app() == PhoneUiBase.App.GAMES ? 0x55555F : this.zoomApp.color() & 0xFFFFFF;
+            g.fill((int)x, (int)y, (int)Math.ceil(x + w), (int)Math.ceil(y + h), a | col);
             if (this.zoomApp.app() == PhoneUiBase.App.WEB) {
                 Symbols.compass(g, x + w / 2.0F, y + h / 2.0F, icon(w, h), a >>> 24);
                 return;
@@ -1162,24 +1157,24 @@ abstract class HomeScreens extends LockScreens {
             if (z < 0.02F || this.app != PhoneUiBase.App.HOME) {
                 this.closing = false;
             } else {
-                int icon = this.homeGrid()[0];
+                int ico = this.homeGrid()[0];
                 float[] to = null;
 
                 for (Item i : this.visible()) {
                     float[] s = this.spots.get(i.key());
                     if (s != null && i.apps.contains(this.zoomApp.key())) {
-                        to = new float[]{this.sx + s[0] - this.pageX.value(), s[1], icon};
+                        to = new float[]{this.sx + s[0] - this.pageX.value(), s[1], ico};
                     }
                 }
 
-                if (to == null || to[0] < this.sx - icon || to[0] > this.sx + this.sw) {
-                    to = new float[]{this.sx + this.sw / 2.0F - icon / 2.0F, this.sy + this.sh * 0.6F, icon};
+                if (to == null || to[0] < this.sx - ico || to[0] > this.sx + this.sw) {
+                    to = new float[]{this.sx + this.sw / 2.0F - ico / 2.0F, this.sy + this.sh * 0.6F, ico};
                 }
 
                 float x = to[0] + (this.sx - to[0]) * z;
                 float y = to[1] + (this.sy - to[1]) * z;
-                float w = icon + (this.sw - icon) * z;
-                float h = icon + (this.sh - icon) * z;
+                float w = ico + (this.sw - ico) * z;
+                float h = ico + (this.sh - ico) * z;
                 this.drawZoomCard(g, x, y, w, h, Math.min(1.0F, z * 1.6F));
             }
         }
@@ -1204,9 +1199,9 @@ abstract class HomeScreens extends LockScreens {
 
     void drawHomeEdit(Gfx g) {
         int top = this.header(g, "Arrange apps", true);
-        int bottom = this.sy + this.sh - 26;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int yEnd = this.sy + this.sh - 26;
+        g.scissor(this.sx, top, this.sx + this.sw, yEnd);
+        int fh = this.hits.size();
         int y = top + 4 - this.scroll;
         this.button(g, this.sx + 5, y, this.sw - 10, 14, "Move apps and make folders", 0xFF2F7CF6, -1, () -> {
             super.goHome();
@@ -1250,30 +1245,15 @@ abstract class HomeScreens extends LockScreens {
 
         g.endScissor();
         int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.scroll = Math.min(this.scroll, Math.max(0, content - (yEnd - top)));
+        this.clipHits(fh, top, yEnd);
         this.button(g, this.sx + 5, this.sy + this.sh - 22, this.sw - 10, 12, "Reset to the usual layout", 0xFF2C2C33, 0xFF9A9AA4, () -> {
             this.resetLayout();
             this.toast("Home screen reset");
         });
     }
 
-    public String debugLayout() {
-        this.layout();
-        return this.layoutText + " | page " + this.homePage + "/" + this.homePages() + " editing " + this.homeEditing + " drag " + this.dragKey + " folder " + this.openFolder;
-    }
-
-    public float[] debugIconAt(String key) {
-        float[] s = this.openFolder != null ? this.folderSpots.get(key) : this.spots.get(key);
-        int icon = this.homeGrid()[0];
-        return s == null ? null : new float[]{(this.openFolder != null ? s[0] - this.sx : s[0] - this.pageX.value()) + icon / 2.0F, s[1] - this.sy + icon / 2.0F};
-    }
-
     static boolean inCall() {
         return ThePhoneMod.calls.state() != CallManager.State.NONE;
-    }
-
-    static boolean phoneOut() {
-        return Compat.phoneOpen();
     }
 }

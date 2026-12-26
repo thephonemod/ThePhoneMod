@@ -110,8 +110,8 @@ public final class Blog {
         return p;
     }
 
-    public static boolean publish(String title, String body) {
-        return publish(title, body, null);
+    public static boolean publish(String title, String bdy) {
+        return publish(title, bdy, null);
     }
 
     public static boolean publish(String title, String body, String photo) {

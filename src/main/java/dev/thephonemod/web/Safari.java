@@ -14,7 +14,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.sound.sampled.TargetDataLine;
 
 public final class Safari {
-    // So many pages are kept running. More are only remembered: every running one takes a good hundred megabytes
     private static final int RUNNING = 3;
     private static final int MAX_TABS = 200;
     private static final long REST_MS = 10L * 60000L;
@@ -375,7 +374,6 @@ public final class Safari {
         long stood = now - tickedAt - 50L;
         tickedAt = now;
         if (stood > 0L) {
-            // A lag spike isn't leaving the app, don't pause videos for it
             lookedAt = Math.min(now, lookedAt + stood);
         }
 
@@ -420,7 +418,6 @@ public final class Safari {
 
     public static void forget(long since, boolean alsoTabs, Runnable after) {
         Runnable then = () -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
-            // Running pages would write their cookies back
             for (Tab t : tabs) {
                 if (!t.secret) {
                     t.forgetPast();
@@ -441,7 +438,6 @@ public final class Safari {
         if (any != null) {
             any.page.forgetEverything(then);
         } else if (Chromium.engine() != null) {
-            // Any page will do for this, so one is opened and closed again
             Tab t = new Tab(false);
             t.page = new WebPage(Chromium.engine(), Chromium.thread(), t, false, 50.0, 50.0, 1.0, 1.0, false, false);
             t.page.load("about:blank");

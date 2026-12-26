@@ -202,12 +202,12 @@ public final class FourOnline {
             case 97: {
                 long id = r.l();
                 UUID from = r.u();
-                byte[] data = r.b();
+                byte[] raw = r.b();
                 if (id != room || game == null || !from.equals(opponent)) {
                     return;
                 }
 
-                Proto.Reader d = new Proto.Frame((byte)0, data).reader();
+                Proto.Reader d = new Proto.Frame((byte)0, raw).reader();
                 switch (d.i()) {
                     case 1:
                         int col = d.i();

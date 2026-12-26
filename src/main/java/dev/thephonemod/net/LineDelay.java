@@ -1,6 +1,5 @@
 package dev.thephonemod.net;
 
-// One-way delay. Clocks on both ends can differ, only the change over the minimum of the last minute counts.
 public final class LineDelay {
     private static final long WINDOW_MS = 30000L;
     private long usual = Long.MAX_VALUE;

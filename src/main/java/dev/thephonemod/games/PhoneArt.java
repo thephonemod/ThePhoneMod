@@ -72,9 +72,9 @@ public final class PhoneArt {
             for (int k = c.stickers().size() - 1; k >= 0; k--) {
                 Sticker s = c.stickers().get(k);
                 Tex t = CaseDesign.Stickers.art(s.art());
-                float size = PhoneMesh.stickerSize(s.size()) / Math.max(t.w(), t.h());
-                int sx = (int)Math.floor((fx - s.x() / 2.0F) / size + t.w() / 2.0F);
-                int sy = (int)Math.floor((fy - s.y() / 2.0F) / size + t.h() / 2.0F);
+                float sz = PhoneMesh.stickerSize(s.size()) / Math.max(t.w(), t.h());
+                int sx = (int)Math.floor((fx - s.x() / 2.0F) / sz + t.w() / 2.0F);
+                int sy = (int)Math.floor((fy - s.y() / 2.0F) / sz + t.h() / 2.0F);
                 if (sx >= 0 && sy >= 0 && sx < t.w() && sy < t.h()) {
                     int col = t.at(sx, sy, ms);
                     if (col >>> 24 >= 128) {
@@ -84,13 +84,13 @@ public final class PhoneArt {
             }
         }
 
-        int body = PhoneMesh.finish(finish, i, j, ms);
+        int bdy = PhoneMesh.finish(finish, i, j, ms);
         int col;
         if (c == null || z == 2 && c.shape() == Shape.BUMPER) {
-            col = body;
+            col = bdy;
         } else {
             boolean beam = z == 1 || c.shape() == Shape.CRATE && PhoneMesh.crateBeam(i, j);
-            col = PhoneMesh.over(body, beam && !c.trim().isEmpty() ? c.trimColor(i, j, ms) : c.color(i, j, ms));
+            col = PhoneMesh.over(bdy, beam && !c.trim().isEmpty() ? c.trimColor(i, j, ms) : c.color(i, j, ms));
             if (z == 1) {
                 boolean low = zone(c, px + 1, py) == 0 || zone(c, px, py + 1) == 0;
                 boolean high = zone(c, px - 1, py) == 0 || zone(c, px, py - 1) == 0;
@@ -116,7 +116,7 @@ public final class PhoneArt {
         return x >= r[0] + inset && y >= r[1] + inset && x < r[0] + r[2] - inset && y < r[1] + r[3] - inset;
     }
 
-    private static int camera(String finish, CaseDesign c, float x, float y, long ms) {
+    private static int camera(String fin, CaseDesign c, float x, float y, long ms) {
         if (!in(PhoneMesh.PLATE, 0.0F, x, y)) {
             return 0;
         }
@@ -131,11 +131,11 @@ public final class PhoneArt {
             return PhoneMesh.FLASH_COLOR;
         }
 
-        int col = PhoneMesh.plate(finish, c, ms);
+        int col = PhoneMesh.plate(fin, c, ms);
         return in(PhoneMesh.PLATE, 0.25F, x, y) ? col : Cosmetics.shade(col, 0.75F);
     }
 
-    public static int front(String finish, CaseDesign c, int px, int py, long ms) {
+    public static int front(String fin, CaseDesign c, int px, int py, long ms) {
         int z = zone(c, px, py);
         if (z == 0) {
             return 0;
@@ -149,7 +149,7 @@ public final class PhoneArt {
 
         int i = Math.floorDiv(x, K);
         int j = Math.floorDiv(y, K);
-        int col = PhoneMesh.finish(finish, i, j, ms);
+        int col = PhoneMesh.finish(fin, i, j, ms);
         if (z == 1) {
             col = PhoneMesh.over(col, c.trim().isEmpty() ? c.color(CaseDesign.W - 1 - i, j, ms) : c.trimColor(i, j, ms));
         }

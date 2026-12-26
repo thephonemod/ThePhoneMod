@@ -17,7 +17,6 @@ public final class Presence {
     private static float lastYaw;
     private static float lastPitch;
     private static int sent = -1;
-    public static long debugAwayMs;
 
     private Presence() {
     }
@@ -50,7 +49,7 @@ public final class Presence {
     }
 
     public static boolean away() {
-        return System.currentTimeMillis() - lastActive + debugAwayMs >= 300000L;
+        return System.currentTimeMillis() - lastActive >= 300000L;
     }
 
     public static int current() {
@@ -64,7 +63,6 @@ public final class Presence {
 
     public static void active() {
         lastActive = System.currentTimeMillis();
-        debugAwayMs = 0L;
     }
 
     public static void tick() {

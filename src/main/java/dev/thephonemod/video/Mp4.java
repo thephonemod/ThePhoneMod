@@ -55,12 +55,12 @@ public final class Mp4 {
         return Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
     }
 
-    public static byte[] encode(List<int[]> frames, int qp, int every, short[] pcm) throws Exception {
-        return encode(frames, 144, 256, 12, qp, every, pcm, null);
+    public static byte[] encode(List<int[]> frms, int qp, int every, short[] pcm) throws Exception {
+        return encode(frms, 144, 256, 12, qp, every, pcm, null);
     }
 
-    public static byte[] encode(List<int[]> frames, int w, int h, int fps, int qp, int every, short[] pcm, Progress progress) throws Exception {
-        return encode(new Clip(frames, w, h, fps), qp, every, pcm, progress);
+    public static byte[] encode(List<int[]> frames, int w, int h, int fps, int qp, int every, short[] pcm, Progress prog) throws Exception {
+        return encode(new Clip(frames, w, h, fps), qp, every, pcm, prog);
     }
 
     public static byte[] encode(Clip c, int qp, int every, short[] pcm, Progress progress) throws Exception {
@@ -68,8 +68,8 @@ public final class Mp4 {
         return mux(c, every, segments(c, every, f, progress, 0, 1), pcm);
     }
 
-    public static byte[] encodeTarget(List<int[]> frames, int w, int h, int fps, int maxBytes, Progress progress) throws Exception {
-        return encodeTarget(new Clip(frames, w, h, fps), maxBytes, progress);
+    public static byte[] encodeTarget(List<int[]> frms, int w, int h, int fps, int maxBytes, Progress prog) throws Exception {
+        return encodeTarget(new Clip(frms, w, h, fps), maxBytes, prog);
     }
 
     public static byte[] encodeTarget(Clip c, int maxBytes, Progress progress) throws Exception {
@@ -138,11 +138,11 @@ public final class Mp4 {
                         buf.clear();
                         EncodedFrame ef = enc.encodeFrame(yuv, buf);
                         ByteBuffer d = ef.getData();
-                        byte[] bytes = new byte[d.remaining()];
-                        d.get(bytes);
-                        out[k] = new Encoded(bytes, ef.isKeyFrame());
+                        byte[] raw = new byte[d.remaining()];
+                        d.get(raw);
+                        out[k] = new Encoded(raw, ef.isKeyFrame());
                         if (rc instanceof Target tx) {
-                            tx.frameDone(bytes.length);
+                            tx.frameDone(raw.length);
                             synchronized (progressLock) {
                                 lastQpMin = Math.min(lastQpMin, tx.used);
                                 lastQpMax = Math.max(lastQpMax, tx.used);
@@ -153,8 +153,8 @@ public final class Mp4 {
                         if (progress != null && (n % 8 == 0 || n == count)) {
                             boolean go;
                             synchronized (progressLock) {
-                                int total = count * passes;
-                                go = progress.step(Math.min(total, pass * count + n), total);
+                                int tot = count * passes;
+                                go = progress.step(Math.min(tot, pass * count + n), tot);
                             }
 
                             if (!go) {
@@ -232,7 +232,7 @@ public final class Mp4 {
         }
     }
 
-    private static byte[] mux(Clip c, int every, Encoded[] frames, short[] pcm) throws Exception {
+    private static byte[] mux(Clip c, int every, Encoded[] frms, short[] pcm) throws Exception {
         Path tmp = Files.createTempFile("thephonemod-video", ".mp4");
 
         try {
@@ -241,8 +241,8 @@ public final class Mp4 {
                 int outFps = Math.max(1, c.fps / Math.max(1, every));
                 MuxerTrack video = mux.addVideoTrack(Codec.H264, VideoCodecMeta.createSimpleVideoCodecMeta(new Size(c.w, c.h), ColorSpace.YUV420J));
 
-                for (int n = 0; n < frames.length; n++) {
-                    Encoded e = frames[n];
+                for (int n = 0; n < frms.length; n++) {
+                    Encoded e = frms[n];
                     video.addFrame(Packet.createPacket(ByteBuffer.wrap(e.data()), n, outFps, 1L, n, e.key() ? FrameType.KEY : FrameType.INTER, null));
                 }
 
@@ -422,25 +422,25 @@ public final class Mp4 {
             int at = 0;
 
             while (at + 8 <= mp4.length) {
-                long size = ByteBuffer.wrap(mp4, at, 4).getInt() & 4294967295L;
-                String type = new String(mp4, at + 4, 4, StandardCharsets.ISO_8859_1);
+                long sz = ByteBuffer.wrap(mp4, at, 4).getInt() & 4294967295L;
+                String typ = new String(mp4, at + 4, 4, StandardCharsets.ISO_8859_1);
                 int header = 8;
-                if (size == 1L) {
+                if (sz == 1L) {
                     if (at + 16 > mp4.length) {
                         return null;
                     }
 
-                    size = ByteBuffer.wrap(mp4, at + 8, 8).getLong();
+                    sz = ByteBuffer.wrap(mp4, at + 8, 8).getLong();
                     header = 16;
-                } else if (size == 0L) {
-                    size = mp4.length - at;
+                } else if (sz == 0L) {
+                    sz = mp4.length - at;
                 }
 
-                if (size < header || at + size > mp4.length) {
+                if (sz < header || at + sz > mp4.length) {
                     return null;
                 }
 
-                if (type.equals("free") && header == 8 && size >= 8 + SOUND_MAGIC.length) {
+                if (typ.equals("free") && header == 8 && sz >= 8 + SOUND_MAGIC.length) {
                     boolean ours = true;
 
                     for (int i = 0; i < SOUND_MAGIC.length; i++) {
@@ -449,12 +449,12 @@ public final class Mp4 {
 
                     if (ours) {
                         int from = at + 8 + SOUND_MAGIC.length;
-                        byte[] snd = Arrays.copyOfRange(mp4, from, (int)(at + size));
+                        byte[] snd = Arrays.copyOfRange(mp4, from, (int)(at + sz));
                         return Sound.decode(snd, true);
                     }
                 }
 
-                at += (int)size;
+                at += (int)sz;
             }
 
             return null;
@@ -540,8 +540,8 @@ public final class Mp4 {
         }
 
         @Override
-        public int startPicture(Size sz, int maxSize, SliceType type) {
-            return type == SliceType.I ? Math.max(10, this.qp - 2) : this.qp;
+        public int startPicture(Size sz, int maxSize, SliceType typ) {
+            return typ == SliceType.I ? Math.max(10, this.qp - 2) : this.qp;
         }
 
         @Override
@@ -556,11 +556,11 @@ public final class Mp4 {
     }
 
     public interface Progress {
-        boolean step(int done, int total);
+        boolean step(int done, int sum);
     }
 
     private interface RcFactory {
-        RateControl make(int width, int height);
+        RateControl make(int w, int height);
     }
 
     private static final class Target implements RateControl {
@@ -574,15 +574,15 @@ public final class Mp4 {
         int qpSum;
         double complexity = -1.0;
 
-        Target(long budget, int frames, int offset, int startQp) {
+        Target(long budget, int frms, int off, int startQp) {
             this.budget = budget;
-            this.frames = frames;
-            this.offset = offset;
+            this.frames = frms;
+            this.offset = off;
             this.qp = startQp;
         }
 
         @Override
-        public int startPicture(Size sz, int maxSize, SliceType type) {
+        public int startPicture(Size sz, int maxSize, SliceType typ) {
             if (this.complexity > 0.0) {
                 double left = Math.max((double)this.budget / this.frames * 0.2, (double)(this.budget - this.spent) / Math.max(1, this.frames - this.done));
                 int want = (int)Math.round(30.0 + 6.0 * Math.log(this.complexity / left) / Math.log(2.0));
@@ -590,15 +590,15 @@ public final class Mp4 {
             }
 
             int q = Math.max(12, Math.min(51, this.qp + this.offset));
-            this.used = type == SliceType.I ? Math.max(10, q - 2) : q;
+            this.used = typ == SliceType.I ? Math.max(10, q - 2) : q;
             return this.used;
         }
 
-        void frameDone(int bytes) {
-            this.spent += bytes;
+        void frameDone(int raw) {
+            this.spent += raw;
             this.done++;
             this.qpSum = this.qpSum + this.qp;
-            double c = bytes * Math.pow(2.0, (this.used - 30) / 6.0);
+            double c = raw * Math.pow(2.0, (this.used - 30) / 6.0);
             this.complexity = this.complexity < 0.0 ? c : this.complexity * 0.85 + c * 0.15;
         }
 

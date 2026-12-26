@@ -99,11 +99,11 @@ final class LoopbackSignIn {
                 final Socket conn = s;
                 try (conn) {
                     s.setSoTimeout(5000);
-                    String target = requestTarget(s.getInputStream());
-                    if (target == null || !target.startsWith("/?") && !target.equals("/")) {
+                    String tgt = requestTarget(s.getInputStream());
+                    if (tgt == null || !tgt.startsWith("/?") && !tgt.equals("/")) {
                         respond(s.getOutputStream(), 404, "Not here.");
                     } else {
-                        Map<String, String> q = query(target);
+                        Map<String, String> q = query(tgt);
                         if (this.state.equals(q.get("state"))) {
                             String code = q.get("code");
                             String err = q.get("error");
@@ -138,31 +138,31 @@ final class LoopbackSignIn {
     }
 
     private static String requestTarget(InputStream in) throws IOException {
-        StringBuilder line = new StringBuilder();
+        StringBuilder ln = new StringBuilder();
 
         int c;
         while ((c = in.read()) != -1 && c != 10) {
-            if (line.length() > 4096) {
+            if (ln.length() > 4096) {
                 return null;
             }
 
             if (c != 13) {
-                line.append((char)c);
+                ln.append((char)c);
             }
         }
 
-        String[] parts = line.toString().split(" ");
+        String[] parts = ln.toString().split(" ");
         return parts.length >= 2 && parts[0].equals("GET") ? parts[1] : null;
     }
 
-    private static Map<String, String> query(String target) {
+    private static Map<String, String> query(String dest) {
         Map<String, String> m = new HashMap<>();
-        int q = target.indexOf('?');
+        int q = dest.indexOf('?');
         if (q < 0) {
             return m;
         }
 
-        for (String part : target.substring(q + 1).split("&")) {
+        for (String part : dest.substring(q + 1).split("&")) {
             String[] kv = part.split("=", 2);
             if (kv.length == 2) {
                 m.put(URLDecoder.decode(kv[0], StandardCharsets.UTF_8), URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
@@ -172,19 +172,19 @@ final class LoopbackSignIn {
         return m;
     }
 
-    private static void respond(OutputStream out, int status, String message) throws IOException {
+    private static void respond(OutputStream out, int stat, String message) throws IOException {
         String html = "<!doctype html><meta charset=utf-8><title>The Phone Mod</title><body style=\"font-family:sans-serif;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;height:90vh\"><p style=\"font-size:20px\">"
             + message
             + "</p>";
-        byte[] body = html.getBytes(StandardCharsets.UTF_8);
+        byte[] bdy = html.getBytes(StandardCharsets.UTF_8);
         String head = "HTTP/1.1 "
-            + status
-            + (status == 200 ? " OK" : (status == 404 ? " Not Found" : " Bad Request"))
+            + stat
+            + (stat == 200 ? " OK" : (stat == 404 ? " Not Found" : " Bad Request"))
             + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "
-            + body.length
+            + bdy.length
             + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
         out.write(head.getBytes(StandardCharsets.US_ASCII));
-        out.write(body);
+        out.write(bdy);
         out.flush();
     }
 

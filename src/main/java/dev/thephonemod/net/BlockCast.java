@@ -50,7 +50,6 @@ public final class BlockCast {
     private static final long STALE = 600000L;
     private static final String VIDEO_PARTS = "part=snippet,statistics,contentDetails";
     private static final String HELIX = "https://api.twitch.tv/helix/";
-    private static String helixBase = "https://api.twitch.tv/helix/";
     private static final Map<String, Images.LiveTexture> thumbs = new LinkedHashMap<String, Images.LiveTexture>(64, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Entry<String, Images.LiveTexture> e) {
@@ -111,14 +110,6 @@ public final class BlockCast {
         }
 
         return f;
-    }
-
-    public static void debugFeed(String key, List<Video> videos) {
-        Feed f = new Feed();
-        f.videos.addAll(videos);
-        f.loadedAt = System.currentTimeMillis();
-        f.done = true;
-        feeds.put(key, f);
     }
 
     public static void forget(String key) {
@@ -374,15 +365,10 @@ public final class BlockCast {
         return id.startsWith("twitch:");
     }
 
-    public static void debugHelix(String base) {
-        helixBase = base == null ? "https://api.twitch.tv/helix/" : base;
-        feeds.keySet().removeIf(BlockCast::isTwitchFeed);
-    }
-
     private static void helix(String path, Consumer<Web.Reply> done) {
         String token = Accounts.get("twitch.token");
         if (!token.isEmpty() && !Google.twitchClientId.isEmpty()) {
-            Web.get(helixBase + path, Map.of("Client-Id", Google.twitchClientId, "Authorization", "Bearer " + token), done);
+            Web.get(HELIX + path, Map.of("Client-Id", Google.twitchClientId, "Authorization", "Bearer " + token), done);
         } else {
             done.accept(new Web.Reply(0, Google.twitchClientId.isEmpty() ? "Twitch isn't set up on this relay" : "Connect Twitch to see who's live"));
         }

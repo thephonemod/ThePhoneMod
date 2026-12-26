@@ -74,13 +74,13 @@ public final class Rhythm {
         return s.root() + scale[Math.floorMod(degree, 7)] + 12 * Math.floorDiv(degree, 7);
     }
 
-    private static int[][][] beatPool(int level) {
-        if (level <= 2) {
+    private static int[][][] beatPool(int lvl) {
+        if (lvl <= 2) {
             return new int[][][]{QUARTER, QUARTER, QUARTER, HALF, HALF, REST, EIGHTHS};
-        } else if (level <= 4) {
+        } else if (lvl <= 4) {
             return new int[][][]{QUARTER, EIGHTHS, EIGHTHS, OFF, HALF, DOTTED, QUARTER, REST};
         } else {
-            return level <= 6
+            return lvl <= 6
                 ? new int[][][]{EIGHTHS, EIGHTHS, E_SS, SS_E, QUARTER, DOTTED, OFF, HALF, SIXTEENTHS}
                 : new int[][][]{SIXTEENTHS, E_SS, SS_E, EIGHTHS, SIXTEENTHS, DOTTED, HALF, E_SS};
         }
@@ -363,9 +363,9 @@ public final class Rhythm {
 
     public static Chart chart(Song s) {
         List<Ev> evs = compose(s);
-        int level = s.level();
+        int lvl = s.level();
         double beatLen = 60.0 / s.bpm();
-        double minGap = level <= 2 ? 0.33 : (level <= 4 ? 0.17 : 0.07);
+        double minGap = lvl <= 2 ? 0.33 : (lvl <= 4 ? 0.17 : 0.07);
         List<double[]> notes = new ArrayList<>();
         double[] laneFree = new double[4];
         Arrays.fill(laneFree, -1.0);
@@ -376,14 +376,14 @@ public final class Rhythm {
 
         for (Ev e : evs) {
             boolean leadNote = e.voice() == 0;
-            boolean streamNote = e.voice() == 2 && level >= 7 && e.section() == 'B';
-            boolean downbeatChord = e.voice() == 3 && e.vel() >= 1.0F && level >= 6 && e.section() != 'I' && e.section() != 'O';
+            boolean streamNote = e.voice() == 2 && lvl >= 7 && e.section() == 'B';
+            boolean downbeatChord = e.voice() == 3 && e.vel() >= 1.0F && lvl >= 6 && e.section() != 'I' && e.section() != 'O';
             if (leadNote || streamNote || downbeatChord) {
                 double t = e.t();
                 double pos = (t - 2.0) / beatLen;
-                if ((!leadNote || level > 2 || !(Math.abs(pos - Math.round(pos)) > 0.01))
-                    && (!leadNote || level > 4 || !(Math.abs(pos * 2.0 - Math.round(pos * 2.0)) > 0.01))
-                    && (!streamNote || !(Math.abs(pos * 2.0 - Math.round(pos * 2.0)) > 0.01) || level >= 8)) {
+                if ((!leadNote || lvl > 2 || !(Math.abs(pos - Math.round(pos)) > 0.01))
+                    && (!leadNote || lvl > 4 || !(Math.abs(pos * 2.0 - Math.round(pos * 2.0)) > 0.01))
+                    && (!streamNote || !(Math.abs(pos * 2.0 - Math.round(pos * 2.0)) > 0.01) || lvl >= 8)) {
                     if (downbeatChord) {
                         if (!notes.isEmpty() && !(Math.abs(notes.get(notes.size() - 1)[0] - t) > 0.01)) {
                             int lead = (int)notes.get(notes.size() - 1)[2];
@@ -411,7 +411,7 @@ public final class Rhythm {
                             } else {
                                 int d = e.midi() - prevMidi;
                                 int dir = Integer.signum(d);
-                                if (dir == 0 && (level <= 4 && t - lastT < 0.4 || used[lane] > used[(lane + 2) % 4] + 3)) {
+                                if (dir == 0 && (lvl <= 4 && t - lastT < 0.4 || used[lane] > used[(lane + 2) % 4] + 3)) {
                                     dir = lane >= 2 ? -1 : 1;
                                 }
 
@@ -438,7 +438,7 @@ public final class Rhythm {
 
                             int got = freeLane(laneFree, t, want, -1);
                             if (got >= 0) {
-                                boolean hold = leadNote && level >= 2 && e.dur() >= Math.max(0.42, beatLen * 1.2);
+                                boolean hold = leadNote && lvl >= 2 && e.dur() >= Math.max(0.42, beatLen * 1.2);
                                 double end = hold ? t + e.dur() * 0.92 : t;
                                 notes.add(new double[]{t, end, got});
                                 used[got]++;
@@ -454,17 +454,17 @@ public final class Rhythm {
         }
 
         int n = notes.size();
-        double[] time = new double[n];
+        double[] tm = new double[n];
         double[] end = new double[n];
         int[] lanes = new int[n];
 
         for (int i = 0; i < n; i++) {
-            time[i] = notes.get(i)[0];
+            tm[i] = notes.get(i)[0];
             end[i] = notes.get(i)[1];
             lanes[i] = (int)notes.get(i)[2];
         }
 
-        return new Chart(s, time, end, lanes);
+        return new Chart(s, tm, end, lanes);
     }
 
     private static int freeLane(double[] laneFree, double t, int want, int not) {
@@ -481,8 +481,8 @@ public final class Rhythm {
     }
 
     public static double accuracy(int perfect, int great, int good, int miss) {
-        int total = perfect + great + good + miss;
-        return total == 0 ? 100.0 : (perfect + 0.75 * great + 0.35 * good) * 100.0 / total;
+        int sum = perfect + great + good + miss;
+        return sum == 0 ? 100.0 : (perfect + 0.75 * great + 0.35 * good) * 100.0 / sum;
     }
 
     public static String grade(int perfect, int great, int good, int miss) {

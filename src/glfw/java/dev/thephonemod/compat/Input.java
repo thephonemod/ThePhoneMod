@@ -36,8 +36,8 @@ final class Input {
         return new KeyEvent(Glfw.key(key), code, 0);
     }
 
-    static int button(int button) {
-        return button;
+    static int button(int btn) {
+        return btn;
     }
 
     static boolean down(int key) {
@@ -61,7 +61,7 @@ final class Input {
         Util.getPlatform().openUri(URI.create(url));
     }
 
-    static void openFile(String title, String kind, String endings, Consumer<String> then) {
-        Glfw.openFile(title, kind, endings, then);
+    static void openFile(String ttl, String kind, String endings, Consumer<String> then) {
+        Glfw.openFile(ttl, kind, endings, then);
     }
 }

@@ -22,13 +22,13 @@ final class HoverTips {
         }
     }
 
-    Watch begin(Gfx g, float mx, float my, ToIntFunction<String> width) {
+    Watch begin(Gfx g, float mx, float my, ToIntFunction<String> w) {
         this.lastCut.clear();
         this.lastCut.putAll(this.cut);
         this.cut.clear();
         this.hovered = null;
         this.spots.clear();
-        return new Watch(g, mx, my, width);
+        return new Watch(g, mx, my, w);
     }
 
     String settle() {
@@ -41,20 +41,16 @@ final class HoverTips {
         return this.shown != null && now - this.since >= 250L ? this.shown : null;
     }
 
-    String debugHovered() {
-        return this.hovered;
-    }
-
-    static void draw(Gfx g, String text, int mx, int my, ToIntFunction<String> width, BiFunction<String, Integer, List<String>> wrap) {
+    static void draw(Gfx g, String str, int mx, int my, ToIntFunction<String> wid, BiFunction<String, Integer, List<String>> wrap) {
         int maxW = Math.max(60, Math.min(220, g.width() - 16));
-        List<String> lines = wrap.apply(text, maxW);
+        List<String> lns = wrap.apply(str, maxW);
         int w = 0;
 
-        for (String l : lines) {
-            w = Math.max(w, width.applyAsInt(l));
+        for (String l : lns) {
+            w = Math.max(w, wid.applyAsInt(l));
         }
 
-        int h = lines.size() * 10;
+        int h = lns.size() * 10;
         int x = mx + 10;
         int y = my - h - 8;
         if (x + w + 6 > g.width() - 2) {
@@ -71,8 +67,8 @@ final class HoverTips {
         g.fill(x - 4, y - 3, x - 3, y + h + 1, 0xFF2A2D38);
         g.fill(x + w + 3, y - 3, x + w + 4, y + h + 1, 0xFF2A2D38);
 
-        for (int i = 0; i < lines.size(); i++) {
-            g.text(lines.get(i), x, y + i * 10, -1);
+        for (int i = 0; i < lns.size(); i++) {
+            g.text(lns.get(i), x, y + i * 10, -1);
         }
     }
 
@@ -88,11 +84,11 @@ final class HoverTips {
         private final ArrayDeque<float[]> stack = new ArrayDeque<>();
         private final ArrayDeque<float[]> clips = new ArrayDeque<>();
 
-        Watch(Gfx g, float mx, float my, ToIntFunction<String> width) {
+        Watch(Gfx g, float mx, float my, ToIntFunction<String> w) {
             this.g = g;
             this.mx = mx;
             this.my = my;
-            this.width = width;
+            this.width = w;
         }
 
         private void check(String s, float x, float y, float scale) {
@@ -185,8 +181,8 @@ final class HoverTips {
         }
 
         @Override
-        public void item(Object stack, int x, int y) {
-            this.g.item(stack, x, y);
+        public void item(Object stk, int x, int y) {
+            this.g.item(stk, x, y);
         }
 
         @Override

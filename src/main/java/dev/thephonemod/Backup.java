@@ -196,20 +196,20 @@ public final class Backup {
             } catch (IOException ignored) {
             }
 
-            for (String line : w.toString().split("\n")) {
-                if (!line.startsWith("#")) {
-                    sb.append(line.strip()).append('\n');
+            for (String ln : w.toString().split("\n")) {
+                if (!ln.startsWith("#")) {
+                    sb.append(ln.strip()).append('\n');
                 }
             }
         });
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    private static Properties decode(byte[] data) {
+    private static Properties decode(byte[] dat) {
         Properties p = new Properties();
 
         try {
-            p.load(new StringReader(new String(data, StandardCharsets.UTF_8)));
+            p.load(new StringReader(new String(dat, StandardCharsets.UTF_8)));
         } catch (IOException | IllegalArgumentException ignored) {
         }
 
@@ -355,7 +355,6 @@ public final class Backup {
             merged.setProperty("myEmoji", String.join(",", emoji));
             int coins = (int)Math.min(Integer.MAX_VALUE, num(theirs, "coins"));
             long earned = Math.max(coins, num(theirs, "coinsEarned"));
-            // Same player, so take the higher balance instead of adding them up
             boolean richer = earned > Config.coinsEarned;
             apply(merged, richer ? Math.max(coins, Config.coins) : Config.coins, Math.max(earned, Config.coinsEarned));
             Config.save();
@@ -364,13 +363,13 @@ public final class Backup {
 
     public static void onProfile(Proto.Reader r) throws IOException {
         boolean has = r.z();
-        long time = r.l();
+        long tm = r.l();
         int coins = r.i();
         long earned = r.l();
         byte[] data = r.b();
         supported = true;
         waiting = false;
-        relayHas = has ? time : 0L;
+        relayHas = has ? tm : 0L;
         if (Config.backup) {
             if (!has) {
                 if (Config.profileTime == 0L) {
@@ -379,7 +378,7 @@ public final class Backup {
             } else {
                 Properties cloud = decode(data);
                 Properties local = props();
-                boolean cloudNewer = time > Config.profileTime;
+                boolean cloudNewer = tm > Config.profileTime;
                 Properties merged = cloudNewer ? merge(cloud, local) : merge(local, cloud);
                 int c = cloudNewer ? coins : Config.coins;
                 long e = Math.max(earned, Config.coinsEarned);
@@ -396,11 +395,11 @@ public final class Backup {
 
     public static void onSaved(Proto.Reader r) throws IOException {
         boolean ok = r.z();
-        long time = r.l();
+        long tm = r.l();
         String why = r.s();
         waiting = false;
         if (ok) {
-            relayHas = time;
+            relayHas = tm;
             savedAt = System.currentTimeMillis();
             status = "";
         } else {
@@ -442,28 +441,15 @@ public final class Backup {
                 Config.coinsEarned = Config.coins;
             }
 
-            byte[] data = encode(props());
+            byte[] raw = encode(props());
             sending = Config.profileTime;
             lastSend = System.currentTimeMillis();
             retryAt = 0L;
             waiting = true;
-            ThePhoneMod.relay.send((byte)40, Proto.w().l(sending).i(Config.coins).l(Config.coinsEarned).b(data).done());
+            ThePhoneMod.relay.send((byte)40, Proto.w().l(sending).i(Config.coins).l(Config.coinsEarned).b(raw).done());
         } else {
             status = supported ? ThePhoneMod.noService() : "This relay doesn't keep backups";
         }
-    }
-
-    public static Properties debugSnapshot() {
-        return props();
-    }
-
-    public static void debugReceive(Properties copy, long time) throws IOException {
-        byte[] f = Proto.w().z(true).l(time).i(Config.coins).l(Config.coinsEarned).b(encode(copy)).done();
-        onProfile(new Proto.Frame((byte)103, f).reader());
-    }
-
-    public static int debugSize() {
-        return encode(props()).length;
     }
 
     public static boolean supported() {

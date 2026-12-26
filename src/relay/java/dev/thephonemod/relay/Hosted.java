@@ -65,8 +65,8 @@ public final class Hosted {
         return this.relay.publicKey();
     }
 
-    public List<String> command(String line) {
-        String word = line.strip().split("\\s+")[0].toLowerCase(Locale.ROOT);
+    public List<String> command(String ln) {
+        String word = ln.strip().split("\\s+")[0].toLowerCase(Locale.ROOT);
         if (NOT_HERE.contains(word)) {
             return List.of("The relay stops and starts with the server.");
         }
@@ -75,7 +75,7 @@ public final class Hosted {
         RelayCore.capture.set(said);
 
         try {
-            this.relay.command(line.strip());
+            this.relay.command(ln.strip());
         } catch (Exception e) {
             said.add("That didn't work: " + e);
         } finally {

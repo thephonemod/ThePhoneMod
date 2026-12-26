@@ -226,11 +226,6 @@ public final class RunGame {
         return this.hit;
     }
 
-    public void debugPlace(Kind kind, int lane, float z) {
-        this.things.add(new Thing(kind, lane, z));
-        this.nextSpawn = 1000.0F;
-    }
-
     public enum Kind {
         FENCE,
         BEAM,

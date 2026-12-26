@@ -77,14 +77,14 @@ public final class Cases {
     private Cases() {
     }
 
-    private static CaseDesign make(String name, String main, String second, Mix mix, Shape shape, String trim, boolean glow, String sticker) {
+    private static CaseDesign make(String name, String main, String sec, Mix mix, Shape shape, String trim, boolean glow, String sticker) {
         List<Sticker> s = new ArrayList<>();
         if (sticker != null) {
             String[] q = sticker.split("~");
             s.add(new Sticker(q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3])));
         }
 
-        return new CaseDesign(name, main, second, mix, shape, trim, glow, s);
+        return new CaseDesign(name, main, sec, mix, shape, trim, glow, s);
     }
 
     private static Group group(String title, String ids) {
@@ -252,7 +252,6 @@ public final class Cases {
         Config.put("cases", b.toString());
     }
 
-    // at is the place of the case being changed, or -1 for a new one
     public static int save(int at, CaseDesign d) {
         List<CaseDesign> l = new ArrayList<>(saved());
         boolean on = at >= 0 && at < l.size() && l.get(at).encode().equals(Config.opt("case.on", ""));
@@ -298,10 +297,10 @@ public final class Cases {
     private static String lastText;
     private static CaseDesign lastCase;
 
-    private static synchronized CaseDesign saved(String text) {
-        if (!text.equals(lastText)) {
-            lastCase = text.isEmpty() ? null : CaseDesign.decode(text);
-            lastText = text;
+    private static synchronized CaseDesign saved(String txt) {
+        if (!txt.equals(lastText)) {
+            lastCase = txt.isEmpty() ? null : CaseDesign.decode(txt);
+            lastText = txt;
         }
 
         return lastCase;

@@ -37,8 +37,8 @@ public final class Address {
         return finder().query() + URLEncoder.encode(what.strip(), StandardCharsets.UTF_8);
     }
 
-    public static String typed(String text) {
-        String s = text.strip();
+    public static String typed(String txt) {
+        String s = txt.strip();
         if (s.isEmpty() || s.contains(" ")) {
             return null;
         }
@@ -51,7 +51,6 @@ public final class Address {
             return "http://" + s;
         }
 
-        // A name with an ending of letters, like minecraft.wiki. Things like 3.14 and e.g. are not
         if (s.matches("(?iU)[\\w-]+(\\.[\\w-]+)*\\.[\\p{L}]{2,24}\\.?(:\\d{1,5})?([/?#].*)?") && !s.contains("@")) {
             return "https://" + s;
         }
@@ -93,7 +92,6 @@ public final class Address {
         return h.toLowerCase(Locale.ROOT);
     }
 
-    // Host only. Punycode stays visible so lookalike domains stand out.
     public static String shown(String url) {
         if (url == null || url.isEmpty()) {
             return "";

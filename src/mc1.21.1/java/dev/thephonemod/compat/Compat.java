@@ -34,8 +34,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.lwjgl.system.MemoryUtil;
 
 public final class Compat {
@@ -87,16 +85,6 @@ public final class Compat {
         return currentScreen() instanceof PhoneScreen;
     }
 
-    public static void clearScreen() {
-        ThePhoneMod.ui().closingOnPurpose = true;
-
-        try {
-            Game.setScreen(null);
-        } finally {
-            ThePhoneMod.ui().closingOnPurpose = false;
-        }
-    }
-
     public static void closeScreen() {
         ThePhoneMod.ui().closingOnPurpose = true;
 
@@ -123,16 +111,12 @@ public final class Compat {
         return Game.screen();
     }
 
-    public static DynamicTexture newTexture(Supplier<String> label, NativeImage image, boolean smooth) {
-        return smooth ? new SmoothTexture(image) : new DynamicTexture(image);
+    public static DynamicTexture newTexture(Supplier<String> lab, NativeImage img, boolean smooth) {
+        return smooth ? new SmoothTexture(img) : new DynamicTexture(img);
     }
 
-    public static String textInputActive() {
-        return Input.typing();
-    }
-
-    public static Object textureId(String path) {
-        return ResourceLocation.fromNamespaceAndPath("thephonemod", path);
+    public static Object textureId(String pth) {
+        return ResourceLocation.fromNamespaceAndPath("thephonemod", pth);
     }
 
     public static Object createTexture(Object id, int w, int h, boolean smooth) {
@@ -151,11 +135,6 @@ public final class Compat {
 
     public static void takeScreenshot(Consumer<NativeImage> then) {
         then.accept(Screenshot.takeScreenshot(mainTarget()));
-    }
-
-    public static void saveScreenshot(String name, Runnable then) {
-        Minecraft mc = Minecraft.getInstance();
-        Screenshot.grab(mc.gameDirectory, name, mainTarget(), msg -> then.run());
     }
 
     public static UUID myId() {
@@ -182,14 +161,8 @@ public final class Compat {
         }
     }
 
-    public static void createTestWorld(String name, Screen parent) {
-        Minecraft.getInstance()
-            .createWorldOpenFlows()
-            .createFreshLevel(name, Game.testLevel(name), WorldOptions.defaultWithRandomSeed(), WorldPresets::createNormalWorldDimensions, parent);
-    }
-
-    public static void uploadTexture(Object texture, int[] abgr, int w, int h) {
-        DynamicTexture t = (DynamicTexture)texture;
+    public static void uploadTexture(Object tex, int[] abgr, int w, int h) {
+        DynamicTexture t = (DynamicTexture)tex;
         MemoryUtil.memIntBuffer(((NativeImageAccessor)(Object)t.getPixels()).thephonemod$pixels(), w * h).put(abgr, 0, w * h);
         t.upload();
     }
@@ -204,7 +177,6 @@ public final class Compat {
         return px;
     }
 
-    // ABGR to ARGB and back
     private static int swap(int c) {
         return c & 0xFF00FF00 | (c & 0xFF) << 16 | c >> 16 & 0xFF;
     }
@@ -219,11 +191,11 @@ public final class Compat {
         return phone;
     }
 
-    public static Object itemStack(String id, int count) {
-        return icons.computeIfAbsent(id + "#" + count, k -> {
+    public static Object itemStack(String id, int num) {
+        return icons.computeIfAbsent(id + "#" + num, k -> {
             ResourceLocation key = ResourceLocation.tryParse(id);
             Item item = key == null ? Items.AIR : BuiltInRegistries.ITEM.get(key);
-            return new ItemStack(item, Math.max(1, count));
+            return new ItemStack(item, Math.max(1, num));
         });
     }
 
@@ -240,14 +212,6 @@ public final class Compat {
         return RenderQuirks.phoneScreenBroken();
     }
 
-    public static boolean phoneScreenReady() {
-        return PhoneScreenTexture.ready();
-    }
-
-    public static String debugDumpPhoneScreen() {
-        return "n/a";
-    }
-
     public static boolean keyDown(int key) {
         return Input.down(key);
     }
@@ -256,21 +220,16 @@ public final class Compat {
         return Input.name(key);
     }
 
-    public static void openPictureDialog(String title, Consumer<String> then) {
-        Input.openFile(title, "Pictures", "png;jpg;jpeg;gif", then);
+    public static void openPictureDialog(String heading, Consumer<String> then) {
+        Input.openFile(heading, "Pictures", "png;jpg;jpeg;gif", then);
     }
 
-    public static void openFileDialog(String title, Consumer<String> then) {
-        Input.openFile(title, "Files", "*", then);
+    public static void openFileDialog(String ttl, Consumer<String> then) {
+        Input.openFile(ttl, "Files", "*", then);
     }
 
-    public static void openVideoDialog(String title, Consumer<String> then) {
-        Input.openFile(title, "Videos", "mp4", then);
-    }
-
-    // What a press of this key looks like to the game. For testing
-    public static void pressKey(int key) {
-        KeyMapping.click(Input.pressed(key));
+    public static void openVideoDialog(String ttl, Consumer<String> then) {
+        Input.openFile(ttl, "Videos", "mp4", then);
     }
 
     public static long worldClock() {
@@ -286,7 +245,6 @@ public final class Compat {
     }
 
     public static WebView.Backend webBackend(String texture) {
-        // MCEF Modern doesn't exist for this version
         return null;
     }
 
@@ -319,7 +277,7 @@ public final class Compat {
     }
 
     public static Object playSound(
-        String id, String source, float volume, float pitch, double x, double y, double z, boolean relative, Consumer<Object> beforePlay
+        String id, String source, float vol, float pitch, double x, double y, double z, boolean relative, Consumer<Object> beforePlay
     ) {
         ResourceLocation loc = ResourceLocation.tryParse(id);
         if (loc == null) {
@@ -335,7 +293,7 @@ public final class Compat {
         }
 
         SimpleSoundInstance inst = new SimpleSoundInstance(
-            loc, src, volume, pitch, RandomSource.create(), false, 0, relative ? Attenuation.NONE : Attenuation.LINEAR, x, y, z, relative
+            loc, src, vol, pitch, RandomSource.create(), false, 0, relative ? Attenuation.NONE : Attenuation.LINEAR, x, y, z, relative
         );
         beforePlay.accept(inst);
         Minecraft.getInstance().getSoundManager().play(inst);
@@ -346,7 +304,6 @@ public final class Compat {
         return Minecraft.getInstance().options.invertYMouse().get();
     }
 
-    // Uploading puts the filter back to nearest
     private static final class SmoothTexture extends DynamicTexture {
         SmoothTexture(NativeImage image) {
             super(image);

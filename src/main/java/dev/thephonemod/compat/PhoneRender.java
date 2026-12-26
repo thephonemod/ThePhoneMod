@@ -59,10 +59,10 @@ public final class PhoneRender {
             dYaw = dPitch = 0.0F;
         }
 
-        float speed = (float)p.getDeltaMovement().horizontalDistance();
+        float spd = (float)p.getDeltaMovement().horizontalDistance();
         float[] turn = HandPhone.tilt();
-        ONE.update(dt, turn[0], turn[1], dYaw, dPitch, speed);
-        TWO.update(dt, turn[0], turn[1], dYaw * 1.2F, dPitch * 0.8F, speed * 1.1F);
+        ONE.update(dt, turn[0], turn[1], dYaw, dPitch, spd);
+        TWO.update(dt, turn[0], turn[1], dYaw * 1.2F, dPitch * 0.8F, spd * 1.1F);
     }
 
     private static void draw(PoseStack pose, SubmitNodeCollector out, int light, PhoneLooks.Look look, float[] swing) {
@@ -86,9 +86,9 @@ public final class PhoneRender {
     private static void charm(PoseStack pose, SubmitNodeCollector out, int light, PhoneLooks.Look look, Cosmetics.Item item, int strap, boolean second, float side, float tilt) {
         PhoneMesh.Mesh m = PhoneMesh.charm(item, strap, second);
         float[] at = PhoneMesh.ring(look.design());
-        float[] size = PhoneMesh.charmSize(item);
-        float length = PhoneMesh.beads(second) * 0.6F * PhoneMesh.P + size[1] / 2.0F;
-        float least = (float)Math.toDegrees(Math.asin(Math.min(1.0F, size[0] / length)));
+        float[] sz = PhoneMesh.charmSize(item);
+        float len = PhoneMesh.beads(second) * 0.6F * PhoneMesh.P + sz[1] / 2.0F;
+        float least = (float)Math.toDegrees(Math.asin(Math.min(1.0F, sz[0] / len)));
         float out2 = Math.max(least, side);
         pose.pushPose();
         pose.translate(at[0], at[1], at[2]);

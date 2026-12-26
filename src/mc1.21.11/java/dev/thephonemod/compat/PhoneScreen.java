@@ -30,20 +30,20 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        ThePhoneMod.ui().render(new GfxImpl(g), mouseX, mouseY);
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        ThePhoneMod.ui().render(new GfxImpl(g), mx, my);
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         if (Minecraft.getInstance().level == null) {
-            super.renderBackground(g, mouseX, mouseY, partialTick);
+            super.renderBackground(g, mx, my, pt);
         }
     }
 
     @Override
-    public void onFilesDrop(List<Path> files) {
-        ThePhoneMod.ui().onFilesDropped(files);
+    public void onFilesDrop(List<Path> fileList) {
+        ThePhoneMod.ui().onFilesDropped(fileList);
     }
 
     @Override
@@ -52,8 +52,8 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        return ThePhoneMod.ui().mouseReleased(event.x(), event.y(), Input.button(event.button())) || super.mouseReleased(event);
+    public boolean mouseReleased(MouseButtonEvent evt) {
+        return ThePhoneMod.ui().mouseReleased(evt.x(), evt.y(), Input.button(evt.button())) || super.mouseReleased(evt);
     }
 
     @Override
@@ -62,8 +62,8 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        return ThePhoneMod.ui().mouseClicked(event.x(), event.y(), Input.button(event.button())) || super.mouseClicked(event, doubleClick);
+    public boolean mouseClicked(MouseButtonEvent ev, boolean doubleClick) {
+        return ThePhoneMod.ui().mouseClicked(ev.x(), ev.y(), Input.button(ev.button())) || super.mouseClicked(ev, doubleClick);
     }
 
     @Override
@@ -72,18 +72,18 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (ThePhoneMod.ui().passMovement(Input.key(event), Input.code(event), true)) {
+    public boolean keyPressed(KeyEvent ev) {
+        if (ThePhoneMod.ui().passMovement(Input.key(ev), Input.code(ev), true)) {
             return true;
         }
 
-        return ThePhoneMod.ui().keyPressed(Input.key(event), Input.code(event), Input.mods(event)) || super.keyPressed(event);
+        return ThePhoneMod.ui().keyPressed(Input.key(ev), Input.code(ev), Input.mods(ev)) || super.keyPressed(ev);
     }
 
     @Override
-    public boolean keyReleased(KeyEvent event) {
-        ThePhoneMod.ui().passMovement(Input.key(event), Input.code(event), false);
-        return super.keyReleased(event);
+    public boolean keyReleased(KeyEvent ev) {
+        ThePhoneMod.ui().passMovement(Input.key(ev), Input.code(ev), false);
+        return super.keyReleased(ev);
     }
 
     @Override

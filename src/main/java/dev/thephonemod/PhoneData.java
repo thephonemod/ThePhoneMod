@@ -46,8 +46,8 @@ public final class PhoneData {
     private boolean dirty;
     private long lastSave;
 
-    public boolean applyControl(UUID thread, UUID who, String text) {
-        Rich.Control c = Rich.control(text);
+    public boolean applyControl(UUID th, UUID who, String str) {
+        Rich.Control c = Rich.control(str);
         if (c == null) {
             return false;
         }
@@ -68,7 +68,7 @@ public final class PhoneData {
                 this.reactions.remove(c.target());
             }
         } else {
-            LinkedHashMap<Long, String> p = this.pins.computeIfAbsent(thread, k -> new LinkedHashMap<>());
+            LinkedHashMap<Long, String> p = this.pins.computeIfAbsent(th, k -> new LinkedHashMap<>());
             if ("1".equals(c.value())) {
                 p.remove(c.target());
                 p.put(c.target(), c.snippet());
@@ -81,7 +81,7 @@ public final class PhoneData {
             }
 
             if (p.isEmpty()) {
-                this.pins.remove(thread);
+                this.pins.remove(th);
             }
         }
 
@@ -89,8 +89,8 @@ public final class PhoneData {
         return true;
     }
 
-    public LinkedHashMap<Long, String> pinsOf(UUID thread) {
-        return this.pins.getOrDefault(thread, new LinkedHashMap<>());
+    public LinkedHashMap<Long, String> pinsOf(UUID th) {
+        return this.pins.getOrDefault(th, new LinkedHashMap<>());
     }
 
     private Path extrasFile() {
@@ -196,27 +196,27 @@ public final class PhoneData {
         this.loadExtras();
         if (Files.exists(this.file)) {
             try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(this.file)))) {
-                int version = in.readInt();
-                if (version >= 1 && version <= 4) {
+                int ver = in.readInt();
+                if (ver >= 1 && ver <= 4) {
                     for (int n = in.readInt(); n > 0; n--) {
                         Contact c = new Contact();
                         c.id = new UUID(in.readLong(), in.readLong());
                         c.name = in.readUTF();
-                        if (version < 3) {
+                        if (ver < 3) {
                             in.readUTF();
                         }
 
-                        c.state = version >= 3 ? in.readInt() : -1;
+                        c.state = ver >= 3 ? in.readInt() : -1;
                         this.contacts.put(c.id, c);
                     }
 
-                    if (version >= 3) {
+                    if (ver >= 3) {
                         for (int n = in.readInt(); n > 0; n--) {
                             this.names.put(new UUID(in.readLong(), in.readLong()), in.readUTF());
                         }
                     }
 
-                    if (version >= 2) {
+                    if (ver >= 2) {
                         for (int n = in.readInt(); n > 0; n--) {
                             Group g = new Group();
                             g.id = new UUID(in.readLong(), in.readLong());
@@ -234,7 +234,7 @@ public final class PhoneData {
                     for (int n = in.readInt(); n > 0; n--) {
                         UUID peer = new UUID(in.readLong(), in.readLong());
                         this.unread.put(peer, in.readInt());
-                        List<Message> list = new ArrayList<>();
+                        List<Message> lst = new ArrayList<>();
 
                         for (int m = in.readInt(); m > 0; m--) {
                             Message msg = new Message();
@@ -244,7 +244,7 @@ public final class PhoneData {
                             msg.text = in.readUTF();
                             msg.photo = in.readUTF();
                             msg.state = in.readInt();
-                            if (version >= 2 && in.readBoolean()) {
+                            if (ver >= 2 && in.readBoolean()) {
                                 msg.from = new UUID(in.readLong(), in.readLong());
                                 msg.fromName = in.readUTF();
                             }
@@ -253,10 +253,10 @@ public final class PhoneData {
                                 msg.state = 3;
                             }
 
-                            list.add(msg);
+                            lst.add(msg);
                         }
 
-                        this.threads.put(peer, list);
+                        this.threads.put(peer, lst);
                     }
 
                     for (int n = in.readInt(); n > 0; n--) {
@@ -268,14 +268,14 @@ public final class PhoneData {
                         l.missed = in.readBoolean();
                         l.time = in.readLong();
                         l.seconds = in.readInt();
-                        if (version >= 2) {
+                        if (ver >= 2) {
                             l.group = in.readBoolean();
                         }
 
                         this.calls.add(l);
                     }
 
-                    if (version >= 4) {
+                    if (ver >= 4) {
                         this.lastSync = in.readLong();
                     }
                 }
@@ -340,11 +340,11 @@ public final class PhoneData {
                     for (Entry<UUID, List<Message>> e : this.threads.entrySet()) {
                         writeId(out, e.getKey());
                         out.writeInt(this.unread.getOrDefault(e.getKey(), 0));
-                        List<Message> list = e.getValue();
-                        int from = Math.max(0, list.size() - 500);
-                        out.writeInt(list.size() - from);
+                        List<Message> lst = e.getValue();
+                        int from = Math.max(0, lst.size() - 500);
+                        out.writeInt(lst.size() - from);
 
-                        for (Message m : list.subList(from, list.size())) {
+                        for (Message m : lst.subList(from, lst.size())) {
                             out.writeLong(m.id);
                             out.writeBoolean(m.outgoing);
                             out.writeLong(m.time);
@@ -409,11 +409,6 @@ public final class PhoneData {
         return p;
     }
 
-    public boolean isContact(UUID id) {
-        Contact c = this.contacts.get(id);
-        return c != null && c.mutual();
-    }
-
     public String nameOf(UUID id) {
         if (ANNOUNCEMENTS.equals(id)) {
             return "Announcements";
@@ -451,8 +446,8 @@ public final class PhoneData {
         return this.threads.computeIfAbsent(peer, k -> new ArrayList<>());
     }
 
-    public boolean has(UUID thread, Message m) {
-        List<Message> list = this.threads.get(thread);
+    public boolean has(UUID th, Message m) {
+        List<Message> list = this.threads.get(th);
         if (list == null) {
             return false;
         }
@@ -475,23 +470,23 @@ public final class PhoneData {
             return false;
         }
 
-        List<Message> list = this.thread(thread);
-        int i = list.size();
+        List<Message> all = this.thread(thread);
+        int i = all.size();
 
-        while (i > 0 && list.get(i - 1).time > m.time) {
+        while (i > 0 && all.get(i - 1).time > m.time) {
             i--;
         }
 
-        list.add(i, m);
+        all.add(i, m);
         this.dirty = true;
         return true;
     }
 
     public Message findOutgoing(long msgId) {
-        for (List<Message> list : this.threads.values()) {
-            for (int i = list.size() - 1; i >= 0 && i >= list.size() - 50; i--) {
-                if (list.get(i).id == msgId && list.get(i).outgoing) {
-                    return list.get(i);
+        for (List<Message> lst : this.threads.values()) {
+            for (int i = lst.size() - 1; i >= 0 && i >= lst.size() - 50; i--) {
+                if (lst.get(i).id == msgId && lst.get(i).outgoing) {
+                    return lst.get(i);
                 }
             }
         }
@@ -525,16 +520,16 @@ public final class PhoneData {
     }
 
     public List<Contact> pending() {
-        List<Contact> list = this.withState(1);
-        list.addAll(this.withState(-1));
-        return list;
+        List<Contact> lst = this.withState(1);
+        lst.addAll(this.withState(-1));
+        return lst;
     }
 
-    private List<Contact> withState(int state) {
+    private List<Contact> withState(int st) {
         List<Contact> list = new ArrayList<>();
 
         for (Contact c : this.contacts.values()) {
-            if (c.state == state) {
+            if (c.state == st) {
                 list.add(c);
             }
         }

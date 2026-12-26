@@ -1,7 +1,6 @@
 package dev.thephonemod.compat;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import dev.thephonemod.ThePhoneMod;
 import dev.thephonemod.ui.Gfx;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -20,11 +19,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.LevelSettings.DifficultySettings;
-import net.minecraft.world.level.WorldDataConfiguration;
 
 final class Game {
     private Game() {
@@ -38,16 +32,16 @@ final class Game {
         HudElementRegistry.addLast(id, (g, ticks) -> draw.accept(new GfxImpl(g)));
     }
 
-    static void addToMenus(Predicate<Screen> where, String label, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
+    static void addToMenus(Predicate<Screen> where, String lbl, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
         ScreenEvents.AFTER_INIT.register((AfterInit)(mc, screen, w, h) -> {
             if (where.test(screen)) {
-                Screens.getWidgets(screen).add(Button.builder(Component.literal(label), b -> open.run()).bounds(4, 4, 50, 20).build());
-                ScreenKeyboardEvents.afterKeyPress(screen).register((AfterKeyPress)(s, event) -> {
-                    if (key.matches(event)) {
+                Screens.getWidgets(screen).add(Button.builder(Component.literal(lbl), b -> open.run()).bounds(4, 4, 50, 20).build());
+                ScreenKeyboardEvents.afterKeyPress(screen).register((AfterKeyPress)(s, ev) -> {
+                    if (key.matches(ev)) {
                         open.run();
                     }
                 });
-                ScreenEvents.afterExtract(screen).register((AfterExtract)(s, g, mx, my, delta) -> draw.accept(new GfxImpl(g)));
+                ScreenEvents.afterExtract(screen).register((AfterExtract)(s, g, mx, my, dlt) -> draw.accept(new GfxImpl(g)));
             }
         });
     }
@@ -68,15 +62,10 @@ final class Game {
         return Minecraft.getInstance().gui.hud.isHidden();
     }
 
-    static long clock(ClientLevel level) {
-        return level.getOverworldClockTime();
+    static long clock(ClientLevel lvl) {
+        return lvl.getOverworldClockTime();
     }
 
-    static LevelSettings testLevel(String name) {
-        return new LevelSettings(name, GameType.CREATIVE, new DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
-    }
-
-    // Case codes store the newest version's names
     static String mobPicture(String path) {
         return path;
     }

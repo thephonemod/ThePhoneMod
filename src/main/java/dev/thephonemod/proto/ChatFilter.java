@@ -210,8 +210,8 @@ public final class ChatFilter {
         }
     }
 
-    public static boolean hasHate(String text) {
-        return !mask(text).equals(text);
+    public static boolean hasHate(String txt) {
+        return !mask(txt).equals(txt);
     }
 
     public static String mask(String text) {

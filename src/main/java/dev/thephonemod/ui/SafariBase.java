@@ -81,13 +81,13 @@ abstract class SafariBase extends VideoScreens {
         return Math.max(min, r);
     }
 
-    float text(Gfx g, String s, float x, float y, float size, int color) {
-        g.textScaled(s, Symbols.snap(x), Symbols.snap(y), size, color);
-        return this.font().width(s) * size;
+    float text(Gfx g, String s, float x, float y, float sz, int color) {
+        g.textScaled(s, Symbols.snap(x), Symbols.snap(y), sz, color);
+        return this.font().width(s) * sz;
     }
 
-    void middle(Gfx g, String s, float cx, float y, float size, int color) {
-        this.text(g, s, cx - this.font().width(s) * size / 2.0F, y, size, color);
+    void middle(Gfx g, String s, float cx, float y, float sz, int col) {
+        this.text(g, s, cx - this.font().width(s) * sz / 2.0F, y, sz, col);
     }
 
     void fit(Gfx g, String s, float cx, float cy, float size, float room, int color) {
@@ -96,16 +96,16 @@ abstract class SafariBase extends VideoScreens {
         this.middle(g, this.cut(s, room / z + 0.5F), cx, cy - 3.6F * z, z, color);
     }
 
-    float fitFrom(Gfx g, String s, float x, float cy, float size, float room, int color) {
+    float fitFrom(Gfx g, String s, float x, float cy, float sz, float room, int col) {
         float w = Math.max(1, this.font().width(s));
-        float z = w * size > room ? Math.max(size * 0.74F, room / w) : size;
+        float z = w * sz > room ? Math.max(sz * 0.74F, room / w) : sz;
         String shown = this.cut(s, room / z + 0.5F);
-        this.text(g, shown, x, cy - 3.6F * z, z, color);
+        this.text(g, shown, x, cy - 3.6F * z, z, col);
         return this.font().width(shown) * z;
     }
 
-    void right(Gfx g, String s, float x, float y, float size, int color) {
-        this.text(g, s, x - this.font().width(s) * size, y, size, color);
+    void right(Gfx g, String s, float x, float y, float size, int col) {
+        this.text(g, s, x - this.font().width(s) * size, y, size, col);
     }
 
     String cut(String s, float room) {
@@ -172,7 +172,6 @@ abstract class SafariBase extends VideoScreens {
 
     private final List<Zone> zones = new ArrayList<>();
     private final List<Hold> holds = new ArrayList<>();
-    // Blocks touches on everything drawn before this
     int floor;
 
     void tap(float x1, float y1, float x2, float y2, Runnable r) {
@@ -244,8 +243,8 @@ abstract class SafariBase extends VideoScreens {
         private float from;
         private float wheel;
 
-        void size(float content, float room) {
-            this.max = Math.max(0.0F, content - room);
+        void size(float cont, float room) {
+            this.max = Math.max(0.0F, cont - room);
         }
 
         void reset() {
@@ -286,11 +285,11 @@ abstract class SafariBase extends VideoScreens {
             this.wheel = Math.signum(this.wheel) == -Math.signum(by) ? by : this.wheel + by;
         }
 
-        void show(float top, float bottom, float room) {
+        void show(float top, float bot, float room) {
             if (top < this.at) {
                 this.wheel = top - this.at;
-            } else if (bottom > this.at + room) {
-                this.wheel = bottom - room - this.at;
+            } else if (bot > this.at + room) {
+                this.wheel = bot - room - this.at;
             }
         }
 
@@ -340,7 +339,7 @@ abstract class SafariBase extends VideoScreens {
         this.zone(x, y, x + w, y + h, glide);
         g.scissor((int)Math.floor(x), Math.round(y), (int)Math.ceil(x + w), Math.round(y + h));
         float top = y - Symbols.snap(glide.at);
-        float bottom = rows.apply(top);
+        float btm = rows.apply(top);
         g.endScissor();
         this.clipHits(from, Math.round(y), Math.round(y + h));
 
@@ -353,7 +352,7 @@ abstract class SafariBase extends VideoScreens {
             }
         }
 
-        glide.size(bottom - top, h);
+        glide.size(btm - top, h);
         if (glide.max > 0.0F && !glide.still()) {
             float bar = Math.max(6.0F, h * h / (h + glide.max));
             float p = Math.max(0.0F, Math.min(1.0F, glide.at / glide.max));
@@ -375,11 +374,11 @@ abstract class SafariBase extends VideoScreens {
         String rest = "";
         long changed = System.currentTimeMillis();
 
-        Line(String hint, String text, boolean hidden, Runnable enter) {
+        Line(String hint, String txt, boolean hidden, Runnable enter) {
             this.hint = hint;
             this.hidden = hidden;
             this.enter = enter;
-            this.text.append(text);
+            this.text.append(txt);
             this.anchor = 0;
             this.caret = this.text.length();
         }
@@ -446,9 +445,9 @@ abstract class SafariBase extends VideoScreens {
             return i;
         }
 
-        boolean key(int key, int modifiers) {
-            boolean ctrl = (modifiers & 3264) != 0;
-            boolean shift = (modifiers & 3) != 0;
+        boolean key(int key, int mods) {
+            boolean ctrl = (mods & 3264) != 0;
+            boolean shift = (mods & 3) != 0;
             this.touched();
             switch (key) {
                 case 40:
@@ -462,7 +461,7 @@ abstract class SafariBase extends VideoScreens {
                     } else if (this.some()) {
                         this.type("");
                     } else {
-                        this.anchor = this.step(this.caret, key == 42 ? -1 : 1, ctrl || (modifiers & 768) != 0);
+                        this.anchor = this.step(this.caret, key == 42 ? -1 : 1, ctrl || (mods & 768) != 0);
                         this.type("");
                     }
 
@@ -527,12 +526,12 @@ abstract class SafariBase extends VideoScreens {
             }
         }
 
-        void draw(Gfx g, float x, float y, float w, float size, int ink) {
-            this.size = size;
+        void draw(Gfx g, float x, float y, float w, float sz, int ink) {
+            this.size = sz;
             boolean on = SafariBase.this.line == this;
             String s = this.shown();
-            float at = SafariBase.this.font().width(s.substring(0, Math.min(this.caret, s.length()))) * size;
-            float all = SafariBase.this.font().width(s) * size;
+            float at = SafariBase.this.font().width(s.substring(0, Math.min(this.caret, s.length()))) * sz;
+            float all = SafariBase.this.font().width(s) * sz;
             if (at - this.shift > w - 2.0F) {
                 this.shift = at - w + 2.0F;
             } else if (at - this.shift < 0.0F) {
@@ -544,23 +543,23 @@ abstract class SafariBase extends VideoScreens {
             }
 
             this.left = Symbols.snap(x - this.shift);
-            float h = 8.0F * size;
+            float h = 8.0F * sz;
             g.scissor((int)Math.floor(x), (int)Math.floor(y - 3.0F), (int)Math.ceil(x + w), (int)Math.ceil(y + h + 3.0F));
             if (s.isEmpty()) {
-                SafariBase.this.text(g, SafariBase.this.cut(this.hint, w / size), x, y, size, SafariBase.this.soft());
+                SafariBase.this.text(g, SafariBase.this.cut(this.hint, w / sz), x, y, sz, SafariBase.this.soft());
             }
 
             if (on && this.some()) {
-                float a = this.left + SafariBase.this.font().width(s.substring(0, Math.min(this.caret, this.anchor))) * size;
-                float b = this.left + SafariBase.this.font().width(s.substring(0, Math.max(this.caret, this.anchor))) * size;
+                float a = this.left + SafariBase.this.font().width(s.substring(0, Math.min(this.caret, this.anchor))) * sz;
+                float b = this.left + SafariBase.this.font().width(s.substring(0, Math.max(this.caret, this.anchor))) * sz;
                 Symbols.rect(g, a - 0.3F, y - 1.2F, b - a + 0.6F, h + 2.0F, SafariBase.this.dark() ? 0xFF2A5A94 : 0xFFB9D7FB);
             }
 
-            SafariBase.this.text(g, s, this.left, y, size, ink);
+            SafariBase.this.text(g, s, this.left, y, sz, ink);
             if (on && !this.rest.isEmpty() && !this.some()) {
-                float rw = SafariBase.this.font().width(this.rest) * size;
+                float rw = SafariBase.this.font().width(this.rest) * sz;
                 Symbols.rect(g, this.left + all, y - 1.2F, rw + 0.4F, h + 2.0F, SafariBase.this.dark() ? 0xFF2A5A94 : 0xFFB9D7FB);
-                SafariBase.this.text(g, this.rest, this.left + all, y, size, ink);
+                SafariBase.this.text(g, this.rest, this.left + all, y, sz, ink);
             } else if (on && !this.some() && (System.currentTimeMillis() - this.moved) % 1000L < 560L) {
                 Symbols.rect(g, this.left + at - 0.2F, y - 1.4F, Math.max(1.0F / Symbols.ps, 0.5F), h + 2.2F, SafariBase.this.accent());
             }
@@ -602,7 +601,7 @@ abstract class SafariBase extends VideoScreens {
         }
     }
 
-    void lineBox(Gfx g, Line l, float x, float y, float w, float h, float size, int ink) {
+    void lineBox(Gfx g, Line l, float x, float y, float w, float h, float sz, int ink) {
         this.tap(x, y, x + w, y + h, () -> {
             boolean was = this.line == l;
             this.typeIn(l);
@@ -635,7 +634,7 @@ abstract class SafariBase extends VideoScreens {
             public void end(float dx, float dy, float vx, float vy) {
             }
         });
-        l.draw(g, x, y + (h - 7.0F * size) / 2.0F, w, size, ink);
+        l.draw(g, x, y + (h - 7.0F * sz) / 2.0F, w, sz, ink);
     }
 
     void typeIn(Line l) {

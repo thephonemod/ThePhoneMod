@@ -110,16 +110,16 @@ abstract class MineScreens extends MusicScreens {
             Mine.showAuthor(Proto.NO_ONE);
         }
 
-        int bottom = this.sy + this.sh - 8;
+        int bot = this.sy + this.sh - 8;
         if (!ThePhoneMod.relay.online()) {
-            this.centered(g, ThePhoneMod.noService(), this.sx + this.sw / 2, (top + bottom) / 2, 0xFF9A9AA4);
+            this.centered(g, ThePhoneMod.noService(), this.sx + this.sw / 2, (top + bot) / 2, 0xFF9A9AA4);
         } else if (Mine.feed.isEmpty()) {
             if (!Mine.loading && Mine.loaded) {
                 this.centeredScaled(
                     g,
                     mineOnly ? "You haven't posted yet" : (following ? "Nobody you follow has posted" : (someone ? "No videos yet" : "No videos yet")),
                     this.sx + this.sw / 2,
-                    (top + bottom) / 2 - 14,
+                    (top + bot) / 2 - 14,
                     0.8F,
                     0xFF9A9AA4
                 );
@@ -127,10 +127,10 @@ abstract class MineScreens extends MusicScreens {
                     return;
                 }
 
-                this.button(g, this.sx + this.sw / 2 - 35, (top + bottom) / 2, 70, 14, "Make one", 0xFF00C2A8, -1, this::newMineVideo);
+                this.button(g, this.sx + this.sw / 2 - 35, (top + bot) / 2, 70, 14, "Make one", 0xFF00C2A8, -1, this::newMineVideo);
             } else {
                 Mine.loadMore();
-                this.centeredScaled(g, "Loading...", this.sx + this.sw / 2, (top + bottom) / 2, 0.75F, 0xFF9A9AA4);
+                this.centeredScaled(g, "Loading...", this.sx + this.sw / 2, (top + bot) / 2, 0.75F, 0xFF9A9AA4);
             }
         } else {
             this.mineAt = Math.max(0, Math.min(this.mineAt, Mine.feed.size() - 1));
@@ -140,7 +140,7 @@ abstract class MineScreens extends MusicScreens {
 
             Mine.Post p = Mine.feed.get(this.mineAt);
             this.countView(p.id);
-            int areaH = bottom - top - 2;
+            int areaH = bot - top - 2;
             int vh = areaH;
             int vw = vh * 144 / 256;
             if (vw > this.sw - 4) {
@@ -150,7 +150,7 @@ abstract class MineScreens extends MusicScreens {
 
             int vx = this.sx + (this.sw - vw) / 2;
             int vy = top + 1;
-            g.fill(this.sx, top, this.sx + this.sw, bottom, 0xFF000000);
+            g.fill(this.sx, top, this.sx + this.sw, bot, 0xFF000000);
             Mine.Playing pl = Mine.player(p.id);
             if (pl.prepare(this.minePaused)) {
                 g.image(pl.texture.id, vx, vy, vw, vh, 0, 0, pl.texture.width, pl.texture.height, pl.texture.width, pl.texture.height);
@@ -287,7 +287,7 @@ abstract class MineScreens extends MusicScreens {
     }
 
     private void drawMineComments(Gfx g, Mine.Post p, int x, int y, int w, int h) {
-        int firstHit = this.hits.size();
+        int fh = this.hits.size();
         this.hit(x, y, x + w, y + h, () -> {});
         roundRect(g, x, y, w, h, 6, -267119592);
         g.textScaled("§lComments", x + 5, y + 4, 0.7F, -1);
@@ -308,14 +308,14 @@ abstract class MineScreens extends MusicScreens {
             this.mineOpenThreads.clear();
         }
 
-        int listTop = y + 14;
+        int listY = y + 14;
         int listBottom = y + h - (this.mineReplyTo != null ? 27 : 18);
-        g.scissor(x, listTop, x + w, listBottom);
+        g.scissor(x, listY, x + w, listBottom);
         int firstListHit = this.hits.size();
         if (cs == null) {
-            this.centeredScaled(g, "Loading...", x + w / 2, listTop + 10, 0.65F, 0xFF9A9AA4);
+            this.centeredScaled(g, "Loading...", x + w / 2, listY + 10, 0.65F, 0xFF9A9AA4);
         } else if (cs.isEmpty()) {
-            this.centeredScaled(g, "No comments yet. Say something!", x + w / 2, listTop + 10, 0.6F, 0xFF9A9AA4);
+            this.centeredScaled(g, "No comments yet. Say something!", x + w / 2, listY + 10, 0.6F, 0xFF9A9AA4);
         } else {
             List<CommentThreads.Row<Social.Comment>> rows = Social.mineRows(p.id, this.mineOpenThreads);
             int cy = listBottom - 2 + this.mineCommentScroll;
@@ -325,21 +325,21 @@ abstract class MineScreens extends MusicScreens {
                 int ix = row.reply() ? 10 : 0;
                 if (row.comment() == null) {
                     cy -= 10;
-                    if (cy + 8 < listTop - 30) {
+                    if (cy + 8 < listY - 30) {
                         break;
                     }
 
                     String more = "View " + row.more() + " more repl" + (row.more() == 1 ? "y" : "ies");
                     g.textScaled(this.ellipsize(more, (int)((w - 20 - ix) / 0.55F)), x + 7 + ix, cy + 1, 0.55F, 0xFF6EA8FF);
-                    long thread = row.thread();
-                    this.hit(x + 2 + ix, cy - 1, x + w - 2, cy + 8, () -> this.mineOpenThreads.add(thread));
+                    long th = row.thread();
+                    this.hit(x + 2 + ix, cy - 1, x + w - 2, cy + 8, () -> this.mineOpenThreads.add(th));
                 } else {
                     Social.Comment c = row.comment();
                     boolean mineC = c.author().equals(Compat.myId());
-                    List<String> lines = this.wrap(mineC ? c.text() : clean(c.text()), (int)((w - 22 - ix) / 0.6F));
-                    int ch = 8 + lines.size() * 7;
+                    List<String> lns = this.wrap(mineC ? c.text() : clean(c.text()), (int)((w - 22 - ix) / 0.6F));
+                    int ch = 8 + lns.size() * 7;
                     cy -= ch + 2;
-                    if (cy + ch < listTop - 30) {
+                    if (cy + ch < listY - 30) {
                         break;
                     }
 
@@ -358,7 +358,7 @@ abstract class MineScreens extends MusicScreens {
                     );
                     int ly = cy + 8;
 
-                    for (String l : lines) {
+                    for (String l : lns) {
                         g.textScaled(l, x + 13 + ix, ly, 0.6F, 0xFFE6E6EC);
                         ly += 7;
                     }
@@ -368,21 +368,21 @@ abstract class MineScreens extends MusicScreens {
                     long cid = c.id();
                     boolean canDelete = mineC || p.author.equals(Compat.myId());
                     this.hit(x + 2 + ix, cy, x + w - 2, cy + ch, () -> {
-                        List<PhoneUiBase.PopItem> items = new ArrayList<>();
+                        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
                         if (canReply) {
-                            items.add(new PhoneUiBase.PopItem("Reply", 0xFF6EA8FF, () -> this.startMineReply(p.id, c)));
+                            itms.add(new PhoneUiBase.PopItem("Reply", 0xFF6EA8FF, () -> this.startMineReply(p.id, c)));
                         }
 
-                        items.add(new PhoneUiBase.PopItem("View channel", -1, () -> this.openChannel(au, an)));
+                        itms.add(new PhoneUiBase.PopItem("View channel", -1, () -> this.openChannel(au, an)));
                         if (canDelete) {
-                            items.add(new PhoneUiBase.PopItem("Delete comment", 0xFFFF3B30, () -> Social.deleteMineComment(p.id, cid)));
+                            itms.add(new PhoneUiBase.PopItem("Delete comment", 0xFFFF3B30, () -> Social.deleteMineComment(p.id, cid)));
                         }
 
                         if (!mineC) {
-                            items.add(new PhoneUiBase.PopItem("Report", 0xFFFF9F0A, () -> this.openReport(8, cid, au, an, c.text())));
+                            itms.add(new PhoneUiBase.PopItem("Report", 0xFFFF9F0A, () -> this.openReport(8, cid, au, an, c.text())));
                         }
 
-                        this.openPopup(nm, items);
+                        this.openPopup(nm, itms);
                     });
                     if (canReply) {
                         int rw = (int)(this.font().width("Reply") * 0.55F);
@@ -396,7 +396,7 @@ abstract class MineScreens extends MusicScreens {
         }
 
         g.endScissor();
-        this.clipHits(firstListHit, listTop, listBottom);
+        this.clipHits(firstListHit, listY, listBottom);
         if (this.mineReplyTo != null) {
             String who = PhoneData.nick(this.mineReplyTo.author(), this.mineReplyTo.name());
             g.textScaled(this.ellipsize("Replying to " + who, (int)((w - 20) / 0.55F)), x + 5, y + h - 25, 0.55F, 0xFF9A9AA4);
@@ -407,9 +407,9 @@ abstract class MineScreens extends MusicScreens {
         this.roundButton(g, x + w - 9, y + h - 10, 6, Icons.SEND, 0xFF00C2A8, -1, () -> this.sendMineComment(p.id));
     }
 
-    private void startMineReply(long video, Social.Comment c) {
+    private void startMineReply(long vid, Social.Comment c) {
         this.mineReplyTo = c;
-        this.mineReplyVideo = video;
+        this.mineReplyVideo = vid;
         String cur = this.mineCommentField.get();
         if (cur.isBlank() || cur.startsWith("@")) {
             this.mineCommentField.set("@" + c.name() + " ");
@@ -426,12 +426,12 @@ abstract class MineScreens extends MusicScreens {
         this.mineReplyTo = null;
     }
 
-    void sendMineComment(long video) {
+    void sendMineComment(long vid) {
         String t = this.mineCommentField.get().strip();
         if (!t.isEmpty()) {
-            Social.Comment to = this.mineReplyTo != null && this.mineReplyVideo == video ? this.mineReplyTo : null;
+            Social.Comment to = this.mineReplyTo != null && this.mineReplyVideo == vid ? this.mineReplyTo : null;
             if (to == null || !t.equals("@" + to.name())) {
-                Social.commentMine(video, t, to == null ? 0L : to.id());
+                Social.commentMine(vid, t, to == null ? 0L : to.id());
                 this.mineCommentField.set("");
                 if (to != null) {
                     this.mineOpenThreads.add(to.parent() != 0L ? to.parent() : to.id());
@@ -449,29 +449,6 @@ abstract class MineScreens extends MusicScreens {
             return true;
         } else {
             return false;
-        }
-    }
-
-    public String debugMineReply(long comment) {
-        if (Mine.feed.isEmpty()) {
-            return "";
-        }
-
-        long video = Mine.feed.get(Math.max(0, Math.min(this.mineAt, Mine.feed.size() - 1))).id;
-
-        for (Social.Comment c : Social.mineComments.getOrDefault(video, List.of())) {
-            if (c.id() == comment) {
-                this.startMineReply(video, c);
-            }
-        }
-
-        return this.mineReplyTo == null ? "" : "to=" + this.mineReplyTo.name() + " field='" + this.mineCommentField.get() + "'";
-    }
-
-    public void debugMineCommentText(String text, boolean append) {
-        if (!Mine.feed.isEmpty()) {
-            this.mineCommentField.set(append ? this.mineCommentField.get() + text : text);
-            this.sendMineComment(Mine.feed.get(Math.max(0, Math.min(this.mineAt, Mine.feed.size() - 1))).id);
         }
     }
 
@@ -525,8 +502,8 @@ abstract class MineScreens extends MusicScreens {
         try {
             Files.createDirectories(dir);
 
-            try (Stream<Path> files = Files.list(dir)) {
-                Optional<Path> newest = files.filter(f -> f.toString().toLowerCase(Locale.ROOT).endsWith(".mp4"))
+            try (Stream<Path> fileList = Files.list(dir)) {
+                Optional<Path> newest = fileList.filter(f -> f.toString().toLowerCase(Locale.ROOT).endsWith(".mp4"))
                     .max(Comparator.comparingLong(f -> f.toFile().lastModified()));
                 if (newest.isPresent()) {
                     return newest.get().toString();
@@ -807,14 +784,14 @@ abstract class MineScreens extends MusicScreens {
     }
 
     private int[] previewFrame() {
-        int count = (int)Math.max(1.0F, Math.min((this.edit.end() - this.edit.start()) / this.edit.speed(), this.editing.spec().maxFrames()));
+        int num = (int)Math.max(1.0F, Math.min((this.edit.end() - this.edit.start()) / this.edit.speed(), this.editing.spec().maxFrames()));
         long now = System.currentTimeMillis();
         if (this.editStarted == 0L) {
             this.editStarted = now;
         }
 
-        int i = (int)((now - this.editStarted) * this.editing.fps / 1000L % count);
-        int src = this.edit.reverse() ? this.edit.start() + (int)((count - 1 - i) * this.edit.speed()) : this.edit.start() + (int)(i * this.edit.speed());
+        int i = (int)((now - this.editStarted) * this.editing.fps / 1000L % num);
+        int src = this.edit.reverse() ? this.edit.start() + (int)((num - 1 - i) * this.edit.speed()) : this.edit.start() + (int)(i * this.edit.speed());
         src = Math.max(0, Math.min(this.editing.frames.size() - 1, src));
         if (!this.edit.caption().equals(this.captionLayerFor)) {
             this.captionLayerFor = this.edit.caption();
@@ -836,7 +813,7 @@ abstract class MineScreens extends MusicScreens {
                 }, "The Phone Mod video sound edit").start();
             }
 
-            long len = count * 1000L / this.editing.fps;
+            long len = num * 1000L / this.editing.fps;
             SoundPlayer.drive(this.editing, this.editSound, (now - this.editStarted) % len, len, true, SoundPlayer.masterVolume());
         }
 
@@ -865,43 +842,5 @@ abstract class MineScreens extends MusicScreens {
             this.go(PhoneUiBase.App.MINE);
             this.mineAt = 0;
         }
-    }
-
-    public void debugMineEdit(Clip c, String text, String caption, int filter, float speed, boolean reverse) {
-        this.openEditor(c);
-        this.mineTextField.set(text);
-        this.mineCaptionField.set(caption);
-        this.edit = new Clip.Edit(0, c.frames.size(), speed, Clip.Filter.values()[filter], reverse, text);
-    }
-
-    public void debugMineSave() {
-        this.saveEditedMp4();
-    }
-
-    public void debugMineSend() {
-        this.sendEditedVideo();
-    }
-
-    public String debugMineExporting() {
-        return this.mineExporting;
-    }
-
-    public void debugMinePost() {
-        Mine.post(this.editing, this.edit, this.mineCaptionField.get().strip(), this.mineSoundOn);
-    }
-
-    public void debugMineFeedMenu(String choice) {
-        if (!Mine.feed.isEmpty()) {
-            Mine.Playing pl = Mine.player(Mine.feed.get(Math.max(0, Math.min(this.mineAt, Mine.feed.size() - 1))).id);
-            if (choice.equals("Save as MP4")) {
-                Mine.saveOf(pl, this::onVideoSaved, this::toast);
-            } else {
-                Mine.clipOf(pl, true, c -> this.prepareAndPick(c, c.sound, PhoneUiBase.App.MINE), this::toast);
-            }
-        }
-    }
-
-    public void debugMineAt(int i) {
-        this.mineAt = i;
     }
 }

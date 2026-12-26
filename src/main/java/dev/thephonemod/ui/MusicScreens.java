@@ -66,7 +66,7 @@ abstract class MusicScreens extends MitchScreens {
             this.hit(this.sx, this.sy + 14, this.sx + 20, this.sy + 30, this::closeMusicPage);
         }
 
-        int bottom = this.sy + this.sh - 10;
+        int btm = this.sy + this.sh - 10;
         int x = this.sx + 5;
         int w = (this.sw - 10 - 6) / 3;
         Music.Source[] all = Music.Source.values();
@@ -96,7 +96,7 @@ abstract class MusicScreens extends MitchScreens {
         int y0 = top + 19;
         String now = Music.nowPlaying();
         int barH = now != null ? 30 : 0;
-        int listBottom = bottom - barH;
+        int listBottom = btm - barH;
         switch (this.musicTab) {
             case YOUTUBE:
                 this.drawYouTubeMusic(g, y0, listBottom);
@@ -148,10 +148,10 @@ abstract class MusicScreens extends MitchScreens {
     private static void loadSpotifyArt() {
         if (!spotifyArtLoaded) {
             spotifyArtLoaded = true;
-            String[][] files = new String[][]{{"full_logo_white", "0"}, {"icon_white", "1"}, {"like", "2"}, {"liked", "3"}, {"icon_black", "4"}};
+            String[][] fileList = new String[][]{{"full_logo_white", "0"}, {"icon_white", "1"}, {"like", "2"}, {"liked", "3"}, {"icon_black", "4"}};
             Images.LiveTexture[] to = new Images.LiveTexture[]{SP_LOGO, SP_ICON, SP_LIKE, SP_LIKED, SP_ICON_BLACK};
 
-            for (String[] f : files) {
+            for (String[] f : fileList) {
                 try (InputStream in = MusicScreens.class.getResourceAsStream("/assets/thephonemod/textures/gui/spotify/" + f[0] + ".png")) {
                     if (in != null) {
                         to[Integer.parseInt(f[1])].set(ImageIO.read(in));
@@ -183,10 +183,10 @@ abstract class MusicScreens extends MitchScreens {
         return Math.max(7, (int)Math.ceil(21.0F / pixelsPerUnit()));
     }
 
-    void spotifyIcon(Gfx g, int x, int y, int size) {
+    void spotifyIcon(Gfx g, int x, int y, int sz) {
         loadSpotifyArt();
         if (SP_ICON.prepare()) {
-            g.image(SP_ICON.id, x, y, size, size, 0, 0, SP_ICON.width, SP_ICON.height, SP_ICON.width, SP_ICON.height);
+            g.image(SP_ICON.id, x, y, sz, sz, 0, 0, SP_ICON.width, SP_ICON.height, SP_ICON.width, SP_ICON.height);
         }
     }
 
@@ -197,19 +197,19 @@ abstract class MusicScreens extends MitchScreens {
         }
     }
 
-    void spotifyLikeButton(Gfx g, int x, int y, int size, String uri) {
+    void spotifyLikeButton(Gfx g, int x, int y, int sz, String uri) {
         loadSpotifyArt();
         boolean on = Spotify.liked(uri);
         Images.LiveTexture t = on ? SP_LIKED : SP_LIKE;
         if (t.prepare()) {
-            g.image(t.id, x, y, size, size, 0, 0, t.width, t.height, t.width, t.height);
+            g.image(t.id, x, y, sz, sz, 0, 0, t.width, t.height, t.width, t.height);
         }
 
         this.hit(
             x - 2,
             y - 2,
-            x + size + 2,
-            y + size + 2,
+            x + sz + 2,
+            y + sz + 2,
             () -> Spotify.setLiked(uri, !on, why -> this.toast(why == null ? (on ? "Removed from Liked Songs" : "Added to Liked Songs") : why))
         );
     }
@@ -240,13 +240,13 @@ abstract class MusicScreens extends MitchScreens {
         return new Row(0, title, sub, thumb, wide, null, 0, on, tap, menu, null);
     }
 
-    private static Row iconRow(String title, String sub, String[] icon, int color, Runnable tap, Runnable menu) {
-        return new Row(0, title, sub, null, false, icon, color, false, tap, menu, null);
+    private static Row iconRow(String ttl, String sub, String[] icon, int color, Runnable tap, Runnable menu) {
+        return new Row(0, ttl, sub, null, false, icon, color, false, tap, menu, null);
     }
 
     private void drawRows(Gfx g, List<Row> rows, int top, int bottom, Runnable more) {
         g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int fh = this.hits.size();
         int y = top + 1 - this.scroll;
 
         for (Row r : rows) {
@@ -295,18 +295,18 @@ abstract class MusicScreens extends MitchScreens {
                     }
 
                     int textX = x + tw + 5;
-                    int textW = w - tw - 7 - (r.menu() != null ? 10 : 0);
+                    int txtW = w - tw - 7 - (r.menu() != null ? 10 : 0);
                     if (this.spotifyRows && r.uri() != null && Spotify.explicit(r.uri())) {
                         this.explicitBadge(g, textX, y + 3);
                         textX += 9;
-                        textW -= 9;
+                        txtW -= 9;
                     }
 
                     if (r.sub() != null && !r.sub().isEmpty()) {
-                        g.textScaled(this.ellipsize(r.title(), (int)(textW / 0.65F)), textX, y + 4, 0.65F, -1);
-                        g.textScaled(this.ellipsize(r.sub(), (int)(textW / 0.55F)), textX, y + 12, 0.55F, 0xFF9A9AA4);
+                        g.textScaled(this.ellipsize(r.title(), (int)(txtW / 0.65F)), textX, y + 4, 0.65F, -1);
+                        g.textScaled(this.ellipsize(r.sub(), (int)(txtW / 0.55F)), textX, y + 12, 0.55F, 0xFF9A9AA4);
                     } else {
-                        g.textScaled(this.ellipsize(r.title(), (int)(textW / 0.68F)), textX, y + 7.5F, 0.68F, -1);
+                        g.textScaled(this.ellipsize(r.title(), (int)(txtW / 0.68F)), textX, y + 7.5F, 0.68F, -1);
                     }
 
                     int menuX = x + w - 11;
@@ -331,22 +331,22 @@ abstract class MusicScreens extends MitchScreens {
         g.endScissor();
         int contentEnd = y + this.scroll;
         this.scroll = Math.min(this.scroll, Math.max(0, contentEnd - top - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.clipHits(fh, top, bottom);
         if (more != null && y < bottom + 60) {
             more.run();
         }
     }
 
-    private int chips(Gfx g, int y, String[] names, int sel, int color, IntConsumer pick) {
-        int n = names.length;
+    private int chips(Gfx g, int y, String[] nameList, int sel, int clr, IntConsumer pick) {
+        int n = nameList.length;
         int gap = 2;
         int w = (this.sw - 10 - gap * (n - 1)) / n;
 
         for (int i = 0; i < n; i++) {
             int bx = this.sx + 5 + i * (w + gap);
             boolean on = i == sel;
-            roundRect(g, bx, y, w, 11, 5, on ? color : 0xFF2A2A32);
-            this.centeredScaled(g, names[i], bx + w / 2, y + 3, Math.min(0.6F, (float)(w - 4) / this.font().width(names[i])), on ? -1 : 0xFFC8C8D0);
+            roundRect(g, bx, y, w, 11, 5, on ? clr : 0xFF2A2A32);
+            this.centeredScaled(g, nameList[i], bx + w / 2, y + 3, Math.min(0.6F, (float)(w - 4) / this.font().width(nameList[i])), on ? -1 : 0xFFC8C8D0);
             int idx = i;
             this.hit(bx, y, bx + w, y + 11, () -> {
                 this.scroll = 0;
@@ -360,12 +360,12 @@ abstract class MusicScreens extends MitchScreens {
     private int pageTop(
         Gfx g,
         int y,
-        String title,
+        String heading,
         String sub,
         String thumb,
         boolean wide,
-        String[] icon,
-        int color,
+        String[] ico,
+        int col,
         Runnable play,
         Runnable shuffle,
         Runnable queue,
@@ -376,8 +376,8 @@ abstract class MusicScreens extends MitchScreens {
         int tw = wide ? 40 : 24;
         int th = wide ? 22 : 24;
         if (thumb == null || thumb.isEmpty()) {
-            roundRect(g, x, y, 24, 24, 4, icon == null ? 0xFF2A2A32 : color);
-            Icons.centered(g, icon == null ? Icons.MUSIC : icon, x + 12, y + 12, 13.0F, -1);
+            roundRect(g, x, y, 24, 24, 4, ico == null ? 0xFF2A2A32 : col);
+            Icons.centered(g, ico == null ? Icons.MUSIC : ico, x + 12, y + 12, 13.0F, -1);
             tw = 24;
         } else if (this.spotifyRows) {
             this.spotifyThumb(g, thumb, x, y, tw, th);
@@ -385,10 +385,10 @@ abstract class MusicScreens extends MitchScreens {
             this.drawThumb(g, thumb, x, y, tw, th);
         }
 
-        int textW = w - tw - 4 - (menu != null ? 10 : 0);
-        this.fitText(g, "§l" + title, x + tw + 4, y + 2, textW, -1);
+        int txtW = w - tw - 4 - (menu != null ? 10 : 0);
+        this.fitText(g, "§l" + heading, x + tw + 4, y + 2, txtW, -1);
         if (sub != null) {
-            g.textScaled(this.ellipsize(sub, (int)(textW / 0.58F)), x + tw + 4, y + 13, 0.58F, 0xFF9A9AA4);
+            g.textScaled(this.ellipsize(sub, (int)(txtW / 0.58F)), x + tw + 4, y + 13, 0.58F, 0xFF9A9AA4);
         }
 
         if (menu != null) {
@@ -407,7 +407,7 @@ abstract class MusicScreens extends MitchScreens {
             int bw = (w - 3 * (n - 1)) / n;
             int bx = x;
             if (play != null) {
-                this.button(g, bx, y, bw, 12, "Play", color, -1, play);
+                this.button(g, bx, y, bw, 12, "Play", col, -1, play);
                 bx += bw + 3;
             }
 
@@ -430,7 +430,7 @@ abstract class MusicScreens extends MitchScreens {
         return s;
     }
 
-    private void drawPlaylistNamer(Gfx g, int y, int color) {
+    private void drawPlaylistNamer(Gfx g, int y, int clr) {
         int x = this.sx + 5;
         int w = this.sw - 10;
         this.field(
@@ -442,7 +442,7 @@ abstract class MusicScreens extends MitchScreens {
             13,
             this.renamingPlaylist != null ? "New name" : (this.namingYouTube ? "YouTube playlist name" : "Playlist name")
         );
-        this.button(g, x + w - 44, y, 26, 13, this.renamingPlaylist != null ? "Save" : "Make", color, -1, this::createMusicPlaylist);
+        this.button(g, x + w - 44, y, 26, 13, this.renamingPlaylist != null ? "Save" : "Make", clr, -1, this::createMusicPlaylist);
         this.button(g, x + w - 16, y, 16, 13, "X", 0xFF2C2C33, -1, this::stopNaming);
     }
 
@@ -518,7 +518,7 @@ abstract class MusicScreens extends MitchScreens {
     }
 
     private void addToPlaylistMenu(MusicLibrary.Item it) {
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
         int shown = 0;
 
         for (MusicLibrary.Playlist p : MusicLibrary.playlists(it.kind())) {
@@ -526,18 +526,18 @@ abstract class MusicScreens extends MitchScreens {
                 break;
             }
 
-            items.add(
+            itms.add(
                 new PhoneUiBase.PopItem(
                     this.label(p.name), -1, () -> this.toast(MusicLibrary.add(p, it) ? "Added to " + p.name : "It's in " + p.name + " already")
                 )
             );
         }
 
-        items.add(new PhoneUiBase.PopItem("New playlist...", 0xFF2F7CF6, () -> this.startNaming(it.kind(), it, false)));
+        itms.add(new PhoneUiBase.PopItem("New playlist...", 0xFF2F7CF6, () -> this.startNaming(it.kind(), it, false)));
         if (it.kind().equals("yt") && Google.signedIn()) {
             List<YouTube.Playlist> pls = YouTube.playlists();
             if (pls == null) {
-                items.add(new PhoneUiBase.PopItem("Loading YouTube playlists...", 0xFF5E5E68, () -> {}));
+                itms.add(new PhoneUiBase.PopItem("Loading YouTube playlists...", 0xFF5E5E68, () -> {}));
             } else {
                 int n = 0;
 
@@ -546,7 +546,7 @@ abstract class MusicScreens extends MitchScreens {
                         break;
                     }
 
-                    items.add(
+                    itms.add(
                         new PhoneUiBase.PopItem(
                             this.label("YouTube: " + pl.title()),
                             0xFFFF0033,
@@ -556,10 +556,10 @@ abstract class MusicScreens extends MitchScreens {
                 }
             }
 
-            items.add(new PhoneUiBase.PopItem("New YouTube playlist...", 0xFFFF0033, () -> this.startNaming(it.kind(), it, true)));
+            itms.add(new PhoneUiBase.PopItem("New YouTube playlist...", 0xFFFF0033, () -> this.startNaming(it.kind(), it, true)));
         }
 
-        this.openPopup("Save to...", items);
+        this.openPopup("Save to...", itms);
     }
 
     private void drawYouTubeMusic(Gfx g, int y0, int bottom) {
@@ -672,32 +672,32 @@ abstract class MusicScreens extends MitchScreens {
         }
     }
 
-    private void songMenu(List<Music.Track> list, int idx, MusicLibrary.Playlist inList) {
-        Music.Track t = list.get(idx);
+    private void songMenu(List<Music.Track> all, int idx, MusicLibrary.Playlist inList) {
+        Music.Track t = all.get(idx);
         MusicLibrary.Item it = MusicLibrary.Item.of(t);
         boolean liked = MusicLibrary.isLiked("yt", t.id());
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
-        items.add(new PhoneUiBase.PopItem("Play", -1, () -> this.playTracks(list, idx)));
-        items.add(new PhoneUiBase.PopItem("Play next", -1, () -> this.queueAction(() -> Music.playNext(t), "Playing next")));
-        items.add(new PhoneUiBase.PopItem("Add to queue", -1, () -> this.queueAction(() -> Music.addToQueue(List.of(t)), "Added to the queue")));
-        items.add(new PhoneUiBase.PopItem(liked ? "Liked (tap to undo)" : "Like", liked ? 0xFFFF2D55 : -1, () -> this.toggleLike(it)));
-        items.add(new PhoneUiBase.PopItem("Save to playlist...", -1, () -> this.addToPlaylistMenu(it)));
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
+        itms.add(new PhoneUiBase.PopItem("Play", -1, () -> this.playTracks(all, idx)));
+        itms.add(new PhoneUiBase.PopItem("Play next", -1, () -> this.queueAction(() -> Music.playNext(t), "Playing next")));
+        itms.add(new PhoneUiBase.PopItem("Add to queue", -1, () -> this.queueAction(() -> Music.addToQueue(List.of(t)), "Added to the queue")));
+        itms.add(new PhoneUiBase.PopItem(liked ? "Liked (tap to undo)" : "Like", liked ? 0xFFFF2D55 : -1, () -> this.toggleLike(it)));
+        itms.add(new PhoneUiBase.PopItem("Save to playlist...", -1, () -> this.addToPlaylistMenu(it)));
         if (inList != null) {
             int at = inList.items.indexOf(it);
             int pos = at >= 0 ? at : idx;
             if (pos > 0) {
-                items.add(new PhoneUiBase.PopItem("Move up", -1, () -> MusicLibrary.move(inList, pos, -1)));
+                itms.add(new PhoneUiBase.PopItem("Move up", -1, () -> MusicLibrary.move(inList, pos, -1)));
             }
 
             if (pos < inList.items.size() - 1) {
-                items.add(new PhoneUiBase.PopItem("Move down", -1, () -> MusicLibrary.move(inList, pos, 1)));
+                itms.add(new PhoneUiBase.PopItem("Move down", -1, () -> MusicLibrary.move(inList, pos, 1)));
             }
 
-            items.add(new PhoneUiBase.PopItem("Remove from " + this.label(inList.name), 0xFFFF3B30, () -> MusicLibrary.remove(inList, pos)));
+            itms.add(new PhoneUiBase.PopItem("Remove from " + this.label(inList.name), 0xFFFF3B30, () -> MusicLibrary.remove(inList, pos)));
         }
 
         if (Google.canBrowse() && !t.artist().isEmpty()) {
-            items.add(new PhoneUiBase.PopItem(this.label("Find " + t.artist()), -1, () -> {
+            itms.add(new PhoneUiBase.PopItem(this.label("Find " + t.artist()), -1, () -> {
                 this.closeLocal();
                 this.ytLibrary = false;
                 this.musicSearchField.set(t.artist());
@@ -706,8 +706,8 @@ abstract class MusicScreens extends MitchScreens {
             }));
         }
 
-        items.add(new PhoneUiBase.PopItem("Share in a message", 0xFF2F7CF6, () -> this.shareSong(t)));
-        this.openPopup(t.title(), items);
+        itms.add(new PhoneUiBase.PopItem("Share in a message", 0xFF2F7CF6, () -> this.shareSong(t)));
+        this.openPopup(t.title(), itms);
     }
 
     private void queueAction(Runnable r, String done) {
@@ -720,7 +720,7 @@ abstract class MusicScreens extends MitchScreens {
         }
     }
 
-    private void drawYouTubePage(Gfx g, int y, int bottom) {
+    private void drawYouTubePage(Gfx g, int y, int bot) {
         Music.Page p = Music.page;
         Music.Entry e = p.entry;
         boolean artist = e.kind().equals("artist");
@@ -772,7 +772,7 @@ abstract class MusicScreens extends MitchScreens {
             }
         }
 
-        this.drawRows(g, rows, y, bottom, !p.more() || p.loading || artist && this.artistTab != 0 ? null : Music::loadMore);
+        this.drawRows(g, rows, y, bot, !p.more() || p.loading || artist && this.artistTab != 0 ? null : Music::loadMore);
     }
 
     void searchMusic() {
@@ -787,20 +787,20 @@ abstract class MusicScreens extends MitchScreens {
         }
     }
 
-    private void playTracks(List<Music.Track> list, int idx) {
+    private void playTracks(List<Music.Track> lst, int idx) {
         if (System.currentTimeMillis() - this.lastSongTap >= 350L) {
             this.lastSongTap = System.currentTimeMillis();
             if (!WebView.available()) {
-                Compat.openUrl("https://music.youtube.com/watch?v=" + list.get(idx).id());
+                Compat.openUrl("https://music.youtube.com/watch?v=" + lst.get(idx).id());
                 this.toast("Opened in your browser (the phone's player doesn't run on this computer)");
             } else {
-                Music.playYouTube(list, idx);
+                Music.playYouTube(lst, idx);
             }
         }
     }
 
     private void libraryRows(List<Row> rows, String kind) {
-        int color = kindColor(kind);
+        int clr = kindColor(kind);
         rows.add(head("ON THIS PHONE"));
         if (!kind.equals("sc")) {
             int n = MusicLibrary.liked(kind).size();
@@ -824,7 +824,7 @@ abstract class MusicScreens extends MitchScreens {
                     thumb,
                     thumb != null,
                     Icons.MUSIC,
-                    color,
+                    clr,
                     false,
                     open,
                     () -> this.localPlaylistMenu(p),
@@ -888,9 +888,9 @@ abstract class MusicScreens extends MitchScreens {
         this.openPopup(p.name, items);
     }
 
-    private void playLocal(List<MusicLibrary.Item> list, int from, boolean shuffle) {
-        if (!list.isEmpty()) {
-            List<MusicLibrary.Item> l = new ArrayList<>(list);
+    private void playLocal(List<MusicLibrary.Item> all, int from, boolean shuffle) {
+        if (!all.isEmpty()) {
+            List<MusicLibrary.Item> l = new ArrayList<>(all);
             if (shuffle) {
                 Collections.shuffle(l);
                 from = 0;
@@ -933,18 +933,18 @@ abstract class MusicScreens extends MitchScreens {
         }
     }
 
-    private void drawLocalPage(Gfx g, int y, int bottom, String kind) {
+    private void drawLocalPage(Gfx g, int y, int yEnd, String kind) {
         MusicLibrary.Playlist p = this.openLocal;
-        List<MusicLibrary.Item> items = p != null ? List.copyOf(p.items) : MusicLibrary.liked(kind);
-        boolean any = !items.isEmpty();
+        List<MusicLibrary.Item> itms = p != null ? List.copyOf(p.items) : MusicLibrary.liked(kind);
+        boolean any = !itms.isEmpty();
         String title = p != null ? p.name : (kind.equals("sp") ? "Saved songs" : (kind.equals("sc") ? "Favourites" : "Liked songs"));
-        String sub = items.size() + (items.size() == 1 ? " song" : " songs") + " · on this phone";
+        String sub = itms.size() + (itms.size() == 1 ? " song" : " songs") + " · on this phone";
         Runnable queue = null;
         if (any && kind.equals("yt")) {
             queue = () -> {
                 List<Music.Track> ts = new ArrayList<>();
 
-                for (MusicLibrary.Item ix : items) {
+                for (MusicLibrary.Item ix : itms) {
                     ts.add(ix.track());
                 }
 
@@ -961,8 +961,8 @@ abstract class MusicScreens extends MitchScreens {
             false,
             p != null ? Icons.MUSIC : Icons.HEART,
             p != null ? kindColor(kind) : 0xFFFF2D55,
-            any ? () -> this.playLocal(items, 0, false) : null,
-            any ? () -> this.playLocal(items, 0, true) : null,
+            any ? () -> this.playLocal(itms, 0, false) : null,
+            any ? () -> this.playLocal(itms, 0, true) : null,
             queue,
             p != null ? () -> this.localPlaylistMenu(p) : null
         );
@@ -980,21 +980,21 @@ abstract class MusicScreens extends MitchScreens {
         if (kind.equals("yt")) {
             List<Music.Track> ts = new ArrayList<>();
 
-            for (MusicLibrary.Item i : items) {
+            for (MusicLibrary.Item i : itms) {
                 ts.add(i.track());
             }
 
             this.songRows(rows, ts, p);
         } else {
-            for (int i = 0; i < items.size(); i++) {
-                MusicLibrary.Item it = items.get(i);
+            for (int i = 0; i < itms.size(); i++) {
+                MusicLibrary.Item it = itms.get(i);
                 int idx = i;
                 if (kind.equals("sc")) {
                     Music.ScInfo info = Music.soundCloudInfo(it.id());
                     String t = info != null && !info.title().isEmpty() ? info.title() : it.title();
                     String a = info != null && !info.author().isEmpty() ? info.author() : it.artist();
                     String th = info != null ? info.thumb() : it.thumb();
-                    rows.add(row(t, a, th, false, this.playingSc(it.id()), () -> this.playLocal(items, idx, false), () -> this.soundCloudMenu(it.id(), p, idx)));
+                    rows.add(row(t, a, th, false, this.playingSc(it.id()), () -> this.playLocal(itms, idx, false), () -> this.soundCloudMenu(it.id(), p, idx)));
                 } else {
                     rows.add(
                         row(
@@ -1003,7 +1003,7 @@ abstract class MusicScreens extends MitchScreens {
                             it.thumb(),
                             false,
                             false,
-                            () -> this.playLocal(items, idx, false),
+                            () -> this.playLocal(itms, idx, false),
                             () -> this.spotifyMenu(new Spotify.Item("track", it.id(), it.title(), it.artist(), it.thumb()), null, p, idx)
                         )
                     );
@@ -1011,7 +1011,7 @@ abstract class MusicScreens extends MitchScreens {
             }
         }
 
-        this.drawRows(g, rows, y, bottom, null);
+        this.drawRows(g, rows, y, yEnd, null);
     }
 
     private void closeLocal() {
@@ -1088,16 +1088,16 @@ abstract class MusicScreens extends MitchScreens {
         return Music.playingInBrowser() == Music.Source.SOUNDCLOUD && WebView.current().substring(3).equals(url);
     }
 
-    private Row scRow(String url, MusicLibrary.Item saved, MusicLibrary.Playlist in, int idx, List<MusicLibrary.Item> list) {
+    private Row scRow(String url, MusicLibrary.Item saved, MusicLibrary.Playlist in, int idx, List<MusicLibrary.Item> lst) {
         Music.ScInfo info = Music.soundCloudInfo(url);
-        String path = url.replaceFirst("^https://soundcloud.com/", "");
-        String title = info != null && !info.title().isEmpty() ? info.title() : (saved != null ? saved.title() : path);
+        String pth = url.replaceFirst("^https://soundcloud.com/", "");
+        String ttl = info != null && !info.title().isEmpty() ? info.title() : (saved != null ? saved.title() : pth);
         String sub = info != null && !info.author().isEmpty()
-            ? info.author() + (info.title().isEmpty() ? "" : " · " + path)
+            ? info.author() + (info.title().isEmpty() ? "" : " · " + pth)
             : (saved != null ? saved.artist() : "SoundCloud");
-        Runnable play = list != null ? () -> this.playLocal(list, idx, false) : () -> this.playSoundCloudUrl(url);
+        Runnable play = lst != null ? () -> this.playLocal(lst, idx, false) : () -> this.playSoundCloudUrl(url);
         return row(
-            title,
+            ttl,
             sub,
             info != null ? info.thumb() : (saved != null ? saved.thumb() : null),
             false,
@@ -1118,11 +1118,11 @@ abstract class MusicScreens extends MitchScreens {
 
     private MusicLibrary.Item scItem(String url) {
         Music.ScInfo info = Music.soundCloudInfo(url);
-        String path = url.replaceFirst("^https://soundcloud.com/", "");
+        String pth = url.replaceFirst("^https://soundcloud.com/", "");
         return new MusicLibrary.Item(
             "sc",
             url,
-            info != null && !info.title().isEmpty() ? info.title() : path,
+            info != null && !info.title().isEmpty() ? info.title() : pth,
             info != null ? info.author() : "SoundCloud",
             info != null ? info.thumb() : ""
         );
@@ -1131,50 +1131,50 @@ abstract class MusicScreens extends MitchScreens {
     private void soundCloudMenu(String url, MusicLibrary.Playlist in, int idx) {
         MusicLibrary.Item it = this.scItem(url);
         boolean fav = MusicLibrary.isLiked("sc", url);
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
-        items.add(new PhoneUiBase.PopItem("Play", -1, () -> this.playSoundCloudUrl(url)));
-        items.add(
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
+        itms.add(new PhoneUiBase.PopItem("Play", -1, () -> this.playSoundCloudUrl(url)));
+        itms.add(
             new PhoneUiBase.PopItem(
                 fav ? "Favourite (tap to undo)" : "Favourite",
                 fav ? 0xFFFF5500 : -1,
                 () -> this.toast(MusicLibrary.toggleLike(it) ? "Added to Favourites" : "Taken out of Favourites")
             )
         );
-        items.add(new PhoneUiBase.PopItem("Save to playlist...", -1, () -> this.addToPlaylistMenu(it)));
+        itms.add(new PhoneUiBase.PopItem("Save to playlist...", -1, () -> this.addToPlaylistMenu(it)));
         String profile = Music.soundCloudProfile(url);
         if (profile != null) {
             String name = profile.substring(23);
             if (!url.equals(profile)) {
-                items.add(new PhoneUiBase.PopItem(this.label("Play " + name + "'s tracks"), -1, () -> this.playSoundCloudUrl(profile)));
+                itms.add(new PhoneUiBase.PopItem(this.label("Play " + name + "'s tracks"), -1, () -> this.playSoundCloudUrl(profile)));
             }
 
             if (!url.equals(profile + "/likes")) {
-                items.add(new PhoneUiBase.PopItem(this.label("Play " + name + "'s likes"), -1, () -> this.playSoundCloudUrl(profile + "/likes")));
+                itms.add(new PhoneUiBase.PopItem(this.label("Play " + name + "'s likes"), -1, () -> this.playSoundCloudUrl(profile + "/likes")));
             }
         }
 
-        items.add(new PhoneUiBase.PopItem("Open in Safari", -1, () -> this.openInPhoneBrowser(url)));
+        itms.add(new PhoneUiBase.PopItem("Open in Safari", -1, () -> this.openInPhoneBrowser(url)));
         if (in != null) {
             if (idx > 0) {
-                items.add(new PhoneUiBase.PopItem("Move up", -1, () -> MusicLibrary.move(in, idx, -1)));
+                itms.add(new PhoneUiBase.PopItem("Move up", -1, () -> MusicLibrary.move(in, idx, -1)));
             }
 
             if (idx < in.items.size() - 1) {
-                items.add(new PhoneUiBase.PopItem("Move down", -1, () -> MusicLibrary.move(in, idx, 1)));
+                itms.add(new PhoneUiBase.PopItem("Move down", -1, () -> MusicLibrary.move(in, idx, 1)));
             }
 
-            items.add(new PhoneUiBase.PopItem("Remove from " + this.label(in.name), 0xFFFF3B30, () -> MusicLibrary.remove(in, idx)));
+            itms.add(new PhoneUiBase.PopItem("Remove from " + this.label(in.name), 0xFFFF3B30, () -> MusicLibrary.remove(in, idx)));
         } else if (Config.musicRecentSc.contains(url)) {
-            items.add(new PhoneUiBase.PopItem("Remove from recent", 0xFFFF3B30, () -> {
+            itms.add(new PhoneUiBase.PopItem("Remove from recent", 0xFFFF3B30, () -> {
                 Config.musicRecentSc.remove(url);
                 Config.save();
             }));
         }
 
-        items.add(
+        itms.add(
             new PhoneUiBase.PopItem("Share in a message", 0xFF2F7CF6, () -> this.shareInMessage(Rich.shareText('c', url, it.title(), "SoundCloud"), it.title()))
         );
-        this.openPopup(it.title(), items);
+        this.openPopup(it.title(), itms);
     }
 
     void playSoundCloud() {
@@ -1213,17 +1213,17 @@ abstract class MusicScreens extends MitchScreens {
         }
     }
 
-    private void drawSpotify(Gfx g, int y0, int bottom) {
+    private void drawSpotify(Gfx g, int y0, int yEnd) {
         this.spotifyRows = true;
 
         try {
-            this.drawSpotifyTab(g, y0, bottom);
+            this.drawSpotifyTab(g, y0, yEnd);
         } finally {
             this.spotifyRows = false;
         }
     }
 
-    private void drawSpotifyTab(Gfx g, int y0, int bottom) {
+    private void drawSpotifyTab(Gfx g, int y0, int yEnd) {
         int x = this.sx + 5;
         int w = this.sw - 10;
         int y = y0;
@@ -1272,7 +1272,7 @@ abstract class MusicScreens extends MitchScreens {
             this.button(g, x + w - 22, y, 22, 13, "Go", 0xFF1DB954, -1, this::searchSpotify);
             y += 17;
             if (Spotify.page != null) {
-                this.drawSpotifyPage(g, y, bottom);
+                this.drawSpotifyPage(g, y, yEnd);
             } else {
                 y = this.chips(g, y, SP_CHIPS, this.spView, 0xFF1DB954, i -> {
                     this.spView = i;
@@ -1324,7 +1324,7 @@ abstract class MusicScreens extends MitchScreens {
                     this.spotifyResultRows(rows);
                 }
 
-                this.drawRows(g, rows, y, bottom, null);
+                this.drawRows(g, rows, y, yEnd, null);
             }
         }
     }
@@ -1368,17 +1368,17 @@ abstract class MusicScreens extends MitchScreens {
     }
 
     private void spotifyMenu(Spotify.Item it, Spotify.Item context, MusicLibrary.Playlist in, int idx) {
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
         boolean track = it.type().equals("track");
         if (track) {
-            items.add(new PhoneUiBase.PopItem("Play", -1, () -> Spotify.playUris(List.of(it.uri()))));
-            items.add(
+            itms.add(new PhoneUiBase.PopItem("Play", -1, () -> Spotify.playUris(List.of(it.uri()))));
+            itms.add(
                 new PhoneUiBase.PopItem(
                     "Add to Spotify's queue", -1, () -> Spotify.addToQueue(it.uri(), why -> this.toast(why == null ? "Added to the queue" : why))
                 )
             );
             boolean liked = Spotify.liked(it.uri());
-            items.add(
+            itms.add(
                 new PhoneUiBase.PopItem(
                     liked ? "Remove from Liked Songs" : "Add to Liked Songs",
                     liked ? 0xFF1DB954 : -1,
@@ -1387,22 +1387,22 @@ abstract class MusicScreens extends MitchScreens {
                     )
                 )
             );
-            items.add(new PhoneUiBase.PopItem("Add to a Spotify playlist...", -1, () -> this.spotifyPlaylistMenu(it)));
-            items.add(new PhoneUiBase.PopItem(Spotify.hasApp() ? "Open Spotify" : "Get Spotify Free", -1, () -> Spotify.openInSpotify(it.uri())));
+            itms.add(new PhoneUiBase.PopItem("Add to a Spotify playlist...", -1, () -> this.spotifyPlaylistMenu(it)));
+            itms.add(new PhoneUiBase.PopItem(Spotify.hasApp() ? "Open Spotify" : "Get Spotify Free", -1, () -> Spotify.openInSpotify(it.uri())));
         } else {
-            items.add(new PhoneUiBase.PopItem("Play", -1, () -> Spotify.playContext(it)));
-            items.add(new PhoneUiBase.PopItem("Open", -1, () -> {
+            itms.add(new PhoneUiBase.PopItem("Play", -1, () -> Spotify.playContext(it)));
+            itms.add(new PhoneUiBase.PopItem("Open", -1, () -> {
                 this.scroll = 0;
                 Spotify.open(it);
             }));
-            items.add(new PhoneUiBase.PopItem(Spotify.hasApp() ? "Open Spotify" : "Get Spotify Free", -1, () -> Spotify.openInSpotify(it.uri())));
+            itms.add(new PhoneUiBase.PopItem(Spotify.hasApp() ? "Open Spotify" : "Get Spotify Free", -1, () -> Spotify.openInSpotify(it.uri())));
         }
 
-        this.openPopup(it.name(), items);
+        this.openPopup(it.name(), itms);
     }
 
     private void spotifyPlaylistMenu(Spotify.Item it) {
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
         if (Spotify.playlists.isEmpty() && !Spotify.loadingPlaylists) {
             Spotify.loadPlaylists();
         }
@@ -1414,25 +1414,25 @@ abstract class MusicScreens extends MitchScreens {
                 break;
             }
 
-            items.add(
+            itms.add(
                 new PhoneUiBase.PopItem(
                     p.name(), -1, () -> Spotify.addToPlaylist(p, it.uri(), why -> this.toast(why == null ? "Added to " + p.name() + " on Spotify" : why))
                 )
             );
         }
 
-        if (items.isEmpty()) {
-            items.add(
+        if (itms.isEmpty()) {
+            itms.add(
                 new PhoneUiBase.PopItem(
                     Spotify.loadingPlaylists ? "Loading your playlists..." : "You have no playlists of your own on Spotify", 0xFF5E5E68, () -> {}
                 )
             );
         }
 
-        this.openPopup("Add to a Spotify playlist", items);
+        this.openPopup("Add to a Spotify playlist", itms);
     }
 
-    private void drawSpotifyPage(Gfx g, int y, int bottom) {
+    private void drawSpotifyPage(Gfx g, int y, int bot) {
         Spotify.Page p = Spotify.page;
         Spotify.Item it = p.item;
         boolean artist = it.type().equals("artist");
@@ -1483,7 +1483,7 @@ abstract class MusicScreens extends MitchScreens {
             rows.add(spotifyLink(it.type().equals("liked") ? "spotify:collection" : it.uri()));
         }
 
-        this.drawRows(g, rows, y, bottom, !p.more() || p.loading || artist && this.artistTab != 0 ? null : Spotify::loadMore);
+        this.drawRows(g, rows, y, bot, !p.more() || p.loading || artist && this.artistTab != 0 ? null : Spotify::loadMore);
     }
 
     private void drawSpotifyNow(Gfx g, int top) {
@@ -1499,7 +1499,7 @@ abstract class MusicScreens extends MitchScreens {
             y += art + 5;
         }
 
-        String title = Spotify.nowTitle == null ? "" : Spotify.nowTitle;
+        String ttl = Spotify.nowTitle == null ? "" : Spotify.nowTitle;
         int likeSize = 10;
         int textW = w - likeSize - 4;
         int tx = x;
@@ -1509,19 +1509,19 @@ abstract class MusicScreens extends MitchScreens {
             textW -= 9;
         }
 
-        this.fitText(g, "§l" + title, tx, y, textW, -1);
+        this.fitText(g, "§l" + ttl, tx, y, textW, -1);
         if (Spotify.nowUri.startsWith("spotify:track:")) {
             this.spotifyLikeButton(g, x + w - likeSize, y, likeSize, Spotify.nowUri);
         }
 
         g.textScaled(this.ellipsize(Spotify.nowArtist == null ? "" : Spotify.nowArtist, (int)(w / 0.62F)), x, y + 10, 0.62F, 0xFF9A9AA4);
         y += 20;
-        double time = Spotify.positionMs() / 1000.0;
+        double tm = Spotify.positionMs() / 1000.0;
         double length = Spotify.durationMs / 1000.0;
         boolean canSeek = Spotify.allowed("seeking");
         roundRect(g, x, y, w, 4, 2, 0xFF3A3434);
         if (length > 0.0) {
-            int fill = (int)Math.round(w * Math.min(1.0, time / length));
+            int fill = (int)Math.round(w * Math.min(1.0, tm / length));
             roundRect(g, x, y, Math.max(4, fill), 4, 2, canSeek ? 0xFF1DB954 : 0xFFB3B3B3);
             if (canSeek) {
                 circle(g, x + fill, y + 2, 3, -1);
@@ -1530,7 +1530,7 @@ abstract class MusicScreens extends MitchScreens {
             }
         }
 
-        g.textScaled(clock(time), x, y + 7, 0.55F, 0xFF9A9AA4);
+        g.textScaled(clock(tm), x, y + 7, 0.55F, 0xFF9A9AA4);
         String end = length > 0.0 ? clock(length) : "--:--";
         g.textScaled(end, x + w - this.font().width(end) * 0.55F, y + 7, 0.55F, 0xFF9A9AA4);
         y += 22;
@@ -1546,7 +1546,7 @@ abstract class MusicScreens extends MitchScreens {
         });
         this.centeredScaled(g, "shuffle", cx - edge, y + 8, 0.45F, Spotify.shuffle ? -1 : 0xFF5E5E68);
         if (canSeek || episode) {
-            double now = time;
+            double now = tm;
             double len = length;
             int jump = episode ? 15 : 10;
             this.spotifyControl(g, cx - mid, y, 5, Icons.BACK, 0xFF2A2A32, canSeek, () -> Spotify.seek(Math.round(Math.max(0.0, now - jump) * 1000.0)));
@@ -1593,13 +1593,13 @@ abstract class MusicScreens extends MitchScreens {
             vx - 2, y - 4, vx + vw + 2, y + 8, () -> Spotify.changeVolumeTo(Math.round((float)Math.max(0.0, Math.min(1.0, (this.clickX - vx) / vw)) * 100.0F))
         );
         y += 12;
-        String label = Spotify.hasApp() ? "PLAY ON SPOTIFY" : "GET SPOTIFY FREE";
-        int bw = Math.min(w, Math.round(this.font().width(label) * 0.6F) + 26);
+        String lbl = Spotify.hasApp() ? "PLAY ON SPOTIFY" : "GET SPOTIFY FREE";
+        int bw = Math.min(w, Math.round(this.font().width(lbl) * 0.6F) + 26);
         int bx = this.sx + (this.sw - bw) / 2;
         if (y + 14 <= bottom) {
             roundRect(g, bx, y, bw, 13, 6, 0xFF1DB954);
             this.spotifyIconBlack(g, bx + 5, y + 2, 9);
-            g.textScaled(label, bx + 17, y + 3.5F, 0.6F, 0xFF000000);
+            g.textScaled(lbl, bx + 17, y + 3.5F, 0.6F, 0xFF000000);
             this.hit(bx, y, bx + bw, y + 13, () -> Spotify.openInSpotify(Spotify.nowUri));
         }
     }
@@ -1663,7 +1663,7 @@ abstract class MusicScreens extends MitchScreens {
 
     void drawMusicNow(Gfx g) {
         int top = this.header(g, "Now playing", true);
-        int bottom = this.sy + this.sh - 10;
+        int bot = this.sy + this.sh - 10;
         Music.Source src = Music.playingInBrowser();
         if (src != null) {
             this.iconButton(g, Icons.SEND, this.sx + this.sw - 10, this.sy + 22, 10, 0xFF2F7CF6, () -> {
@@ -1689,7 +1689,7 @@ abstract class MusicScreens extends MitchScreens {
         if (src == null && !spotify) {
             this.centeredScaled(g, "Nothing is playing", this.sx + this.sw / 2, top + 40, 0.8F, 0xFF9A9AA4);
         } else {
-            int color = src == Music.Source.YOUTUBE ? 0xFFFF0033 : (src == Music.Source.SOUNDCLOUD ? 0xFFFF5500 : 0xFF1DB954);
+            int clr = src == Music.Source.YOUTUBE ? 0xFFFF0033 : (src == Music.Source.SOUNDCLOUD ? 0xFFFF5500 : 0xFF1DB954);
             int x = this.sx + 5;
             int w = this.sw - 10;
             int y = top + 3;
@@ -1722,7 +1722,7 @@ abstract class MusicScreens extends MitchScreens {
                 roundRect(g, x, y, w, 4, 2, 0xFF2A2A32);
                 if (length > 0.0) {
                     int fill = (int)Math.round(w * Math.min(1.0, time / length));
-                    roundRect(g, x, y, Math.max(4, fill), 4, 2, color);
+                    roundRect(g, x, y, Math.max(4, fill), 4, 2, clr);
                     circle(g, x + fill, y + 2, 3, -1);
                     double len = length;
                     this.hit(x, y - 4, x + w, y + 8, () -> {
@@ -1745,7 +1745,7 @@ abstract class MusicScreens extends MitchScreens {
                 int repeat = spotify ? Spotify.repeat : WebView.repeat;
                 boolean youtube = src == Music.Source.YOUTUBE;
                 if (youtube || spotify) {
-                    this.roundButton(g, cx - 50, y, 6, Icons.ROTATE, shuffle ? color : 0xFF2A2A32, -1, () -> {
+                    this.roundButton(g, cx - 50, y, 6, Icons.ROTATE, shuffle ? clr : 0xFF2A2A32, -1, () -> {
                         boolean on = spotify ? !Spotify.shuffle : !WebView.shuffle;
                         if (spotify) {
                             Spotify.setShuffle(on);
@@ -1768,7 +1768,7 @@ abstract class MusicScreens extends MitchScreens {
                     }
                 });
                 this.roundButton(g, cx - 18, y, 6, Icons.PREV, 0xFF2A2A32, -1, () -> Music.skip(-1));
-                this.roundButton(g, cx, y, 8, paused ? Icons.PLAY : Icons.PAUSE, color, -1, Music::togglePause);
+                this.roundButton(g, cx, y, 8, paused ? Icons.PLAY : Icons.PAUSE, clr, -1, Music::togglePause);
                 this.roundButton(g, cx + 18, y, 6, Icons.NEXT, 0xFF2A2A32, -1, () -> Music.skip(1));
                 this.roundButton(g, cx + 34, y, 5, Icons.SEND, 0xFF2A2A32, -1, () -> {
                     double to = len > 0.0 ? Math.min(len - 1.0, now + 10.0) : now + 10.0;
@@ -1780,7 +1780,7 @@ abstract class MusicScreens extends MitchScreens {
                 });
                 if (youtube || spotify) {
                     String[] names = new String[]{"repeat off", "repeat all", "repeat one"};
-                    this.roundButton(g, cx + 50, y, 6, Icons.ROTATE, repeat != 0 ? color : 0xFF2A2A32, -1, () -> {
+                    this.roundButton(g, cx + 50, y, 6, Icons.ROTATE, repeat != 0 ? clr : 0xFF2A2A32, -1, () -> {
                         int next = ((spotify ? Spotify.repeat : WebView.repeat) + 1) % 3;
                         if (spotify) {
                             Spotify.setRepeat(next);
@@ -1826,15 +1826,15 @@ abstract class MusicScreens extends MitchScreens {
                         this.toast("Up next shuffled");
                     });
                     y += 8;
-                    g.scissor(this.sx, y, this.sx + this.sw, bottom);
+                    g.scissor(this.sx, y, this.sx + this.sw, bot);
                     int firstHit = this.hits.size();
-                    int listTop = y;
+                    int listY = y;
                     y -= this.scroll;
                     List<Music.Track> q = Music.queue;
 
                     for (int i = Music.queueAt + 1; i < q.size(); i++) {
                         Music.Track tr = q.get(i);
-                        if (y + 16 > listTop - 20 && y < bottom + 10) {
+                        if (y + 16 > listY - 20 && y < bot + 10) {
                             roundRect(g, x, y, w, 15, 4, 0xFF1C1C22);
                             this.drawThumb(g, tr.thumb(), x + 2, y + 2, 20, 11);
                             g.textScaled(this.ellipsize(tr.title(), (int)((w - 38) / 0.6F)), x + 25, y + 2, 0.6F, -1);
@@ -1856,8 +1856,8 @@ abstract class MusicScreens extends MitchScreens {
                     }
 
                     g.endScissor();
-                    this.scroll = Math.min(this.scroll, Math.max(0, y + this.scroll - listTop - (bottom - listTop)));
-                    this.clipHits(firstHit, listTop, bottom);
+                    this.scroll = Math.min(this.scroll, Math.max(0, y + this.scroll - listY - (bot - listY)));
+                    this.clipHits(firstHit, listY, bot);
                 }
             }
         }
@@ -1926,151 +1926,11 @@ abstract class MusicScreens extends MitchScreens {
         return s >= 3600L ? String.format("%d:%02d:%02d", s / 3600L, s / 60L % 60L, s % 60L) : String.format("%d:%02d", s / 60L, s % 60L);
     }
 
-    private void wrapNote(Gfx g, String text, int y) {
-        for (String l : this.wrap(text, (int)((this.sw - 20) / 0.75F))) {
+    private void wrapNote(Gfx g, String str, int y) {
+        for (String l : this.wrap(str, (int)((this.sw - 20) / 0.75F))) {
             this.centeredScaled(g, l, this.sx + this.sw / 2, y, 0.75F, 0xFF9A9AA4);
             y += 9;
         }
-    }
-
-    public void debugMusicTab(String tab) {
-        this.musicTab = Music.Source.valueOf(tab);
-        this.scroll = 0;
-        this.closeLocal();
-        this.stopNaming();
-    }
-
-    public void debugMusicSearch(String q, String filter) {
-        this.musicTab = Music.Source.YOUTUBE;
-        this.ytLibrary = false;
-        this.closeLocal();
-        this.musicSearchField.set(q);
-        this.scroll = 0;
-        Music.search(q, Music.Filter.valueOf(filter));
-    }
-
-    public void debugMusicLibrary(boolean on) {
-        this.ytLibrary = on;
-        this.closeLocal();
-        this.scroll = 0;
-    }
-
-    public boolean debugMusicOpenEntry(int i) {
-        if (i >= 0 && i < Music.entries.size()) {
-            this.scroll = 0;
-            this.artistTab = 0;
-            Music.open(Music.entries.get(i));
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    public void debugMusicArtistTab(int i) {
-        this.artistTab = i;
-        this.scroll = 0;
-    }
-
-    public void debugMusicBack() {
-        this.closeMusicPage();
-    }
-
-    public void debugMusicOpenLocal(int i) {
-        String kind = this.musicTab == Music.Source.SOUNDCLOUD ? "sc" : (this.musicTab == Music.Source.SPOTIFY ? "sp" : "yt");
-        this.scroll = 0;
-        if (i < 0) {
-            this.openLocal = null;
-            this.openLikedKind = kind;
-        } else {
-            List<MusicLibrary.Playlist> ps = MusicLibrary.playlists(kind);
-            this.openLikedKind = null;
-            this.openLocal = i < ps.size() ? ps.get(i) : null;
-        }
-    }
-
-    public void debugMusicNewPlaylist(String kind, MusicLibrary.Item add, String name) {
-        this.startNaming(kind, add, false);
-        this.musicPlaylistField.set(name);
-        this.createMusicPlaylist();
-    }
-
-    public void debugMusicSongMenu(int i) {
-        List<Music.Track> list = Music.page != null ? List.copyOf(Music.page.tracks) : List.copyOf(Music.results);
-        if (i >= 0 && i < list.size()) {
-            this.clickX = this.sx + this.sw / 2.0;
-            this.clickY = this.sy + this.sh / 3.0;
-            this.songMenu(list, i, null);
-        }
-    }
-
-    public void debugMusicUpNextMenu(int i) {
-        if (i >= 0 && i < Music.queue.size()) {
-            this.clickX = this.sx + this.sw / 2.0;
-            this.clickY = this.sy + this.sh / 3.0;
-            this.upNextMenu(List.copyOf(Music.queue), i);
-        }
-    }
-
-    public void debugSpotifyView(int v) {
-        this.spView = v;
-        this.closeLocal();
-        this.scroll = 0;
-    }
-
-    public void debugSpotifySearch(String q, int type) {
-        this.musicTab = Music.Source.SPOTIFY;
-        this.spView = type;
-        this.closeLocal();
-        this.spotifySearchField.set(q);
-        this.scroll = 0;
-        Spotify.search(q, type);
-    }
-
-    public boolean debugSpotifyOpen(int i) {
-        if (i >= 0 && i < Spotify.results.size()) {
-            this.scroll = 0;
-            this.artistTab = 0;
-            Spotify.open(Spotify.results.get(i));
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    public void debugSoundCloudView(int v) {
-        this.scView = v;
-        this.closeLocal();
-        this.scroll = 0;
-    }
-
-    public boolean debugPopupHas(String label) {
-        if (this.popup == null) {
-            return false;
-        }
-
-        for (PhoneUiBase.PopItem p : this.popup) {
-            if (p.label().startsWith(label)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public boolean debugPopupPick(String label) {
-        if (this.popup == null) {
-            return false;
-        }
-
-        for (PhoneUiBase.PopItem p : List.copyOf(this.popup)) {
-            if (p.label().startsWith(label)) {
-                this.popup = null;
-                p.action().run();
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private record Row(

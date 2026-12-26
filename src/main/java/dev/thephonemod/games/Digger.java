@@ -481,33 +481,6 @@ public final class Digger {
         }
     }
 
-    public static void debugReset() {
-        loaded = true;
-        allTotal = 0.0;
-        total = 0.0;
-        gems = 0.0;
-        taps = 0L;
-        pick = 0;
-        relics = 0L;
-        descents = 0;
-        heart = false;
-        Arrays.fill(owned, 0);
-        last = System.currentTimeMillis();
-        scheduleLucky();
-    }
-
-    public static void debugGems(double g) {
-        open();
-        gems = g;
-        total = Math.max(total, g);
-        allTotal = Math.max(allTotal, g);
-    }
-
-    public static void debugLucky() {
-        luckyAt = 0L;
-        luckyUntil = 0L;
-    }
-
     public record Miner(String name, String blurb, double cost, double rate) {
     }
 

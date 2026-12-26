@@ -828,12 +828,6 @@ public final class Cards {
         return n;
     }
 
-    public static void debugGive(String id, int n) {
-        Map<String, Integer> m = copies();
-        m.put(id, m.getOrDefault(id, 0) + n);
-        saveCopies(m);
-    }
-
     public record Card(
         String id,
         String name,

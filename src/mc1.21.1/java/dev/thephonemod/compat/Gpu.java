@@ -31,7 +31,6 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL32;
 
 public final class Gpu {
-    // The glowing layers are far too bright here
     static final int SHADER_SCREEN = 0;
     private static final ArrayDeque<Copy> COPIES = new ArrayDeque<>();
 
@@ -61,8 +60,8 @@ public final class Gpu {
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
     }
 
-    static void submit(MultiBufferSource to, PoseStack pose, RenderType type, BiConsumer<PoseStack.Pose, VertexConsumer> what) {
-        what.accept(pose.last(), to.getBuffer(type));
+    static void submit(MultiBufferSource to, PoseStack pose, RenderType typ, BiConsumer<PoseStack.Pose, VertexConsumer> what) {
+        what.accept(pose.last(), to.getBuffer(typ));
     }
 
     public static boolean exists(RenderTarget t) {
@@ -77,12 +76,11 @@ public final class Gpu {
         return bytes;
     }
 
-    // Runs what was waiting for a copy that is done by now
     static void poll() {
         while (!COPIES.isEmpty()) {
             Copy c = COPIES.peekFirst();
-            int state = GL32.glClientWaitSync(c.fence, 0, 0L);
-            if (state == GL32.GL_TIMEOUT_EXPIRED) {
+            int st = GL32.glClientWaitSync(c.fence, 0, 0L);
+            if (st == GL32.GL_TIMEOUT_EXPIRED) {
                 return;
             }
 
@@ -116,7 +114,7 @@ public final class Gpu {
         private final long size;
         private int buffer;
 
-        public Pixels(String label, long bytes) {
+        public Pixels(String lab, long bytes) {
             this.size = bytes;
             this.buffer = GL15.glGenBuffers();
             GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, this.buffer);
@@ -151,17 +149,17 @@ public final class Gpu {
             COPIES.addLast(new Copy(GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0), then));
         }
 
-        public int[] read(int count) {
-            int[] px = new int[count];
+        public int[] read(int cnt) {
+            int[] px = new int[cnt];
             GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, this.buffer);
 
             try {
-                ByteBuffer b = GL30.glMapBufferRange(GL21.GL_PIXEL_PACK_BUFFER, 0L, 4L * count, GL30.GL_MAP_READ_BIT);
+                ByteBuffer b = GL30.glMapBufferRange(GL21.GL_PIXEL_PACK_BUFFER, 0L, 4L * cnt, GL30.GL_MAP_READ_BIT);
                 if (b == null) {
                     throw new IllegalStateException("Could not read the picture back");
                 }
 
-                b.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(px, 0, count);
+                b.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(px, 0, cnt);
                 GL15.glUnmapBuffer(GL21.GL_PIXEL_PACK_BUFFER);
             } finally {
                 GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
@@ -171,7 +169,6 @@ public final class Gpu {
         }
     }
 
-    // Draws 2D things onto the phone's own picture instead of the window
     static final class Canvas {
         void draw(Consumer<Gfx> what, Runnable before, Runnable after) {
             Minecraft mc = Minecraft.getInstance();

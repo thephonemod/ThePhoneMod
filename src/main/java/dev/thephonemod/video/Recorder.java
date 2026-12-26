@@ -76,7 +76,7 @@ public final class Recorder {
         micPcm = pcm;
         long t0 = started;
 
-        try (TargetDataLine line = AudioIO.openMic48()) {
+        try (TargetDataLine ln = AudioIO.openMic48()) {
             int at = (int)Math.min(pcm.length, (System.currentTimeMillis() - t0) * 48000L / 1000L);
             byte[] buf = new byte[1920];
 
@@ -84,7 +84,7 @@ public final class Recorder {
                 int read = 0;
 
                 while (read < buf.length) {
-                    read += Math.max(0, line.read(buf, read, buf.length - read));
+                    read += Math.max(0, ln.read(buf, read, buf.length - read));
                 }
 
                 int n = Math.min(960, pcm.length - at);
@@ -143,12 +143,6 @@ public final class Recorder {
 
     public static float seconds() {
         return on ? (float)(System.currentTimeMillis() - started) / 1000.0F : 0.0F;
-    }
-
-    public static int frameCount() {
-        synchronized (lock) {
-            return frames.size();
-        }
     }
 
     public static int maxSeconds() {

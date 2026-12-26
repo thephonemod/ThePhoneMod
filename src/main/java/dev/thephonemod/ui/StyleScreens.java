@@ -62,7 +62,6 @@ abstract class StyleScreens extends CaseScreens {
             return p.color(x, y);
         }
 
-        // A model seen from the front: the nearest box wins
         Charms.Vox near = null;
 
         for (Charms.Vox v : p.model()) {
@@ -74,11 +73,11 @@ abstract class StyleScreens extends CaseScreens {
         return near == null ? 0 : near.color();
     }
 
-    private void charm2D(Gfx g, Cosmetics.Item c, int ax, int ay, int s, float t, int strap, boolean second) {
-        this.charm2D(g, c, ax, ay, s, t, strap, second, second ? 16 : 7);
+    private void charm2D(Gfx g, Cosmetics.Item c, int ax, int ay, int s, float t, int strap, boolean sec) {
+        this.charm2D(g, c, ax, ay, s, t, strap, sec, sec ? 16 : 7);
     }
 
-    private void charm2D(Gfx g, Cosmetics.Item c, int ax, int ay, int s, float t, int strap, boolean second, int beads) {
+    private void charm2D(Gfx g, Cosmetics.Item c, int ax, int ay, int s, float t, int strap, boolean sec, int beads) {
         Charms.Charm p = c.shape() == Cosmetics.Shape.PIXEL ? Charms.of(c.id()) : null;
         int hang = ax - (p != null ? p.width() * s / 2 : (int)Math.ceil(charmHalf2D(c.shape()) * s)) - 2;
         int sway = -((int)Math.round((1.0 + Math.sin(t * 2.1)) * 1.2));
@@ -322,7 +321,7 @@ abstract class StyleScreens extends CaseScreens {
         top += 33;
         int bottom = this.sy + this.sh - 10;
         g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int hit0 = this.hits.size();
         int y = top - this.scroll;
 
         y = switch (this.shopTab) {
@@ -334,7 +333,7 @@ abstract class StyleScreens extends CaseScreens {
         g.endScissor();
         int content = y + this.scroll - top;
         this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.clipHits(hit0, top, bottom);
     }
 
     private int strapPicker(Gfx g, int y) {
@@ -379,9 +378,9 @@ abstract class StyleScreens extends CaseScreens {
 
             if (slot == Cosmetics.Slot.CHARM) {
                 Charms.Charm p = it.shape() == Cosmetics.Shape.PIXEL ? Charms.of(it.id()) : null;
-                boolean second = Cosmetics.secondCharm() != null && Cosmetics.secondCharm().id().equals(it.id());
+                boolean sec = Cosmetics.secondCharm() != null && Cosmetics.secondCharm().id().equals(it.id());
                 int half = p != null ? p.width() * 3 / 2 : (int)Math.ceil(charmHalf2D(it.shape()) * 2);
-                this.charm2D(g, it, x + colW / 2 + half + 3, cy + 4, p != null ? 3 : 2, (float)(System.currentTimeMillis() % 1_000_000L) / 1000.0F + i, Config.num(second ? "strap2" : "strap", second ? 1 : 0), false, 2);
+                this.charm2D(g, it, x + colW / 2 + half + 3, cy + 4, p != null ? 3 : 2, (float)(System.currentTimeMillis() % 1_000_000L) / 1000.0F + i, Config.num(sec ? "strap2" : "strap", sec ? 1 : 0), false, 2);
             } else {
                 int px = x + colW / 2 - 7;
                 int py = cy + 16;
@@ -401,27 +400,27 @@ abstract class StyleScreens extends CaseScreens {
 
             float ns = Math.max(0.5F, Math.min(0.75F, (float)(colW - 4) / Math.max(1, this.font().width(it.name()))));
             this.centeredScaled(g, this.ellipsize(it.name(), (int)((colW - 4) / ns)), x + colW / 2, cy + cardH - 22 + Math.round((0.75F - ns) * 4.0F), ns, -1);
-            String label;
-            int color;
+            String lab;
+            int col;
             if (on) {
-                label = "On";
-                color = 0xFF34C759;
+                lab = "On";
+                col = 0xFF34C759;
             } else if (owned) {
-                label = "Tap to wear";
-                color = 0xFF9A9AA4;
+                lab = "Tap to wear";
+                col = 0xFF9A9AA4;
             } else if (it.goal() != null) {
                 Rewards.Goal goal = Rewards.goal(it.goal());
-                label = "Goal: " + (goal == null ? "?" : goal.title());
-                color = 0xFFB4A9FF;
+                lab = "Goal: " + (goal == null ? "?" : goal.title());
+                col = 0xFFB4A9FF;
             } else if (it.id().equals(this.confirmBuy)) {
-                label = "Buy? Tap again";
-                color = 0xFFFFD54F;
+                lab = "Buy? Tap again";
+                col = 0xFFFFD54F;
             } else {
-                label = it.price() + " coins";
-                color = Config.coins >= it.price() ? 0xFFFFD54F : 0xFF8A7A50;
+                lab = it.price() + " coins";
+                col = Config.coins >= it.price() ? 0xFFFFD54F : 0xFF8A7A50;
             }
 
-            this.centeredScaled(g, this.ellipsize(label, (int)((colW - 4) / 0.65F)), x + colW / 2, cy + cardH - 11, 0.65F, color);
+            this.centeredScaled(g, this.ellipsize(lab, (int)((colW - 4) / 0.65F)), x + colW / 2, cy + cardH - 11, 0.65F, col);
             this.hit(x, cy, x + colW, cy + cardH, () -> this.tapCosmetic(it));
             if (owned && Cosmetics.customizable(it)) {
                 int bx = x + colW - 14;
@@ -504,7 +503,7 @@ abstract class StyleScreens extends CaseScreens {
         int top = this.header(g, it.name(), true);
         int bottom = this.sy + this.sh - 10;
         g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int hit0 = this.hits.size();
         int y = top + 4 - this.scroll;
         int pw = 26;
         int ph = 50;
@@ -521,9 +520,9 @@ abstract class StyleScreens extends CaseScreens {
         y = py + ph + 10;
         boolean one = Cosmetics.oneColor(it);
         boolean fade = Cosmetics.customFade(it);
-        int count = one ? 1 : 2;
+        int cnt = one ? 1 : 2;
 
-        for (int k = 0; k < count; k++) {
+        for (int k = 0; k < cnt; k++) {
             int kk = k;
             int col = k == 0 ? it.color() : it.accent();
             String label = one ? "Color" : (fade ? (k == 0 ? "From" : "To") : (k == 0 ? "Main color" : "Accent"));
@@ -612,25 +611,8 @@ abstract class StyleScreens extends CaseScreens {
         });
         y += 22;
         g.endScissor();
-        int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
-    }
-
-    public String debugConfirmBuy() {
-        return this.confirmBuy;
-    }
-
-    public void debugShop(int tab) {
-        this.go(PhoneUiBase.App.SHOP);
-        this.styleEditing = null;
-        this.making = null;
-        this.scroll = 0;
-        this.shopTab = tab;
-    }
-
-    public void debugMake(int ready) {
-        this.debugShop(0);
-        this.startCase(ready < 0 ? CaseDesign.PLAIN : Cases.READY.get(ready), -1);
+        int cont = y + this.scroll - top;
+        this.scroll = Math.min(this.scroll, Math.max(0, cont - (bottom - top)));
+        this.clipHits(hit0, top, bottom);
     }
 }

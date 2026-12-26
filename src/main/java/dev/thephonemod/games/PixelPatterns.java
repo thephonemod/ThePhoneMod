@@ -47,25 +47,11 @@ final class PixelPatterns {
     }
 
     private static int aurora(float u, float v, float t, float react) {
-        float speed = 0.3f + 0.9f * react;
-        float wave = (float) Math.sin(u * 7 + t * speed + (float) Math.sin(v * 3 + t * 0.4f) * 1.5f);
+        float spd = 0.3f + 0.9f * react;
+        float wave = (float) Math.sin(u * 7 + t * spd + (float) Math.sin(v * 3 + t * 0.4f) * 1.5f);
         float band = smooth(0.2f, 1f, wave) * smooth(1.0f, 0.15f, v);
-        float band2 = smooth(0.4f, 1f, (float) Math.sin(u * 4.5f - t * speed * 0.7f + 2)) * smooth(0.9f, 0.3f, v) * 0.6f;
+        float band2 = smooth(0.4f, 1f, (float) Math.sin(u * 4.5f - t * spd * 0.7f + 2)) * smooth(0.9f, 0.3f, v) * 0.6f;
         float r = 0.02f + band2 * 0.55f, g = 0.06f + band * 0.85f + band2 * 0.15f, b = 0.12f + band * 0.45f + band2 * 0.7f;
-        return rgb(r, g, b);
-    }
-
-    private static int lavaLamp(float u, float v, float t, float react) {
-        float speed = 0.12f + 0.4f * react;
-        float f = 0;
-        for (int i = 0; i < 5; i++) {
-            float bx = 0.5f + 0.32f * (float) Math.sin(t * 0.21f + i * 1.7f);
-            float by = 1.15f - frac(t * speed * (0.6f + 0.13f * i) + i * 0.29f) * 1.3f;
-            float dx = (u - bx) * 1.0f, dy = (v - by) * 1.75f;
-            f += 0.028f / (dx * dx + dy * dy + 0.004f);
-        }
-        float blob = smooth(0.9f, 1.4f, f);
-        float r = 0.30f + 0.10f * v + blob * 0.70f, g = 0.06f + blob * 0.45f, b = 0.32f - 0.12f * v - blob * 0.15f;
         return rgb(r, g, b);
     }
 
@@ -82,9 +68,9 @@ final class PixelPatterns {
             float depth = (v - 0.45f) / 0.55f + 0.02f;
             float z = 1 / depth + t * (0.6f + 2.5f * react);
             float x = (u - 0.5f) / depth;
-            float line = Math.max(near(frac(z * 0.7f), 0.12f), near(frac(x * 1.2f + 0.5f), 0.09f));
+            float ln = Math.max(near(frac(z * 0.7f), 0.12f), near(frac(x * 1.2f + 0.5f), 0.09f));
             float glow = 0.55f + 0.45f * react;
-            r += 0.04f + line * glow; g += line * 0.3f * glow; b += 0.08f + line * 0.95f * glow;
+            r += 0.04f + ln * glow; g += ln * 0.3f * glow; b += 0.08f + ln * 0.95f * glow;
             if (v < 0.5f) { r += 0.5f; g += 0.15f; b += 0.6f; }
         }
         return rgb(r, g, b);

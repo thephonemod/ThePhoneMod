@@ -46,10 +46,10 @@ abstract class CaseScreens extends SettingsScreens {
         return System.currentTimeMillis();
     }
 
-    static void phoneBack(Gfx g, String finish, CaseDesign c, int x, int y, int h) {
+    static void phoneBack(Gfx g, String fin, CaseDesign c, int x, int y, int h) {
         int w = Math.round(h * PhoneArt.W / (float)PhoneArt.H);
-        String key = "back:" + finish + ":" + (c == null ? "" : c.encode());
-        SpriteCache.draw(g, key, PhoneArt.W, PhoneArt.H, x, y, w, h, PhoneArt.moving(c) ? 100L : 0L, (px, py) -> PhoneArt.back(finish, c, px, py, clockMs()));
+        String key = "back:" + fin + ":" + (c == null ? "" : c.encode());
+        SpriteCache.draw(g, key, PhoneArt.W, PhoneArt.H, x, y, w, h, PhoneArt.moving(c) ? 100L : 0L, (px, py) -> PhoneArt.back(fin, c, px, py, clockMs()));
     }
 
     static void phoneFront(Gfx g, String finish, CaseDesign c, int x, int y, int w, int h) {
@@ -70,15 +70,15 @@ abstract class CaseScreens extends SettingsScreens {
         );
     }
 
-    static void material(Gfx g, String id, int x, int y, int size) {
+    static void material(Gfx g, String id, int x, int y, int sz) {
         boolean fx = id.startsWith("fx:");
         boolean moves = fx ? CaseDesign.fx(id) != null && Cosmetics.animated(CaseDesign.fx(id)) : BlockArt.block(id).moving();
-        SpriteCache.draw(g, "mat:" + id, 16, 16, x, y, size, size, moves ? 100L : 0L, (px, py) -> {
+        SpriteCache.draw(g, "mat:" + id, 16, 16, x, y, sz, sz, moves ? 100L : 0L, (px, py) -> {
             int c = fx ? CaseDesign.pixel(id, px * 14 / 16, 4 + py, clockMs()) : BlockArt.block(id).at(px, py, clockMs());
             return c >>> 24 == 255 ? c : 0;
         });
         if (!fx && BlockArt.block(id).cover() < 0.99F) {
-            g.fill(x, y, x + size, y + size, 0x30FFFFFF);
+            g.fill(x, y, x + sz, y + sz, 0x30FFFFFF);
         }
     }
 
@@ -93,11 +93,11 @@ abstract class CaseScreens extends SettingsScreens {
         g.fill(x, y, x + 3, y + 3, 0xFFFFC300);
     }
 
-    private void outline(Gfx g, int x, int y, int w, int h, int color) {
-        g.fill(x, y, x + w, y + 1, color);
-        g.fill(x, y + h - 1, x + w, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    private void outline(Gfx g, int x, int y, int w, int h, int col) {
+        g.fill(x, y, x + w, y + 1, col);
+        g.fill(x, y + h - 1, x + w, y + h, col);
+        g.fill(x, y + 1, x + 1, y + h - 1, col);
+        g.fill(x + w - 1, y + 1, x + w, y + h - 1, col);
     }
 
     int drawCases(Gfx g, int y) {
@@ -304,13 +304,13 @@ abstract class CaseScreens extends SettingsScreens {
         this.makerSide(g, d, rx, py + 2, rw, ph - 4);
 
         int ty = py + ph + 1;
-        float total = 0.0F;
+        float sum = 0.0F;
 
         for (String t : TABS) {
-            total += this.font().width(t) + 8;
+            sum += this.font().width(t) + 8;
         }
 
-        float k = (this.sw - 6) / total;
+        float k = (this.sw - 6) / sum;
         float tx = this.sx + 3;
 
         for (int i = 0; i < TABS.length; i++) {
@@ -331,23 +331,23 @@ abstract class CaseScreens extends SettingsScreens {
         }
 
         int a = ty + 14;
-        int bottom = this.sy + this.sh - 26;
-        g.scissor(this.sx, a, this.sx + this.sw, bottom);
+        int bot = this.sy + this.sh - 26;
+        g.scissor(this.sx, a, this.sx + this.sw, bot);
         int first = this.hits.size();
         int y = a - this.scroll;
 
         y = switch (this.makerTab) {
-            case 0 -> this.blockPicker(g, y, a, bottom, d.main(), m -> this.change(this.making.withMain(m)));
-            case 1 -> this.mixTab(g, y, a, bottom, d);
+            case 0 -> this.blockPicker(g, y, a, bot, d.main(), m -> this.change(this.making.withMain(m)));
+            case 1 -> this.mixTab(g, y, a, bot, d);
             case 2 -> this.shapeTab(g, y, d);
-            case 3 -> this.trimTab(g, y, a, bottom, d);
-            default -> this.stickerTab(g, y, a, bottom, d);
+            case 3 -> this.trimTab(g, y, a, bot, d);
+            default -> this.stickerTab(g, y, a, bot, d);
         };
         g.endScissor();
-        int content = y + this.scroll - a;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - a)));
-        this.clipHits(first, a, bottom);
-        this.saveBar(g, bottom + 1);
+        int stuff = y + this.scroll - a;
+        this.scroll = Math.min(this.scroll, Math.max(0, stuff - (bot - a)));
+        this.clipHits(first, a, bot);
+        this.saveBar(g, bot + 1);
     }
 
     private void makerSide(Gfx g, CaseDesign d, int x, int y, int w, int h) {
@@ -726,7 +726,7 @@ abstract class CaseScreens extends SettingsScreens {
 
     private float[] finger() {
         if (HandPhone.handMode() && !this.flatOverlay()) {
-            return PhoneUi.debugPhoneMouse != null ? PhoneUi.debugPhoneMouse : HandPhone.toPhone(this.lastMouseX, this.lastMouseY);
+            return HandPhone.toPhone(this.lastMouseX, this.lastMouseY);
         }
 
         return new float[]{this.lastMouseX, this.lastMouseY};

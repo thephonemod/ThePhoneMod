@@ -175,13 +175,13 @@ public final class Photos {
         return name;
     }
 
-    public static String saveReceived(long msgId, byte[] image) throws IOException {
-        Images.check(image);
+    public static String saveReceived(long msgId, byte[] img) throws IOException {
+        Images.check(img);
         Path d = dir().resolve("received");
         Files.createDirectories(d);
-        boolean png = image.length > 4 && (image[0] & 255) == 137 && image[1] == 80 && image[2] == 78 && image[3] == 71;
+        boolean png = img.length > 4 && (img[0] & 255) == 137 && img[1] == 80 && img[2] == 78 && img[3] == 71;
         String name = "received/" + UUID.randomUUID().toString().replace("-", "") + (png ? ".png" : ".jpg");
-        Files.write(dir().resolve(name), image, StandardOpenOption.CREATE_NEW);
+        Files.write(dir().resolve(name), img, StandardOpenOption.CREATE_NEW);
         return name;
     }
 

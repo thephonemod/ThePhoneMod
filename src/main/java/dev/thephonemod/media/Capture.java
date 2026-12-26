@@ -46,7 +46,6 @@ public final class Capture {
     public static volatile int framesDone;
     public static long flashUntil;
     private static boolean selfie;
-    // true during the extra world pass for the camera
     public static boolean selfiePass;
     public static boolean frontPass;
     private static boolean photoPass;
@@ -58,12 +57,9 @@ public final class Capture {
     private static volatile boolean frameErrorLogged;
     private static long passStart;
     private static int selfiePasses;
-    public static volatile float debugSelfieFov;
-    public static double[] debugCamera;
     public static float[] RUN_FRONT = new float[]{2.2F, 0.35F, 0.25F};
     private static float runBlend;
     private static long runBlendAt;
-    public static volatile float[] debugAim;
 
     private Capture() {
     }
@@ -121,13 +117,11 @@ public final class Capture {
     }
 
     private static boolean needsExtra() {
-        // Shader packs draw hands with the world, which would put the phone in its own picture
         return selfie || !Minecraft.getInstance().options.getCameraType().isFirstPerson() || Shaders.active();
     }
 
     private static float liveRate() {
         float want = Recorder.recording() ? Math.max(30, Recorder.spec().fps()) : Math.max(Config.videoFps, Config.num("camera.fps", 60));
-        // cap the second pass at about a third of the frame time
         return needsExtra() ? Math.min(want, Math.max(10.0F, 350.0F / Math.max(1.0F, extraMs))) : want;
     }
 
@@ -146,10 +140,6 @@ public final class Capture {
         return !selfiePass && mc.level != null && mc.getCameraEntity() != null && (photoArmed || needsExtra() && liveDue());
     }
 
-    public static int debugSelfiePasses() {
-        return selfiePasses;
-    }
-
     public static float fov(float game) {
         if (!selfiePass) {
             return game;
@@ -158,10 +148,6 @@ public final class Capture {
         float f = frontPass ? (Config.selfieFov > 0 ? Config.selfieFov : AUTO_FOV) : game;
         if (zoom > 1.0F && (photoPass || frontPass)) {
             f = (float)Math.toDegrees(2.0 * Math.atan(Math.tan(Math.toRadians(f) / 2.0) / zoom));
-        }
-
-        if (frontPass) {
-            debugSelfieFov = f;
         }
 
         return f;
@@ -273,7 +259,7 @@ public final class Capture {
             }
 
             CallManager calls = ThePhoneMod.calls;
-            long callId = calls.callId();
+            long call_id = calls.callId();
             boolean send = calls.state() == CallManager.State.ACTIVE && calls.video() && calls.cameraOn() && !calls.sharing();
             boolean live = Mitch.streaming();
             Config.VideoQuality chosen = calls.effectiveQuality();
@@ -288,7 +274,7 @@ public final class Capture {
             long now = System.currentTimeMillis();
             if ((send || live) && now - lastSent >= 1000L / Math.max(1, Config.videoFps) - 4L && VideoPace.room()) {
                 lastSent = now;
-                sinks.add(new CameraFeed.Sink(q.width, q.height, px -> send(px, q.width, q.height, chosen, chosen.jpegQuality, callId, send, live)));
+                sinks.add(new CameraFeed.Sink(q.width, q.height, px -> send(px, q.width, q.height, chosen, chosen.jpegQuality, call_id, send, live)));
             }
 
             CameraFeed.grab(Compat.mainTarget(), 9.0F / 16.0F, frontPass ? 1.0F : zoom, sinks);
@@ -297,7 +283,6 @@ public final class Capture {
         }
     }
 
-    // Includes HUD and phone, used for screen sharing
     public static void onScreenDrawn() {
         CallManager calls = ThePhoneMod.calls;
         long now = System.currentTimeMillis();
@@ -315,12 +300,12 @@ public final class Capture {
         }
     }
 
-    private static void send(int[] px, int w, int h, Config.VideoQuality chosen, float quality, long callId, boolean call, boolean live) {
+    private static void send(int[] px, int w, int h, Config.VideoQuality chosen, float quality, long call_id, boolean call, boolean live) {
         try {
             byte[] jpeg = Images.jpeg(Images.fromArgb(px, w, h), VideoPace.sharpness(quality));
             VideoPace.sent(jpeg.length, quality, chosen);
             if (call) {
-                ThePhoneMod.relay.sendVideo(Proto.w().l(callId).b(jpeg).done());
+                ThePhoneMod.relay.sendVideo(Proto.w().l(call_id).b(jpeg).done());
             }
 
             if (live) {
@@ -343,18 +328,6 @@ public final class Capture {
         g.drawImage(img, 0, 0, w, h, (img.getWidth() - w) / 2, 0, (img.getWidth() - w) / 2 + w, h, null);
         g.dispose();
         return out;
-    }
-
-    public static double[] debugCameraPose(Entity e, float partialTick) {
-        Vec3 eye = e.getEyePosition(partialTick);
-        double x = eye.x + debugCamera[0];
-        double y = eye.y + debugCamera[1];
-        double z = eye.z + debugCamera[2];
-        double dx = eye.x - x;
-        double dy = eye.y - 0.45 - y;
-        double dz = eye.z - z;
-        double horiz = Math.sqrt(dx * dx + dz * dz);
-        return new double[]{x, y, z, Math.toDegrees(Math.atan2(-dx, dz)), -Math.toDegrees(Math.atan2(dy, horiz))};
     }
 
     public static float selfieReach() {
@@ -395,12 +368,6 @@ public final class Capture {
         float yaw = e.getViewYRot(partialTick);
         float pitch = e.getViewXRot(partialTick);
         Vec3 look = e.getViewVector(partialTick);
-        float[] aim = debugAim;
-        if (aim != null && e == Minecraft.getInstance().player) {
-            double ay = Math.toRadians(yaw + aim[0]);
-            return new double[]{eye.x - Math.sin(ay) * aim[2], eye.y + aim[3], eye.z + Math.cos(ay) * aim[2], yaw + aim[0], aim[1]};
-        }
-
         if (e == Minecraft.getInstance().player) {
             Vector3f[] front = HandPhone.frontCamera();
             Vector3f at = new Vector3f(front[0]);

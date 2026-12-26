@@ -70,21 +70,21 @@ abstract class MitchScreens extends ArcadeScreens {
             }
         });
         top += 20;
-        int bottom = this.sy + this.sh - 10;
+        int bot = this.sy + this.sh - 10;
         if (!Mitch.online()) {
             this.centeredScaled(g, ThePhoneMod.noService(), this.sx + this.sw / 2, top + 30, 0.8F, 0xFF9A9AA4);
             this.centeredScaled(g, "Mitch streams go through the relay", this.sx + this.sw / 2, top + 41, 0.6F, 0xFF5E5E68);
         } else {
             List<Mitch.Listing> list = Mitch.listing;
             if (this.mitchFollowing) {
-                this.drawMitchFollowing(g, list, top, bottom);
+                this.drawMitchFollowing(g, list, top, bot);
             } else if (list.isEmpty()) {
                 this.centeredScaled(
                     g, this.mitchSearchField.get().isBlank() ? "Nobody is live right now" : "No streams match", this.sx + this.sw / 2, top + 30, 0.8F, 0xFF9A9AA4
                 );
             } else {
-                g.scissor(this.sx, top, this.sx + this.sw, bottom);
-                int firstHit = this.hits.size();
+                g.scissor(this.sx, top, this.sx + this.sw, bot);
+                int hit0 = this.hits.size();
                 int y = top - this.scroll;
                 boolean friendsHeader = false;
                 boolean othersHeader = false;
@@ -122,17 +122,17 @@ abstract class MitchScreens extends ArcadeScreens {
 
                 g.endScissor();
                 int content = y + this.scroll - top;
-                this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
-                this.clipHits(firstHit, top, bottom);
+                this.scroll = Math.max(0, Math.min(this.scroll, content - (bot - top)));
+                this.clipHits(hit0, top, bot);
             }
         }
     }
 
-    private void drawMitchFollowing(Gfx g, List<Mitch.Listing> list, int top, int bottom) {
+    private void drawMitchFollowing(Gfx g, List<Mitch.Listing> list, int top, int yEnd) {
         Map<UUID, String> fol = Social.following;
         if (!fol.isEmpty()) {
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int firstHit = this.hits.size();
+            g.scissor(this.sx, top, this.sx + this.sw, yEnd);
+            int hit0 = this.hits.size();
             int y = top - this.scroll;
             Set<UUID> liveNow = new HashSet<>();
             boolean header = false;
@@ -182,9 +182,9 @@ abstract class MitchScreens extends ArcadeScreens {
             }
 
             g.endScissor();
-            int content = y + this.scroll - top;
-            this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
-            this.clipHits(firstHit, top, bottom);
+            int stuff = y + this.scroll - top;
+            this.scroll = Math.max(0, Math.min(this.scroll, stuff - (yEnd - top)));
+            this.clipHits(hit0, top, yEnd);
         } else {
             this.centeredScaled(g, "You don't follow anyone yet", this.sx + this.sw / 2, top + 26, 0.8F, 0xFF9A9AA4);
             int y = top + 38;
@@ -419,10 +419,10 @@ abstract class MitchScreens extends ArcadeScreens {
         }
     }
 
-    private void drawMitchChatOverlay(Gfx g, int x, int bottom, int maxW, int lines, float s) {
+    private void drawMitchChatOverlay(Gfx g, int x, int bottom, int maxW, int lns, float s) {
         List<Mitch.Line> all;
         synchronized (Mitch.chat) {
-            all = new ArrayList<>(Mitch.chat.subList(Math.max(0, Mitch.chat.size() - lines), Mitch.chat.size()));
+            all = new ArrayList<>(Mitch.chat.subList(Math.max(0, Mitch.chat.size() - lns), Mitch.chat.size()));
         }
 
         int y = bottom;
@@ -530,10 +530,6 @@ abstract class MitchScreens extends ArcadeScreens {
         );
     }
 
-    public String debugMitchModes() {
-        return "sideways=" + this.sidewaysVideo() + " full=" + this.fullScreenVideo();
-    }
-
     void sendMitchChat() {
         String t = this.mitchChatField.get().strip();
         if (!t.isEmpty()) {
@@ -542,10 +538,10 @@ abstract class MitchScreens extends ArcadeScreens {
         }
     }
 
-    private void drawMitchChat(Gfx g, int top, int bottom, boolean mine) {
-        List<Mitch.Line> lines;
+    private void drawMitchChat(Gfx g, int top, int btm, boolean mine) {
+        List<Mitch.Line> lns;
         synchronized (Mitch.chat) {
-            lines = new ArrayList<>(Mitch.chat);
+            lns = new ArrayList<>(Mitch.chat);
         }
 
         int maxW = (int)((this.sw - 12) / 0.7F);
@@ -556,30 +552,30 @@ abstract class MitchScreens extends ArcadeScreens {
         List<Row> rows = new ArrayList<>();
         int total = 0;
 
-        for (int i = lines.size() - 1; i >= 0 && total < bottom - top + this.scroll + 200; i--) {
-            Mitch.Line l = lines.get(i);
+        for (int i = lns.size() - 1; i >= 0 && total < btm - top + this.scroll + 200; i--) {
+            Mitch.Line l = lns.get(i);
             String name = l.notice()
                 ? ""
                 : (l.from() != null && ThePhoneMod.data.contacts.containsKey(l.from()) ? ThePhoneMod.data.nameOf(l.from()) : Config.hideName(l.name()));
             String badge = l.role() == 2 ? "★ " : (l.role() == 1 ? "⚔ " : "");
-            String body = l.notice() ? l.text() : badge + name + ": " + clean(l.text());
-            List<String> w = this.wrap(body, maxW);
+            String bdy = l.notice() ? l.text() : badge + name + ": " + clean(l.text());
+            List<String> w = this.wrap(bdy, maxW);
             int h = w.size() * 8 + 2;
             rows.add(new Row(l, w, h));
             total += h;
         }
 
-        this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, total - (bottom - top))));
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, total - (btm - top))));
+        g.scissor(this.sx, top, this.sx + this.sw, btm);
         int firstHit = this.hits.size();
-        int y = bottom + this.scroll;
+        int y = btm + this.scroll;
         if (rows.isEmpty()) {
-            this.centeredScaled(g, mine ? "Your chat shows here" : "No messages yet", this.sx + this.sw / 2, (top + bottom) / 2 - 3, 0.7F, 0xFF5E5E68);
+            this.centeredScaled(g, mine ? "Your chat shows here" : "No messages yet", this.sx + this.sw / 2, (top + btm) / 2 - 3, 0.7F, 0xFF5E5E68);
         }
 
         for (Row r : rows) {
             y -= r.h();
-            if (y <= bottom && y + r.h() >= top) {
+            if (y <= btm && y + r.h() >= top) {
                 Mitch.Line l = r.line();
                 int yy = y + 1;
 
@@ -611,7 +607,7 @@ abstract class MitchScreens extends ArcadeScreens {
         }
 
         g.endScissor();
-        this.clipHits(firstHit, top, bottom);
+        this.clipHits(firstHit, top, btm);
     }
 
     private static int nameColor(UUID id) {
@@ -623,31 +619,31 @@ abstract class MitchScreens extends ArcadeScreens {
         UUID me = Compat.myId();
         boolean own = me.equals(l.from());
         String name = Config.hideName(l.name());
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
         boolean streamer = Mitch.role == 2;
         boolean canModerate = Mitch.amMod() && !own && (streamer || l.role() == 0);
         if (Mitch.amMod() && (own || canModerate)) {
-            items.add(new PhoneUiBase.PopItem("Delete message", 0xFFFF3B30, () -> Mitch.mod(1, null, l.id(), "")));
+            itms.add(new PhoneUiBase.PopItem("Delete message", 0xFFFF3B30, () -> Mitch.mod(1, null, l.id(), "")));
         }
 
         if (canModerate) {
-            items.add(new PhoneUiBase.PopItem("Time out 1 minute", -1, () -> Mitch.mod(2, l.from(), 0L, "1")));
-            items.add(new PhoneUiBase.PopItem("Time out 10 minutes", -1, () -> Mitch.mod(2, l.from(), 0L, "10")));
-            items.add(new PhoneUiBase.PopItem("Time out 1 hour", -1, () -> Mitch.mod(2, l.from(), 0L, "60")));
-            items.add(new PhoneUiBase.PopItem("Ban from my streams".replace("my", streamer ? "my" : "these"), 0xFFFF3B30, () -> Mitch.mod(3, l.from(), 0L, "")));
+            itms.add(new PhoneUiBase.PopItem("Time out 1 minute", -1, () -> Mitch.mod(2, l.from(), 0L, "1")));
+            itms.add(new PhoneUiBase.PopItem("Time out 10 minutes", -1, () -> Mitch.mod(2, l.from(), 0L, "10")));
+            itms.add(new PhoneUiBase.PopItem("Time out 1 hour", -1, () -> Mitch.mod(2, l.from(), 0L, "60")));
+            itms.add(new PhoneUiBase.PopItem("Ban from my streams".replace("my", streamer ? "my" : "these"), 0xFFFF3B30, () -> Mitch.mod(3, l.from(), 0L, "")));
         }
 
         if (streamer && !own) {
             boolean isMod = l.role() == 1 || Mitch.mods.stream().anyMatch(m -> m.id().equals(l.from()));
-            items.add(new PhoneUiBase.PopItem(isMod ? "Remove moderator" : "Make moderator", 0xFF34C759, () -> Mitch.mod(isMod ? 6 : 5, l.from(), 0L, "")));
+            itms.add(new PhoneUiBase.PopItem(isMod ? "Remove moderator" : "Make moderator", 0xFF34C759, () -> Mitch.mod(isMod ? 6 : 5, l.from(), 0L, "")));
         }
 
         if (!own) {
-            items.add(new PhoneUiBase.PopItem("Report message", 0xFF9A9AA4, () -> this.openReport(5, l.id(), l.from(), l.name(), l.text())));
+            itms.add(new PhoneUiBase.PopItem("Report message", 0xFF9A9AA4, () -> this.openReport(5, l.id(), l.from(), l.name(), l.text())));
         }
 
-        if (!items.isEmpty()) {
-            this.openPopup(own ? "Your message" : name, items);
+        if (!itms.isEmpty()) {
+            this.openPopup(own ? "Your message" : name, itms);
         }
     }
 
@@ -694,9 +690,9 @@ abstract class MitchScreens extends ArcadeScreens {
             y += 2;
         }
 
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, y, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int bot = this.sy + this.sh - 10;
+        g.scissor(this.sx, y, this.sx + this.sw, bot);
+        int hit0 = this.hits.size();
         int yy = y - this.scroll;
         boolean mine = Mitch.channel != null && Mitch.channel.equals(Mitch.rulesFor);
         List<String> labels = new ArrayList<>();
@@ -751,9 +747,9 @@ abstract class MitchScreens extends ArcadeScreens {
         }
 
         g.endScissor();
-        int content = yy + this.scroll - y;
-        this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - y)));
-        this.clipHits(firstHit, y, bottom);
+        int stuff = yy + this.scroll - y;
+        this.scroll = Math.max(0, Math.min(this.scroll, stuff - (bot - y)));
+        this.clipHits(hit0, y, bot);
     }
 
     void addRule() {
@@ -782,13 +778,13 @@ abstract class MitchScreens extends ArcadeScreens {
 
     @Override
     void drawPopup(Gfx g) {
-        List<PhoneUiBase.PopItem> items = this.popup;
-        if (items != null && !items.isEmpty()) {
+        List<PhoneUiBase.PopItem> itms = this.popup;
+        if (itms != null && !itms.isEmpty()) {
             List<String> reacts = this.popupReacts;
             int reactH = reacts == null ? 0 : 16;
             int rowH = 14;
             int w = Math.min(this.sw - 8, 104);
-            int h = 13 + reactH + items.size() * rowH + 3;
+            int h = 13 + reactH + itms.size() * rowH + 3;
             int x = Math.max(this.sx + 4, Math.min(this.popupX - w / 2, this.sx + this.sw - w - 4));
             int y = Math.max(this.sy + 14, Math.min(this.popupY, this.sy + this.sh - h - 10));
             this.hits.add(new PhoneUiBase.Hit(-10000, -10000, 10000, 10000, -1, () -> this.popup = null));
@@ -822,7 +818,7 @@ abstract class MitchScreens extends ArcadeScreens {
                 iy += reactH;
             }
 
-            for (PhoneUiBase.PopItem it : items) {
+            for (PhoneUiBase.PopItem it : itms) {
                 boolean hover = this.lastMouseX >= x
                     && this.lastMouseX < x + w
                     && this.lastMouseY >= iy
@@ -983,18 +979,6 @@ abstract class MitchScreens extends ArcadeScreens {
         if (from == PhoneUiBase.App.MINE || from == PhoneUiBase.App.MINE_EDIT) {
             SoundPlayer.stop();
         }
-    }
-
-    public void debugMitchWatch() {
-        this.go(PhoneUiBase.App.MITCH_WATCH);
-    }
-
-    public void debugReport(int kind, UUID author, String name, String content) {
-        this.openReport(kind, 1L, author, name, content);
-    }
-
-    public void debugRulesTab(int t) {
-        this.rulesTab = t;
     }
 
     static final class RelayTime {

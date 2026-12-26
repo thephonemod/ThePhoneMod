@@ -1,1 +1,0 @@
-{ "required": true, "package": "dev.thephonemoddev.mixin", "compatibilityLevel": "JAVA_21", "client": ["QuietWindow", "HudWatch", "FrameWatch"] }

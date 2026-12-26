@@ -89,8 +89,8 @@ abstract class RhythmScreens extends CatScreens {
     void drawRhythmMenu(Gfx g) {
         this.stopRhythm();
         int top = this.header(g, "Keybeat", true);
-        int bottom = this.sy + this.sh - 34;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        int btm = this.sy + this.sh - 34;
+        g.scissor(this.sx, top, this.sx + this.sw, btm);
         int firstHit = this.hits.size();
         int y = top + 4 - this.scroll;
         int vol = Math.round(keybeatVolume() * 100.0F);
@@ -135,9 +135,9 @@ abstract class RhythmScreens extends CatScreens {
         }
 
         g.endScissor();
-        int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        int cont = y + this.scroll - top;
+        this.scroll = Math.min(this.scroll, Math.max(0, cont - (btm - top)));
+        this.clipHits(firstHit, top, btm);
         int r1 = this.sy + this.sh - 31;
         int bw = 10;
         int half = (this.sw - 12) / 2;
@@ -611,7 +611,7 @@ abstract class RhythmScreens extends CatScreens {
             y += 11;
         }
 
-        String[] names = new String[]{"Perfect", "Great", "Good", "Miss"};
+        String[] nameList = new String[]{"Perfect", "Great", "Good", "Miss"};
         int[] counts = new int[]{p.perfect, p.great, p.good, p.miss};
         int[] cols = new int[]{0xFF9EF0FF, 0xFF7CFC9A, -8090, 0xFFFF6B6B};
         int cw = (this.sw - 12) / 4;
@@ -620,7 +620,7 @@ abstract class RhythmScreens extends CatScreens {
             int x = this.sx + 6 + i * cw;
             roundRect(g, x + 1, y, cw - 2, 20, 4, 0xFF1C1C22);
             this.centeredScaled(g, String.valueOf(counts[i]), x + cw / 2, y + 3, 0.75F, cols[i]);
-            this.centeredScaled(g, names[i], x + cw / 2, y + 12, 0.5F, 0xFF9A9AA4);
+            this.centeredScaled(g, nameList[i], x + cw / 2, y + 12, 0.5F, 0xFF9A9AA4);
         }
 
         y += 25;
@@ -688,8 +688,8 @@ abstract class RhythmScreens extends CatScreens {
                 boolean pin = b.yourRank() > 0
                     && b.you() != null
                     && ((b.yourRank() - 1) * 17 + 15 > this.sy + this.sh - 12 - (top + 2) || this.scroll > 0 || b.yourRank() > b.top().size());
-                int bottom = this.sy + this.sh - (pin ? 30 : 12);
-                g.scissor(this.sx, top, this.sx + this.sw, bottom);
+                int yEnd = this.sy + this.sh - (pin ? 30 : 12);
+                g.scissor(this.sx, top, this.sx + this.sw, yEnd);
                 int firstHit = this.hits.size();
                 int y = top + 2 - this.scroll;
                 if (b.top().isEmpty()) {
@@ -705,9 +705,9 @@ abstract class RhythmScreens extends CatScreens {
                 }
 
                 g.endScissor();
-                int content = y + this.scroll - top;
-                this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-                this.clipHits(firstHit, top, bottom);
+                int cont = y + this.scroll - top;
+                this.scroll = Math.min(this.scroll, Math.max(0, cont - (yEnd - top)));
+                this.clipHits(firstHit, top, yEnd);
                 if (pin) {
                     this.drawBoardRow(g, b.yourRank(), b.you(), this.sy + this.sh - 27, true);
                 }
@@ -731,65 +731,5 @@ abstract class RhythmScreens extends CatScreens {
             0xFFB8B8C8
         );
         this.centeredScaled(g, "§l" + gr, this.sx + this.sw - 13, y + 4, 0.7F, Rhythm.gradeColor(gr));
-    }
-
-    public void debugRhythm(int song, double autoOffset) {
-        this.rhythmAutoOffset = autoOffset;
-        this.startRhythm(Rhythm.SONGS.get(song));
-    }
-
-    public void debugRhythmBoard(String song) {
-        this.openRhythmBoard(song);
-    }
-
-    public static int debugLaneFor(int key) {
-        return laneFor(key);
-    }
-
-    public void debugRhythmBind(int lane) {
-        this.bindingAction = lane;
-    }
-
-    public String debugRhythmState() {
-        Rhythm.Play p = this.rhythmPlay;
-        return p == null
-            ? "none"
-            : "results="
-                + this.rhythmResults
-                + " t="
-                + String.format("%.1f", this.rhythmClock)
-                + " P"
-                + p.perfect
-                + " G"
-                + p.great
-                + " g"
-                + p.good
-                + " M"
-                + p.miss
-                + " combo="
-                + p.maxCombo
-                + " score="
-                + p.score()
-                + " sent="
-                + this.rhythmSent
-                + " newBest="
-                + this.rhythmNewBest
-                + " coins="
-                + this.rhythmCoins;
-    }
-
-    public String debugBoard(String song) {
-        RhythmBoard.Board b = RhythmBoard.boards.get(song);
-        if (b == null) {
-            return "no board";
-        }
-
-        StringBuilder sb = new StringBuilder("rank=" + b.yourRank() + " top=");
-
-        for (RhythmBoard.Entry e : b.top()) {
-            sb.append(e.name()).append(':').append(e.score()).append(' ');
-        }
-
-        return sb.toString().strip();
     }
 }

@@ -54,7 +54,6 @@ abstract class RelayActivities extends RelaySocial {
         super(port, onlineMode, dataFile, keyFile, historyDays, updatesDir);
     }
 
-    // thephonemod-*.jar is the update channel of older phones
     private static String channel(Matcher m) {
         String mc = m.group(2);
         return m.group().startsWith("the-phone-mod-") && !mc.endsWith("-thephonemod") ? mc + "-thephonemod" : mc;
@@ -217,8 +216,8 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    void battleData(RelayCore.Session s, long id, byte[] data) {
-        if (data.length <= 2048) {
+    void battleData(RelayCore.Session s, long id, byte[] dat) {
+        if (dat.length <= 2048) {
             List<UUID> to;
             synchronized (this) {
                 Room r = this.rooms.get(id);
@@ -229,7 +228,7 @@ abstract class RelayActivities extends RelaySocial {
                 to = new ArrayList<>(r.members);
             }
 
-            byte[] f = Proto.w().l(id).u(s.id).b(data).done();
+            byte[] f = Proto.w().l(id).u(s.id).b(dat).done();
 
             for (UUID m : to) {
                 if (!m.equals(s.id) && !this.blockedEither(m, s.id) && !this.keepMissed(m, id, f)) {
@@ -300,12 +299,12 @@ abstract class RelayActivities extends RelaySocial {
         return n;
     }
 
-    private synchronized boolean keepMissed(UUID who, long room, byte[] frame) {
+    private synchronized boolean keepMissed(UUID who, long room, byte[] frm) {
         Away a = this.away.get(who);
         if (a != null && !a.claimedRooms.contains(room)) {
-            if (a.missed.size() < 300 && a.missedBytes + frame.length <= 524288) {
-                a.missed.add(new Missed(room, frame));
-                a.missedBytes += frame.length;
+            if (a.missed.size() < 300 && a.missedBytes + frm.length <= 524288) {
+                a.missed.add(new Missed(room, frm));
+                a.missedBytes += frm.length;
             }
 
             return true;
@@ -589,7 +588,7 @@ abstract class RelayActivities extends RelaySocial {
                         for (int i = 0; i < n; i++) {
                             long id = in.readLong();
                             UUID group = in.readBoolean() ? readUuid(in) : null;
-                            boolean video = in.readBoolean();
+                            boolean vid = in.readBoolean();
                             boolean everJoined = in.readBoolean();
                             LinkedHashSet<UUID> participants = readIds(in, 8);
                             LinkedHashSet<UUID> invited = readIds(in, 24);
@@ -600,7 +599,7 @@ abstract class RelayActivities extends RelaySocial {
                                 }
 
                                 if (!participants.isEmpty() && !this.calls.containsKey(id) && (group != null || everJoined && participants.size() >= 2)) {
-                                    RelaySocial.Call c = new RelaySocial.Call(id, group, video);
+                                    RelaySocial.Call c = new RelaySocial.Call(id, group, vid);
                                     c.participants.addAll(participants);
                                     c.everJoined = everJoined;
                                     this.calls.put(id, c);
@@ -642,13 +641,12 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    // Proto.RELEASE_KEY is the one older phones know
-    private boolean signed(String mc, String version, byte[] sha, byte[] signature) {
-        if (Proto.Secure.verifyRelease(Proto.Secure.unhex(Proto.RELEASE_KEY), mc, version, sha, signature)) {
+    private boolean signed(String mc, String ver, byte[] sha, byte[] sig) {
+        if (Proto.Secure.verifyRelease(Proto.Secure.unhex(Proto.RELEASE_KEY), mc, ver, sha, sig)) {
             return true;
         }
 
-        return Proto.Secure.verifyRelease(Proto.Secure.unhex(this.ownKey()), mc, version, sha, signature);
+        return Proto.Secure.verifyRelease(Proto.Secure.unhex(this.ownKey()), mc, ver, sha, sig);
     }
 
     private String ownKey() {
@@ -676,12 +674,12 @@ abstract class RelayActivities extends RelaySocial {
                     Path sig = p.resolveSibling(p.getFileName() + ".sig");
                     if (Files.isRegularFile(sig)) {
                         try {
-                            long size = Files.size(p);
+                            long sz = Files.size(p);
                             long mtime = Files.getLastModifiedTime(p).toMillis() ^ Files.getLastModifiedTime(sig).toMillis();
-                            if (size != 0L && size <= 67108864L) {
+                            if (sz != 0L && sz <= 67108864L) {
                                 RelayCore.Release cached = this.releaseCache.get(p);
                                 if (cached == null
-                                    || cached.size() != size
+                                    || cached.size() != sz
                                     || cached.jar().toFile().lastModified() == 0L
                                     || !Long.valueOf(mtime).equals(this.releaseMtimes.get(p))) {
                                     if (Long.valueOf(mtime).equals(this.rejectedMtimes.get(p))) {
@@ -702,7 +700,7 @@ abstract class RelayActivities extends RelaySocial {
                                         continue;
                                     }
 
-                                    cached = new RelayCore.Release(m.group(1), channel(m), p, size, sha, signature);
+                                    cached = new RelayCore.Release(m.group(1), channel(m), p, sz, sha, signature);
                                     this.releaseCache.put(p, cached);
                                     this.releaseMtimes.put(p, mtime);
                                 }
@@ -788,11 +786,11 @@ abstract class RelayActivities extends RelaySocial {
     }
 
     @Override
-    void updateGet(RelayCore.Session s, String version, String mc) {
+    void updateGet(RelayCore.Session s, String ver, String mc) {
         RelayCore.Release r = null;
 
         for (RelayCore.Release x : this.releases()) {
-            if (x.version().equals(version) && x.mc().equals(mc)) {
+            if (x.version().equals(ver) && x.mc().equals(mc)) {
                 r = x;
             }
         }
@@ -908,10 +906,10 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    private void broadcastGroupCallState(UUID gid, long callId, boolean video) {
+    private void broadcastGroupCallState(UUID gid, long cid, boolean video) {
         RelayCore.Group g = this.groups.get(gid);
         if (g != null) {
-            byte[] f = Proto.w().u(gid).l(callId).z(video).done();
+            byte[] f = Proto.w().u(gid).l(cid).z(video).done();
 
             for (UUID m : g.members) {
                 this.sendTo(m, (byte)81, f);
@@ -919,7 +917,7 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    void invite(RelayCore.Session s, long callId, UUID to, boolean video) {
+    void invite(RelayCore.Session s, long call_id, UUID to, boolean video) {
         synchronized (this) {
             RelayCore.Session o = this.online.get(to);
             boolean friends = this.mutual(s.id, to);
@@ -934,27 +932,27 @@ abstract class RelayActivities extends RelaySocial {
                 reason = "unavailable - they only take calls from their contacts";
             } else if (this.busy(s.id)) {
                 reason = "busy";
-            } else if (this.calls.containsKey(callId)) {
+            } else if (this.calls.containsKey(call_id)) {
                 reason = "failed";
             } else if (!reachable && !hidden) {
                 reason = o == null ? "unavailable" : "busy";
             }
 
             if (reason != null) {
-                s.send((byte)72, Proto.w().l(callId).s(reason).done());
+                s.send((byte)72, Proto.w().l(call_id).s(reason).done());
             } else {
-                RelaySocial.Call c = new RelaySocial.Call(callId, null, video);
+                RelaySocial.Call c = new RelaySocial.Call(call_id, null, video);
                 c.participants.add(s.id);
-                this.calls.put(callId, c);
+                this.calls.put(call_id, c);
                 if (reachable) {
                     c.invited.add(to);
-                    o.send((byte)70, Proto.w().l(callId).u(s.id).s(s.name).z(video).done());
+                    o.send((byte)70, Proto.w().l(call_id).u(s.id).s(s.name).z(video).done());
                 }
             }
         }
     }
 
-    void groupCall(RelayCore.Session s, long callId, UUID gid, boolean video) {
+    void groupCall(RelayCore.Session s, long callId, UUID gid, boolean vid) {
         synchronized (this) {
             RelayCore.Group g = this.groups.get(gid);
             if (g != null && g.members.contains(s.id)) {
@@ -967,9 +965,9 @@ abstract class RelayActivities extends RelaySocial {
                 }
 
                 if (!this.busy(s.id) && !this.calls.containsKey(callId)) {
-                    RelaySocial.Call c = new RelaySocial.Call(callId, gid, video);
+                    RelaySocial.Call c = new RelaySocial.Call(callId, gid, vid);
                     c.participants.add(s.id);
-                    byte[] ring = Proto.w().l(callId).u(gid).u(s.id).s(s.name).z(video).done();
+                    byte[] ring = Proto.w().l(callId).u(gid).u(s.id).s(s.name).z(vid).done();
 
                     for (UUID m : g.members) {
                         if (!m.equals(s.id) && this.online.get(m) != null && !this.busy(m) && !this.blockedEither(m, s.id)) {
@@ -982,7 +980,7 @@ abstract class RelayActivities extends RelaySocial {
                         s.send((byte)72, Proto.w().l(callId).s("nobody else in the group is online").done());
                     } else {
                         this.calls.put(callId, c);
-                        this.broadcastGroupCallState(gid, callId, video);
+                        this.broadcastGroupCallState(gid, callId, vid);
                     }
                 } else {
                     s.send((byte)72, Proto.w().l(callId).s("busy").done());
@@ -991,15 +989,15 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    void join(RelayCore.Session s, long callId) {
+    void join(RelayCore.Session s, long call_id) {
         synchronized (this) {
-            RelaySocial.Call c = this.calls.get(callId);
+            RelaySocial.Call c = this.calls.get(call_id);
             if (c == null) {
-                s.send((byte)72, Proto.w().l(callId).s("is over").done());
+                s.send((byte)72, Proto.w().l(call_id).s("is over").done());
             } else if (c.participants.contains(s.id)) {
                 Away a = this.away.get(s.id);
                 if (a != null) {
-                    a.claimedCalls.add(callId);
+                    a.claimedCalls.add(call_id);
                 }
 
                 this.tellOthers(c, s.id, 2);
@@ -1010,10 +1008,10 @@ abstract class RelayActivities extends RelaySocial {
                 boolean allowed = c.invited.contains(s.id) || g != null && g.members.contains(s.id);
                 if (allowed && !this.busy(s.id)) {
                     if (c.participants.size() >= 8) {
-                        s.send((byte)72, Proto.w().l(callId).s("is full").done());
+                        s.send((byte)72, Proto.w().l(call_id).s("is full").done());
                     } else if (this.blockedWithAny(s.id, c.participants)) {
                         c.invited.remove(s.id);
-                        s.send((byte)72, Proto.w().l(callId).s("can't be joined: you've blocked someone in it, or they've blocked you").done());
+                        s.send((byte)72, Proto.w().l(call_id).s("can't be joined: you've blocked someone in it, or they've blocked you").done());
                     } else {
                         c.invited.remove(s.id);
                         c.participants.add(s.id);
@@ -1028,9 +1026,9 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    void decline(UUID who, long callId) {
+    void decline(UUID who, long call_id) {
         synchronized (this) {
-            RelaySocial.Call c = this.calls.get(callId);
+            RelaySocial.Call c = this.calls.get(call_id);
             if (c != null && c.invited.remove(who)) {
                 if (c.group == null && !c.everJoined && !c.participants.isEmpty()) {
                     UUID caller = c.participants.iterator().next();
@@ -1046,13 +1044,13 @@ abstract class RelayActivities extends RelaySocial {
     }
 
     @Override
-    void dropFromCall(UUID who, long callId) {
+    void dropFromCall(UUID who, long call_id) {
         synchronized (this) {
-            RelaySocial.Call c = this.calls.get(callId);
+            RelaySocial.Call c = this.calls.get(call_id);
             if (c != null && (c.participants.contains(who) || c.invited.contains(who))) {
-                this.sendTo(who, (byte)72, Proto.w().l(callId).s("ended").done());
+                this.sendTo(who, (byte)72, Proto.w().l(call_id).s("ended").done());
                 if (c.participants.contains(who)) {
-                    this.leave(who, callId);
+                    this.leave(who, call_id);
                 } else if (c.invited.remove(who)) {
                     this.checkCall(c);
                 }
@@ -1075,20 +1073,20 @@ abstract class RelayActivities extends RelaySocial {
     }
 
     private void checkCall(RelaySocial.Call c) {
-        String reason = null;
+        String why = null;
         if (c.participants.isEmpty()) {
-            reason = "ended";
+            why = "ended";
         } else if (c.participants.size() == 1) {
             if (c.everJoined) {
-                reason = c.group == null ? (this.lettingGo ? "lost the connection" : "ended") : "everyone left";
+                why = c.group == null ? (this.lettingGo ? "lost the connection" : "ended") : "everyone left";
             } else if (c.invited.isEmpty()) {
-                reason = c.group == null ? "declined" : "nobody answered";
+                why = c.group == null ? "declined" : "nobody answered";
             }
         }
 
-        if (reason != null) {
+        if (why != null) {
             this.calls.remove(c.id);
-            byte[] ended = Proto.w().l(c.id).s(reason).done();
+            byte[] ended = Proto.w().l(c.id).s(why).done();
 
             for (UUID p : c.participants) {
                 this.sendTo(p, (byte)72, ended);
@@ -1104,17 +1102,17 @@ abstract class RelayActivities extends RelaySocial {
         }
     }
 
-    void media(RelayCore.Session s, byte type, long callId, byte[] data) {
-        if (data.length <= (type == 8 ? 1500 : (type == 63 ? 8000 : 524288))) {
-            if (s.mediaBytes.take(data.length)) {
+    void media(RelayCore.Session s, byte typ, long call_id, byte[] dat) {
+        if (dat.length <= (typ == 8 ? 1500 : (typ == 63 ? 8000 : 524288))) {
+            if (s.mediaBytes.take(dat.length)) {
                 List<UUID> targets;
                 synchronized (this) {
-                    RelaySocial.Call c = this.calls.get(callId);
+                    RelaySocial.Call c = this.calls.get(call_id);
                     if (c == null || !c.participants.contains(s.id) || c.participants.size() < 2) {
                         return;
                     }
 
-                    if (type == 9 && !c.video) {
+                    if (typ == 9 && !c.video) {
                         return;
                     }
 
@@ -1127,21 +1125,20 @@ abstract class RelayActivities extends RelaySocial {
                     }
                 }
 
-                byte[] out = Proto.w().l(callId).u(s.id).b(data).done();
-                byte outType = (byte)(type == 8 ? 73 : (type == 63 ? 123 : 74));
+                byte[] out = Proto.w().l(call_id).u(s.id).b(dat).done();
+                byte outType = (byte)(typ == 8 ? 73 : (typ == 63 ? 123 : 74));
 
                 for (UUID t : targets) {
                     this.sendTo(t, outType, out);
                 }
 
-                if (type == 9) {
-                    this.pace(s, callId, targets);
+                if (typ == 9) {
+                    this.pace(s, call_id, targets);
                 }
             }
         }
     }
 
-    // type: 0 share of your video that arrives, 1 someone dropped, 2 they reconnected, 3 delay in ms
     private static final byte CALL_LINK = -81;
     private boolean lettingGo;
 
@@ -1327,8 +1324,8 @@ abstract class RelayActivities extends RelaySocial {
         this.broadcastPresence(s.id, s.name, visible, visible ? s.status : "", visible ? s.presence : 0);
     }
 
-    void broadcastPresence(UUID id, String name, boolean isOnline, String status, int presence) {
-        byte[] p = Proto.w().u(id).s(name).z(isOnline).s(status).i(presence).done();
+    void broadcastPresence(UUID id, String name, boolean isOnline, String stat, int presence) {
+        byte[] p = Proto.w().u(id).s(name).z(isOnline).s(stat).i(presence).done();
         List<UUID> friends = new ArrayList<>();
         synchronized (this) {
             for (UUID other : this.added.getOrDefault(id, Set.of())) {

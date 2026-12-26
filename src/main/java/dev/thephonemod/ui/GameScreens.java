@@ -114,22 +114,6 @@ abstract class GameScreens extends SiegeScreens {
     private static final int SNAKE_GREEN = 0xFF34C759;
     private static final int SNAKE_DARK = 0xFF1E8C3E;
 
-    public void debugBlocks(long seed) {
-        this.blocks = new BlockGame(seed);
-        this.blockPick = -1;
-        this.go(PhoneUiBase.App.BLOCKS);
-    }
-
-    public BlockGame debugBlockGame() {
-        return this.blocks;
-    }
-
-    public float[] debugBlocksAt(int x, int y) {
-        return y < 0
-            ? new float[]{this.sx + this.sw * (x * 2 + 1) / 6.0F, this.trayY + this.trayH / 2.0F}
-            : new float[]{this.blockX + (x + 0.5F) * this.blockCell, this.blockY + (y + 0.5F) * this.blockCell};
-    }
-
     private float[] cursorOnPhone() {
         if (this.lastMouseX < 0) {
             return null;
@@ -138,11 +122,11 @@ abstract class GameScreens extends SiegeScreens {
         }
     }
 
-    private void blockSquare(Gfx g, int x, int y, int size, int color) {
-        g.fill(x, y, x + size, y + size, color);
+    private void blockSquare(Gfx g, int x, int y, int size, int clr) {
+        g.fill(x, y, x + size, y + size, clr);
         if (size >= 5) {
-            g.fill(x, y, x + size, y + 1, lerpColor(color, -1, 0.45F));
-            g.fill(x, y + size - 1, x + size, y + size, lerpColor(color, 0xFF000000, 0.35F));
+            g.fill(x, y, x + size, y + 1, lerpColor(clr, -1, 0.45F));
+            g.fill(x, y + size - 1, x + size, y + size, lerpColor(clr, 0xFF000000, 0.35F));
         }
     }
 
@@ -326,9 +310,9 @@ abstract class GameScreens extends SiegeScreens {
         return this.iconFade >= 1.0F ? c : Math.round((c >>> 24) * this.iconFade) << 24 | c & 16777215;
     }
 
-    void appIcon(Gfx g, int x, int y, int size, int color) {
-        roundRect(g, x, y + 1, size, size, 8, this.faded(lerpColor(color, 0xFF000000, 0.45F)));
-        roundRect(g, x, y, size, size, 8, this.faded(color));
+    void appIcon(Gfx g, int x, int y, int size, int col) {
+        roundRect(g, x, y + 1, size, size, 8, this.faded(lerpColor(col, 0xFF000000, 0.45F)));
+        roundRect(g, x, y, size, size, 8, this.faded(col));
         roundRect(g, x + 2, y + 1, size - 4, size / 2 - 1, 6, this.faded(536870911));
         g.fill(x + 3, y + 1, x + size - 3, y + 2, this.faded(872415231));
     }
@@ -352,7 +336,7 @@ abstract class GameScreens extends SiegeScreens {
         int top0 = this.header(g, "Games", true);
         int bottom = this.sy + this.sh - 10;
         g.scissor(this.sx, top0, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int fh = this.hits.size();
         int top = top0 - this.scroll;
         int icon = Math.min(30, (this.sw - 40) / 3);
         int gap = (this.sw - icon * 3) / 4;
@@ -368,22 +352,22 @@ abstract class GameScreens extends SiegeScreens {
             Icons.centered(g, gameGlyph(i), x + icon / 2.0F, y + icon / 2.0F, Math.round(icon * 0.6F), -1);
             String n = GAME_NAMES[i];
             this.centeredScaled(g, n, x + icon / 2, y + icon + 3, Math.min(0.75F, (float)(icon + gap - 2) / Math.max(1, this.font().width(n))), -1);
-            PhoneUiBase.App target = GAME_APPS[i];
-            this.hit(x - 2, y - 2, x + icon + 2, y + icon + 12, () -> this.go(target));
-            if (target == PhoneUiBase.App.CHESS && !ChessOnline.invites.isEmpty()) {
+            PhoneUiBase.App dest = GAME_APPS[i];
+            this.hit(x - 2, y - 2, x + icon + 2, y + icon + 12, () -> this.go(dest));
+            if (dest == PhoneUiBase.App.CHESS && !ChessOnline.invites.isEmpty()) {
                 circle(g, x + icon - 2, y + 2, 6, 0xFFFF3B30);
                 this.centeredScaled(g, String.valueOf(Math.min(9, ChessOnline.invites.size())), x + icon - 2, y - 1, 0.75F, -1);
             }
 
-            int partyInvites = target == PhoneUiBase.App.CONNECT4
+            int partyInvites = dest == PhoneUiBase.App.CONNECT4
                 ? FourOnline.invites.size()
-                : (target == PhoneUiBase.App.SKETCH ? Sketch.invites.size() : (target == PhoneUiBase.App.CARDS ? CardsOnline.invites.size() : 0));
+                : (dest == PhoneUiBase.App.SKETCH ? Sketch.invites.size() : (dest == PhoneUiBase.App.CARDS ? CardsOnline.invites.size() : 0));
             if (partyInvites > 0) {
                 circle(g, x + icon - 2, y + 2, 6, 0xFFFF3B30);
                 this.centeredScaled(g, String.valueOf(Math.min(9, partyInvites)), x + icon - 2, y - 1, 0.75F, -1);
             }
 
-            if (target == PhoneUiBase.App.STACKER && !Battle.invites.isEmpty()) {
+            if (dest == PhoneUiBase.App.STACKER && !Battle.invites.isEmpty()) {
                 circle(g, x + icon - 2, y + 2, 6, 0xFFFF3B30);
                 this.centeredScaled(g, String.valueOf(Math.min(9, Battle.invites.size())), x + icon - 2, y - 1, 0.75F, -1);
             }
@@ -416,7 +400,7 @@ abstract class GameScreens extends SiegeScreens {
         g.endScissor();
         int content = y + this.scroll - top0;
         this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top0)));
-        this.clipHits(firstHit, top0, bottom);
+        this.clipHits(fh, top0, bottom);
         if (content > bottom - top0) {
             int track = bottom - top0;
             int bar = Math.max(12, track * track / content);
@@ -696,7 +680,7 @@ abstract class GameScreens extends SiegeScreens {
         g.scissor(bx, by, bx + bw, by + bh);
         g.fill(bx, by, bx + bw, by + bh, 0xFF2B2B2E);
         int horizon = by + Math.round(bh * 0.3F);
-        int bottom = by + bh + Math.round(bh * 0.08F);
+        int yEnd = by + bh + Math.round(bh * 0.08F);
         int cx = bx + bw / 2;
         float laneW = bw * 0.27F;
 
@@ -706,7 +690,7 @@ abstract class GameScreens extends SiegeScreens {
         }
 
         for (int y = horizon; y < by + bh; y++) {
-            float s = (float)(y - horizon) / (bottom - horizon);
+            float s = (float)(y - horizon) / (yEnd - horizon);
             int half = Math.round(1.75F * laneW * s);
             int stone = lerpColor(0xFF141416, 0xFF55555A, s);
             g.fill(bx, y, cx - half, y + 1, stone);
@@ -719,7 +703,7 @@ abstract class GameScreens extends SiegeScreens {
         for (int i = 0; i < 24; i++) {
             float z = i * 2.0F - d0 % 2.0F;
             float s = runScale(z);
-            int y = runY(z, horizon, bottom);
+            int y = runY(z, horizon, yEnd);
             int half = Math.round(1.75F * laneW * s);
             int c = lerpColor(0xFF101012, 0xFF3C3C40, s);
             g.fill(bx, y, cx - half, y + 1, c);
@@ -732,7 +716,7 @@ abstract class GameScreens extends SiegeScreens {
         for (int i = 0; i < 40; i++) {
             float z = i * 1.5F - dist % 1.5F;
             float s = runScale(z);
-            int y = runY(z, horizon, bottom);
+            int y = runY(z, horizon, yEnd);
             if (y >= horizon) {
                 int th = Math.max(1, Math.round(0.18F * laneW * s));
 
@@ -745,7 +729,7 @@ abstract class GameScreens extends SiegeScreens {
         }
 
         for (int y = horizon; y < by + bh; y++) {
-            float s = (float)(y - horizon) / (bottom - horizon);
+            float s = (float)(y - horizon) / (yEnd - horizon);
             int rw = Math.max(1, Math.round(0.06F * laneW * s));
             int col = lerpColor(0xFF3A3A3A, 0xFFB0B0B5, s);
 
@@ -761,7 +745,7 @@ abstract class GameScreens extends SiegeScreens {
             float z = i * 8.0F - dist % 8.0F + 2.0F;
             if (!(z < -0.5F)) {
                 float s = runScale(z);
-                int y = runY(z, horizon, bottom);
+                int y = runY(z, horizon, yEnd);
                 int u = Math.max(1, Math.round(laneW * s));
                 int hx = Math.round(1.75F * laneW * s);
                 int post = Math.max(1, u / 5);
@@ -777,23 +761,23 @@ abstract class GameScreens extends SiegeScreens {
             }
         }
 
-        List<RunGame.Thing> list = new ArrayList<>(game.things());
-        list.sort((a, b) -> Float.compare(b.z, a.z));
+        List<RunGame.Thing> lst = new ArrayList<>(game.things());
+        lst.sort((a, b) -> Float.compare(b.z, a.z));
         boolean drewPlayer = false;
 
-        for (RunGame.Thing t : list) {
+        for (RunGame.Thing t : lst) {
             if (!drewPlayer && t.z < 0.0F) {
-                this.drawRunner(g, game, cx, laneW, horizon, bottom);
+                this.drawRunner(g, game, cx, laneW, horizon, yEnd);
                 drewPlayer = true;
             }
 
             if (!t.gone && !(t.z > 60.0F)) {
-                this.drawRunThing(g, t, cx, laneW, horizon, bottom);
+                this.drawRunThing(g, t, cx, laneW, horizon, yEnd);
             }
         }
 
         if (!drewPlayer) {
-            this.drawRunner(g, game, cx, laneW, horizon, bottom);
+            this.drawRunner(g, game, cx, laneW, horizon, yEnd);
         }
 
         for (int i = 0; i < 6; i++) {
@@ -804,13 +788,13 @@ abstract class GameScreens extends SiegeScreens {
         int y = by + bh + 3;
         g.textScaled(game.distance() + " m   Emeralds " + game.emeralds() + "   Best " + Math.max(Config.runBest, game.score()), bx, y, 0.6F, 0xFF9A9AA4);
         int pad = 14;
-        int size = 13;
+        int sz = 13;
         int bcx = this.sx + this.sw / 2;
         int bcy = y + 24;
-        this.arrowButton(g, Icons.BACK, bcx - pad, bcy, size, 0, () -> this.run.move(-1));
-        this.arrowButton(g, Icons.BACK, bcx, bcy - pad + 3, size, 1, () -> this.run.jump());
-        this.arrowButton(g, Icons.BACK, bcx + pad, bcy, size, 2, () -> this.run.move(1));
-        this.arrowButton(g, Icons.BACK, bcx, bcy + pad - 3, size, 3, () -> this.run.slide());
+        this.arrowButton(g, Icons.BACK, bcx - pad, bcy, sz, 0, () -> this.run.move(-1));
+        this.arrowButton(g, Icons.BACK, bcx, bcy - pad + 3, sz, 1, () -> this.run.jump());
+        this.arrowButton(g, Icons.BACK, bcx + pad, bcy, sz, 2, () -> this.run.move(1));
+        this.arrowButton(g, Icons.BACK, bcx, bcy + pad - 3, sz, 3, () -> this.run.slide());
         if (!game.started() && !game.over()) {
             roundRect(g, bx + 6, by + bh / 2 - 4, bw - 12, 36, 6, -804253678);
             this.centeredScaled(g, "A/D or arrows: change rails", this.sx + this.sw / 2, by + bh / 2, 0.65F, -1);
@@ -837,8 +821,8 @@ abstract class GameScreens extends SiegeScreens {
         return 4.0F / (Math.max(-1.5F, z) + 1.5F + 4.0F);
     }
 
-    private static int runY(float z, int horizon, int bottom) {
-        return Math.round(horizon + (bottom - horizon) * runScale(z));
+    private static int runY(float z, int horizon, int bot) {
+        return Math.round(horizon + (bot - horizon) * runScale(z));
     }
 
     private void drawRunner(Gfx g, RunGame game, int cx, float laneW, int horizon, int bottom) {
@@ -1046,13 +1030,13 @@ abstract class GameScreens extends SiegeScreens {
         for (int c : game.body()) {
             int x = bx + c % W * cell;
             int y = by + c / W * cell;
-            int color = lerpColor(0xFF34C759, 0xFF1E8C3E, n <= 1 ? 0.0F : (float)i / (n - 1));
+            int clr = lerpColor(0xFF34C759, 0xFF1E8C3E, n <= 1 ? 0.0F : (float)i / (n - 1));
             if (game.over()) {
-                color = lerpColor(color, 0xFF555555, 0.5F);
+                clr = lerpColor(clr, 0xFF555555, 0.5F);
             }
 
             int in = i == 0 ? 0 : Math.max(0, cell / 8);
-            g.fill(x + in, y + in, x + cell - in, y + cell - in, color);
+            g.fill(x + in, y + in, x + cell - in, y + cell - in, clr);
             i++;
         }
 
@@ -1075,13 +1059,13 @@ abstract class GameScreens extends SiegeScreens {
         int y = by + bh + 5;
         g.textScaled("Apples " + game.apples() + "   Best " + Math.max(Config.snakeBest, game.score()), bx, y, 0.6F, 0xFF9A9AA4);
         int pad = 14;
-        int size = 13;
+        int sz = 13;
         int cx = this.sx + this.sw / 2;
         int cy = y + 24;
-        this.arrowButton(g, Icons.BACK, cx - pad, cy, size, 0, () -> this.snake.turn(3));
-        this.arrowButton(g, Icons.BACK, cx, cy - pad + 3, size, 1, () -> this.snake.turn(0));
-        this.arrowButton(g, Icons.BACK, cx + pad, cy, size, 2, () -> this.snake.turn(1));
-        this.arrowButton(g, Icons.BACK, cx, cy + pad - 3, size, 3, () -> this.snake.turn(2));
+        this.arrowButton(g, Icons.BACK, cx - pad, cy, sz, 0, () -> this.snake.turn(3));
+        this.arrowButton(g, Icons.BACK, cx, cy - pad + 3, sz, 1, () -> this.snake.turn(0));
+        this.arrowButton(g, Icons.BACK, cx + pad, cy, sz, 2, () -> this.snake.turn(1));
+        this.arrowButton(g, Icons.BACK, cx, cy + pad - 3, sz, 3, () -> this.snake.turn(2));
         if (!game.started() && !game.over()) {
             roundRect(g, bx + 6, by + bh / 2 - 14, bw - 12, 28, 6, -804253678);
             this.centeredScaled(g, "Arrow keys or WASD", this.sx + this.sw / 2, by + bh / 2 - 9, 0.75F, -1);
@@ -1112,39 +1096,5 @@ abstract class GameScreens extends SiegeScreens {
             this.button(g, cx0 + 6, cy0 + ch - 20, half, 14, "Again", 0xFF2F7CF6, -1, this::startSnake);
             this.button(g, cx0 + 12 + half, cy0 + ch - 20, half, 14, "Done", 0xFF3A3A42, -1, this::goBack);
         }
-    }
-
-    public SnakeGame debugSnake() {
-        return this.snake;
-    }
-
-    public void debugSnakeStart(long seed) {
-        this.go(PhoneUiBase.App.SNAKE);
-        this.snake = new SnakeGame(seed);
-        this.snakeNanos = 0L;
-    }
-
-    public void debugSnakeKey(int key) {
-        this.snakeKey(key);
-    }
-
-    public FlapGame debugFlap() {
-        return this.flap;
-    }
-
-    public void debugFlapStart(long seed) {
-        this.go(PhoneUiBase.App.FLAP);
-        this.flap = new FlapGame(seed);
-        this.flapNanos = 0L;
-    }
-
-    public RunGame debugRun() {
-        return this.run;
-    }
-
-    public void debugRunStart(long seed) {
-        this.go(PhoneUiBase.App.RUN);
-        this.run = new RunGame(seed);
-        this.runNanos = 0L;
     }
 }

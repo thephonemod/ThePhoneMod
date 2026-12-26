@@ -14,11 +14,11 @@ public interface MCEFBrowser {
 
     GpuTextureView getTextureView();
 
-    void onMouseClicked(MouseButtonEvent event, boolean doubled);
+    void onMouseClicked(MouseButtonEvent evt, boolean doubled);
 
     void onMouseMoved(int x, int y);
 
-    void onMouseReleased(MouseButtonEvent event);
+    void onMouseReleased(MouseButtonEvent evt);
 
-    void resize(int width, int height);
+    void resize(int width, int hgt);
 }

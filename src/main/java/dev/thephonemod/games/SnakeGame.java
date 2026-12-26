@@ -208,8 +208,4 @@ public final class SnakeGame {
     public float progress() {
         return Math.min(1.0F, (float)this.acc / this.stepMs());
     }
-
-    public void debugApple(int x, int y) {
-        this.apple = y * 15 + x;
-    }
 }

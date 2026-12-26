@@ -36,7 +36,6 @@ public final class CardBattle {
     private final Random rnd;
     private float botThink;
     private int nextId;
-    public boolean debugBotOff;
 
     public CardBattle(List<String> deck, Map<String, Integer> yourLevels, List<String> botDeck, int botLevel, int botSkill, long seed) {
         this(deck, yourLevels, botDeck, Map.of(), botLevel, botSkill, false, seed);
@@ -101,13 +100,6 @@ public final class CardBattle {
     public boolean playCard(int side, String id, float x, float y) {
         int slot = this.hands.get(side).indexOf(id);
         return slot >= 0 && this.play(side, slot, x, y);
-    }
-
-    public Unit debugSpawn(String id, int side, float x, float y) {
-        Unit u = new Unit(Cards.card(id), side, x, y, 1, this.nextId++);
-        u.deploy = 0.0F;
-        this.units.add(u);
-        return u;
     }
 
     public long checksum() {
@@ -194,15 +186,15 @@ public final class CardBattle {
             Cards.Card c = Cards.card(hand.get(slot));
             if (c != null && !(this.mana[side] < c.cost()) && this.canDeploy(side, c, x, y)) {
                 this.mana[side] = this.mana[side] - c.cost();
-                int level = this.levelOf(side, c.id());
+                int lvl = this.levelOf(side, c.id());
                 if (c.kind() == Cards.Kind.SPELL) {
-                    this.spells.add(new Spell(c, side, x, y, level));
+                    this.spells.add(new Spell(c, side, x, y, lvl));
                 } else {
                     for (int i = 0; i < c.count(); i++) {
                         double a = c.count() == 1 ? 0.0 : (Math.PI * 2) * i / c.count();
                         float r = c.count() == 1 ? 0.0F : 0.45F;
                         this.units
-                            .add(new Unit(c, side, clampX(x + (float)StrictMath.cos(a) * r), y + (float)StrictMath.sin(a) * r, level, this.nextId++));
+                            .add(new Unit(c, side, clampX(x + (float)StrictMath.cos(a) * r), y + (float)StrictMath.sin(a) * r, lvl, this.nextId++));
                     }
                 }
 
@@ -281,7 +273,7 @@ public final class CardBattle {
 
             this.units.removeIf(u -> u.hp <= 0.0F);
             this.fx.removeIf(f -> this.time - f.at() > 0.35F);
-            if (!this.versus && !this.debugBotOff) {
+            if (!this.versus) {
                 this.botTurn();
             }
 
@@ -455,14 +447,14 @@ public final class CardBattle {
         }
     }
 
-    private void strike(Unit u, Object target, float tx, float ty) {
+    private void strike(Unit u, Object dest, float tx, float ty) {
         Cards.Card c = u.card;
         this.fx.add(new Fx(u.x, u.y, tx, ty, c.range() >= 1.5F ? 1 : 5, this.time));
-        if (target instanceof Tower t) {
+        if (dest instanceof Tower t) {
             t.hp = t.hp - Math.round(u.damage);
             t.hitFlash = 0.2F;
         } else {
-            Unit o = (Unit)target;
+            Unit o = (Unit)dest;
             if (c.splash() > 0.0F) {
                 for (Unit e : this.units) {
                     if (e.side != u.side
@@ -698,12 +690,12 @@ public final class CardBattle {
         public Object target;
         public final int id;
 
-        Unit(Cards.Card card, int side, float x, float y, int level, int id) {
+        Unit(Cards.Card card, int side, float x, float y, int lvl, int id) {
             this.card = card;
             this.side = side;
             this.x = x;
             this.y = y;
-            float s = Cards.scale(level);
+            float s = Cards.scale(lvl);
             this.hp = this.maxHp = card.hp() * s;
             this.damage = card.damage() * s;
             this.deploy = 1.0F;

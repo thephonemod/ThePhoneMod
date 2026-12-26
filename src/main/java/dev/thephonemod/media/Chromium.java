@@ -101,7 +101,6 @@ public final class Chromium {
         }
     }
 
-    // Why there can't be a browser on this computer, or null when there can
     public static String missing() {
         String p = platform();
         if (p == null || !SHA1.containsKey(p)) {
@@ -121,7 +120,6 @@ public final class Chromium {
         return state == State.READY || state == State.STARTING || missing() == null && Files.isRegularFile(folder(platform()).resolve(".installed"));
     }
 
-    // Gets Chromium going when it isn't, and tells what it's doing. null: it's ready
     public static String preparing() {
         switch (state) {
             case IDLE:
@@ -144,7 +142,6 @@ public final class Chromium {
         }
     }
 
-    // From 0 to 100 while it downloads, otherwise -1
     public static int downloaded() {
         return state == State.DOWNLOADING ? percent : -1;
     }
@@ -531,13 +528,6 @@ public final class Chromium {
         }
     }
 
-    public static String debugPages() {
-        Engine e = engine;
-        return e == null ? "no engine" : e.debug();
-    }
-
-    // AWT keeps the JVM alive once CEF has run, and Minecraft reports that as a crash after 15 s. Let the game stop first, then
-    // close CEF and exit.
     public static void onStopping() {
         if (state == State.IDLE) {
             return;
@@ -554,7 +544,6 @@ public final class Chromium {
                     }
                 }
 
-                // Another mod may still be finishing something of its own
                 for (int i = 0; i < 100 && othersRunning(); i++) {
                     Thread.sleep(100L);
                 }
@@ -597,9 +586,9 @@ public final class Chromium {
         private volatile String preload;
         private volatile int generation;
 
-        Player(String platform, String texture) {
+        Player(String platform, String tex) {
             this.platform = platform;
-            this.picture = new Images.LiveTexture(texture, true);
+            this.picture = new Images.LiveTexture(tex, true);
         }
 
         @Override
@@ -625,7 +614,7 @@ public final class Chromium {
         }
 
         @Override
-        public void open(String url, String referrer, int width, int height) {
+        public void open(String url, String referrer, int width, int hgt) {
             Engine.Page reuse;
             int gen;
             synchronized (this) {
@@ -644,7 +633,7 @@ public final class Chromium {
                 Chromium.THREAD.execute(() -> {
                     if (this.generation == gen) {
                         AtomicReference<Engine.Page> self = new AtomicReference<>();
-                        Engine.Page p = Chromium.engine.open(url, referrer, width, height, (argb, w, h) -> {
+                        Engine.Page p = Chromium.engine.open(url, referrer, width, hgt, (argb, w, h) -> {
                             if (this.page != null && this.page == self.get()) {
                                 this.picture.setArgb(argb, w, h);
                             }

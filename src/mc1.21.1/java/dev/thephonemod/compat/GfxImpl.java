@@ -20,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
-// Boxes and text are collected and only drawn when something else comes along
 final class GfxImpl implements Gfx {
     private static final int FULL = 15728880;
     private final GuiGraphics g;
@@ -35,7 +34,6 @@ final class GfxImpl implements Gfx {
         g.flush();
     }
 
-    // Items in the hotbar would otherwise stick out through the phone
     static void onTop(GuiGraphics g, Consumer<Gfx> what) {
         g.flush();
         clearDepth();
@@ -61,18 +59,17 @@ final class GfxImpl implements Gfx {
         int left = Math.min(x1, x2);
         int right = Math.max(x1, x2);
         int top = Math.min(y1, y2);
-        int bottom = Math.max(y1, y2);
+        int bot = Math.max(y1, y2);
         Matrix4f m = this.g.pose().last().pose();
         VertexConsumer v = this.g.bufferSource().getBuffer(RenderType.gui());
         v.addVertex(m, left, top, 0.0F).setColor(argb);
-        v.addVertex(m, left, bottom, 0.0F).setColor(argb);
-        v.addVertex(m, right, bottom, 0.0F).setColor(argb);
+        v.addVertex(m, left, bot, 0.0F).setColor(argb);
+        v.addVertex(m, right, bot, 0.0F).setColor(argb);
         v.addVertex(m, right, top, 0.0F).setColor(argb);
     }
 
     @Override
     public void text(String s, int x, int y, int argb) {
-        // The font turns nearly invisible colors into solid ones
         if (s == null || argb >>> 24 < 4) {
             return;
         }
@@ -154,8 +151,8 @@ final class GfxImpl implements Gfx {
     }
 
     @Override
-    public void item(Object stack, int x, int y) {
-        ItemStack st = (ItemStack)stack;
+    public void item(Object stk, int x, int y) {
+        ItemStack st = (ItemStack)stk;
         this.g.flush();
         this.g.renderItem(st, x, y);
         this.g.renderItemDecorations(Minecraft.getInstance().font, st, x, y);

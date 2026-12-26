@@ -32,16 +32,16 @@ final class Hooks {
         });
     }
 
-    static void addToMenus(Predicate<Screen> where, String label, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
+    static void addToMenus(Predicate<Screen> where, String lab, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
         ScreenEvents.AFTER_INIT.register((AfterInit)(mc, screen, w, h) -> {
             if (where.test(screen)) {
-                Screens.getButtons(screen).add(Button.builder(Component.literal(label), b -> open.run()).bounds(4, 4, 50, 20).build());
+                Screens.getButtons(screen).add(Button.builder(Component.literal(lab), b -> open.run()).bounds(4, 4, 50, 20).build());
                 ScreenKeyboardEvents.afterKeyPress(screen).register((AfterKeyPress)(s, k, scancode, mods) -> {
                     if (key.matches(k, scancode)) {
                         open.run();
                     }
                 });
-                ScreenEvents.afterRender(screen).register((AfterRender)(s, g, mx, my, delta) -> GfxImpl.onTop(g, draw));
+                ScreenEvents.afterRender(screen).register((AfterRender)(s, g, mx, my, dlt) -> GfxImpl.onTop(g, draw));
             }
         });
     }

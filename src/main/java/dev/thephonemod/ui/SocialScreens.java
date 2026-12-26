@@ -53,8 +53,8 @@ abstract class SocialScreens extends SweeperScreens {
             String name = me ? ThePhoneMod.relay.myName : PhoneData.nick(this.channelId, c != null ? c.name() : this.channelName);
             int color = c != null && (c.color() & 16777215) != 0 ? c.color() : (me ? Config.cardColor : avatarColor(this.channelId));
             int top = this.header(g, "", true);
-            int bottom = this.sy + this.sh - 10;
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
+            int bot = this.sy + this.sh - 10;
+            g.scissor(this.sx, top, this.sx + this.sw, bot);
             int firstHit = this.hits.size();
             int y = top - this.scroll;
             g.fill(this.sx, y, this.sx + this.sw, y + 26, color);
@@ -195,9 +195,9 @@ abstract class SocialScreens extends SweeperScreens {
             }
 
             g.endScissor();
-            int content = y + this.scroll - top;
-            this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
-            this.clipHits(firstHit, top, bottom);
+            int cont = y + this.scroll - top;
+            this.scroll = Math.max(0, Math.min(this.scroll, cont - (bot - top)));
+            this.clipHits(firstHit, top, bot);
         }
     }
 
@@ -244,7 +244,7 @@ abstract class SocialScreens extends SweeperScreens {
         g.textScaled("BIO", x, y, 0.6F, 0xFF5E5E68);
         y += 7;
         roundRect(g, x, y, w, 34, 5, this.focused == this.bioField ? 0xFF2A2A34 : 0xFF202027);
-        List<String> lines = this.wrap(
+        List<String> lns = this.wrap(
             this.bioField.get() + (this.focused == this.bioField && System.currentTimeMillis() / 500L % 2L == 0L ? "_" : ""), (int)((w - 8) / 0.65F)
         );
         if (this.bioField.get().isEmpty() && this.focused != this.bioField) {
@@ -253,8 +253,8 @@ abstract class SocialScreens extends SweeperScreens {
 
         int ly = y + 3;
 
-        for (int i = Math.max(0, lines.size() - 4); i < lines.size(); i++) {
-            g.textScaled(lines.get(i), x + 4, ly, 0.65F, -1);
+        for (int i = Math.max(0, lns.size() - 4); i < lns.size(); i++) {
+            g.textScaled(lns.get(i), x + 4, ly, 0.65F, -1);
             ly += 7;
         }
 
@@ -310,21 +310,5 @@ abstract class SocialScreens extends SweeperScreens {
         } else {
             return false;
         }
-    }
-
-    public void debugChannel(UUID id, String name) {
-        this.openChannel(id, name);
-    }
-
-    public void debugEditCard(String bio, String pronouns, String link, int color) {
-        this.openCardEditor();
-        this.bioField.set(bio);
-        this.pronounsField.set(pronouns);
-        this.linkField.set(link);
-        this.cardColorEdit = color;
-    }
-
-    public void debugSaveCard() {
-        this.saveCard();
     }
 }

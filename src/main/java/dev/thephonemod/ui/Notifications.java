@@ -29,21 +29,21 @@ public final class Notifications {
         this.missed.clear();
     }
 
-    private void miss(Kind kind, String title, String body, String key) {
+    private void miss(Kind kind, String ttl, String bdy, String key) {
         if (key != null) {
             this.missed.removeIf(n -> key.equals(n.key));
         }
 
-        this.missed.add(0, new Missed(kind, title, body == null ? "" : body, System.currentTimeMillis(), key));
+        this.missed.add(0, new Missed(kind, ttl, bdy == null ? "" : bdy, System.currentTimeMillis(), key));
 
         while (this.missed.size() > 20) {
             this.missed.remove(this.missed.size() - 1);
         }
     }
 
-    public void post(Kind kind, String title, String body, String key) {
+    public void post(Kind kind, String ttl, String bdy, String key) {
         if (Config.notifications && (!Compat.phoneOpen() || ThePhoneMod.ui().locked())) {
-            this.miss(kind, title, body == null || Config.filterEntries().isEmpty() ? body : ChatFilter.maskAny(body, Config.filterEntries()), key);
+            this.miss(kind, ttl, bdy == null || Config.filterEntries().isEmpty() ? bdy : ChatFilter.maskAny(bdy, Config.filterEntries()), key);
         }
 
         if (Config.notifications && !Presence.dnd()) {
@@ -51,16 +51,12 @@ public final class Notifications {
                 this.queue.removeIf(n -> key.equals(n.key));
             }
 
-            if (body != null && !Config.filterEntries().isEmpty()) {
-                body = ChatFilter.maskAny(body, Config.filterEntries());
+            if (bdy != null && !Config.filterEntries().isEmpty()) {
+                bdy = ChatFilter.maskAny(bdy, Config.filterEntries());
             }
 
-            this.queue.add(new Notification(kind, title, body, System.currentTimeMillis(), key));
+            this.queue.add(new Notification(kind, ttl, bdy, System.currentTimeMillis(), key));
         }
-    }
-
-    public int debugCount() {
-        return this.queue.size();
     }
 
     public void render(Gfx g, int topOffset) {
@@ -85,13 +81,13 @@ public final class Notifications {
                     PhoneUi.roundRect(g, x + 6, by + 6, 20, 20, 5, fade(n.kind.color, alpha));
                     Icons.centered(g, n.kind.icon, x + 16, by + 16, 12.0F, fade(-1, alpha));
                     int textX = x + 32;
-                    int textW = w - 38;
+                    int txtW = w - 38;
                     String app = n.kind.app;
                     String when = age < 60000L ? "now" : age / 60000L + "m";
                     g.textScaled(app, textX, by + 4, 0.6F, fade(0xFF9A9AA4, alpha));
                     g.textScaled(when, x + w - 6 - font.width(when) * 0.6F, by + 4, 0.6F, fade(0xFF9A9AA4, alpha));
-                    g.text(ellipsize(font, n.title, textW), textX, by + 11, fade(-1, alpha));
-                    g.textScaled(ellipsize(font, n.body, (int)(textW / 0.75F)), textX, by + 22, 0.75F, fade(0xFFCCCCD4, alpha));
+                    g.text(ellipsize(font, n.title, txtW), textX, by + 11, fade(-1, alpha));
+                    g.textScaled(ellipsize(font, n.body, (int)(txtW / 0.75F)), textX, by + 22, 0.75F, fade(0xFFCCCCD4, alpha));
                     y += 36;
                 }
 
@@ -141,9 +137,9 @@ public final class Notifications {
         final int color;
         final String app;
 
-        Kind(String[] icon, int color, String app) {
-            this.icon = icon;
-            this.color = color;
+        Kind(String[] ico, int col, String app) {
+            this.icon = ico;
+            this.color = col;
             this.app = app;
         }
     }

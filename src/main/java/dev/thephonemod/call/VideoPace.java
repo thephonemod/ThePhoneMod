@@ -3,7 +3,6 @@ package dev.thephonemod.call;
 import dev.thephonemod.Config;
 import dev.thephonemod.ThePhoneMod;
 
-// Keeps outgoing video within the connection's upload. Otherwise frames queue up and block voice and game traffic.
 public final class VideoPace {
     private static final double[] MOST = {220_000, 400_000, 700_000, 1_250_000};
     private static final double LEAST = 30_000;
@@ -20,7 +19,6 @@ public final class VideoPace {
     private static int tooBig;
     private static int small;
     private static int cuts;
-    // What turned out to be too much for the line. Below it the budget grows fast again, near it slowly
     private static double ceiling;
     private static long ceilingAt;
     private static long lastTrouble;
@@ -86,23 +84,23 @@ public final class VideoPace {
         return Math.min(sharp, most);
     }
 
-    public static synchronized void sent(int bytes, float most, Config.VideoQuality chosen) {
-        saved -= bytes;
+    public static synchronized void sent(int raw, float most, Config.VideoQuality chosen) {
+        saved -= raw;
         double want = budget / Math.max(5, Math.min(SMOOTH_FPS, Config.videoFps));
-        if (bytes > want * 1.1) {
+        if (raw > want * 1.1) {
             small = 0;
             if (sharp > 0.42F) {
-                sharp = Math.max(0.42F, sharp - (bytes > want * 1.6 ? 0.05F : 0.02F));
-            } else if (bytes > want * 1.35 && ++tooBig >= 8 && level > 0) {
+                sharp = Math.max(0.42F, sharp - (raw > want * 1.6 ? 0.05F : 0.02F));
+            } else if (raw > want * 1.35 && ++tooBig >= 8 && level > 0) {
                 level--;
                 tooBig = 0;
                 sharp = 0.55F;
             }
-        } else if (bytes < want * 0.85) {
+        } else if (raw < want * 0.85) {
             tooBig = 0;
             if (sharp < most) {
                 sharp = Math.min(most, sharp + 0.01F);
-            } else if (level < chosen.ordinal() && bytes < want * 0.5 && ++small >= 40) {
+            } else if (level < chosen.ordinal() && raw < want * 0.5 && ++small >= 40) {
                 level++;
                 small = 0;
                 sharp = 0.55F;
@@ -120,7 +118,6 @@ public final class VideoPace {
         }
     }
 
-    // delay over normal in ms. Pauses until the queue has drained, then continues smaller.
     public static synchronized void late(int ms) {
         long now = System.currentTimeMillis();
         boolean twice = lateBefore > LATE_MS / 2;
@@ -129,7 +126,6 @@ public final class VideoPace {
             lastCut = Math.min(lastCut, now - 800L);
             cut(ms > 900 ? 0.55 : ms > 450 ? 0.7 : 0.82, ms < 4000);
             holdUntil = now + Math.min(1500L, ms - 80L);
-            // The next answers were already on their way and still tell of the same queue
             settledAt = now + Math.min(3000L, ms) + 700L;
         }
     }
@@ -139,7 +135,6 @@ public final class VideoPace {
         if (now - lastCut >= 800L) {
             lastCut = now;
             if (measured || now - lastTrouble > 3000L) {
-                // Could be a dropped connection, which says nothing about bandwidth
                 ceiling = Math.min(ceiling, budget);
                 ceilingAt = now;
             }
@@ -151,9 +146,5 @@ public final class VideoPace {
                 ThePhoneMod.LOG.info("The Phone Mod: the connection can't keep up with the video, making it smaller");
             }
         }
-    }
-
-    public static synchronized String debugStats() {
-        return Math.round(budget / 1000.0) + " kB/s, " + Config.VideoQuality.values()[level] + " at " + Math.round(sharp * 100.0F) + "%, " + cuts + " cuts";
     }
 }

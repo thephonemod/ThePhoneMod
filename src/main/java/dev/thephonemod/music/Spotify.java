@@ -35,8 +35,7 @@ public final class Spotify {
     static final String REDIRECT = "http://127.0.0.1:43819/callback";
     private static final String SCOPES = "playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state user-library-read user-library-modify playlist-modify-private playlist-modify-public";
     private static final String REAL_API = "https://api.spotify.com/v1/";
-    private static String API = "https://api.spotify.com/v1/";
-    private static boolean fake;
+    private static final String API = "https://api.spotify.com/v1/";
     public static final int MAX_SET = 20;
     public static String nowUri = "";
     public static String nowImage = "";
@@ -76,8 +75,8 @@ public final class Spotify {
     private Spotify() {
     }
 
-    public static boolean allowed(String action) {
-        return !disallows.contains(action);
+    public static boolean allowed(String act) {
+        return !disallows.contains(act);
     }
 
     public static boolean canEdit() {
@@ -221,11 +220,11 @@ public final class Spotify {
     }
 
     public static boolean offered() {
-        return fake || !Google.spotifyClientId.isEmpty();
+        return !Google.spotifyClientId.isEmpty();
     }
 
     public static boolean signedIn() {
-        return fake || !Accounts.get("spotify.refresh").isEmpty();
+        return !Accounts.get("spotify.refresh").isEmpty();
     }
 
     public static boolean active() {
@@ -293,7 +292,7 @@ public final class Spotify {
         server = null;
     }
 
-    private static void listen(ServerSocket srv, String state, String verifier, String client) {
+    private static void listen(ServerSocket srv, String st, String verifier, String client) {
         try {
             while (!srv.isClosed()) {
                 try (Socket s = srv.accept()) {
@@ -307,14 +306,14 @@ public final class Spotify {
                     }
 
                     String[] parts = line.toString().split(" ");
-                    String path = parts.length > 1 ? parts[1] : "";
-                    if (!path.startsWith("/callback")) {
+                    String where = parts.length > 1 ? parts[1] : "";
+                    if (!where.startsWith("/callback")) {
                         reply(s.getOutputStream(), 404, "Not here.");
                         continue;
                     }
 
-                    Map<String, String> q = query(path);
-                    boolean ok = state.equals(q.get("state")) && q.containsKey("code");
+                    Map<String, String> q = query(where);
+                    boolean ok = st.equals(q.get("state")) && q.containsKey("code");
                     reply(
                         s.getOutputStream(),
                         200,
@@ -364,9 +363,9 @@ public final class Spotify {
         return m;
     }
 
-    private static void reply(OutputStream out, int code, String text) throws Exception {
+    private static void reply(OutputStream out, int code, String str) throws Exception {
         String html = "<!doctype html><meta charset=utf-8><title>The Phone Mod</title><body style=\"font-family:sans-serif;background:#111;color:#eee;padding:40px\"><h2>The Phone Mod</h2><p>"
-            + text.replace("<", "&lt;")
+            + str.replace("<", "&lt;")
             + "</p>";
         byte[] b = html.getBytes(StandardCharsets.UTF_8);
         out.write(
@@ -436,52 +435,48 @@ public final class Spotify {
     }
 
     private static void token(Consumer<String> then) {
-        if (fake) {
-            then.accept("test-token");
-        } else {
-            String t = Accounts.get("spotify.token");
+        String t = Accounts.get("spotify.token");
 
-            long exp;
-            try {
-                exp = Long.parseLong(Accounts.get("spotify.expires"));
-            } catch (NumberFormatException e) {
-                exp = 0L;
-            }
+        long exp;
+        try {
+            exp = Long.parseLong(Accounts.get("spotify.expires"));
+        } catch (NumberFormatException e) {
+            exp = 0L;
+        }
 
-            if (!t.isEmpty() && System.currentTimeMillis() < exp) {
-                then.accept(t);
-            } else if (signedIn() && offered()) {
-                Web.post(
-                    "https://accounts.spotify.com/api/token",
-                    "application/x-www-form-urlencoded",
-                    Web.form(Map.of("grant_type", "refresh_token", "refresh_token", Accounts.get("spotify.refresh"), "client_id", Google.spotifyClientId)),
-                    Map.of(),
-                    r -> {
-                        if (r.ok()) {
-                            save(r.json());
-                            then.accept(Accounts.get("spotify.token"));
-                        } else {
-                            if (r.status() == 400) {
-                                signOut();
-                                error = "Your Spotify sign-in expired - connect again";
-                            }
-
-                            then.accept("");
+        if (!t.isEmpty() && System.currentTimeMillis() < exp) {
+            then.accept(t);
+        } else if (signedIn() && offered()) {
+            Web.post(
+                "https://accounts.spotify.com/api/token",
+                "application/x-www-form-urlencoded",
+                Web.form(Map.of("grant_type", "refresh_token", "refresh_token", Accounts.get("spotify.refresh"), "client_id", Google.spotifyClientId)),
+                Map.of(),
+                r -> {
+                    if (r.ok()) {
+                        save(r.json());
+                        then.accept(Accounts.get("spotify.token"));
+                    } else {
+                        if (r.status() == 400) {
+                            signOut();
+                            error = "Your Spotify sign-in expired - connect again";
                         }
+
+                        then.accept("");
                     }
-                );
-            } else {
-                then.accept("");
-            }
+                }
+            );
+        } else {
+            then.accept("");
         }
     }
 
-    private static void api(String method, String path, String json, Consumer<Web.Reply> done) {
+    private static void api(String method, String pth, String json, Consumer<Web.Reply> done) {
         token(t -> {
             if (t.isEmpty()) {
                 done.accept(new Web.Reply(0, "Not connected to Spotify"));
             } else {
-                Web.request(method, API + path, json, Map.of("Authorization", "Bearer " + t), done);
+                Web.request(method, API + pth, json, Map.of("Authorization", "Bearer " + t), done);
             }
         });
     }
@@ -555,20 +550,20 @@ public final class Spotify {
         }
     }
 
-    private static void startPlayback(String body) {
-        api("PUT", "me/player/play", body, r -> {
+    private static void startPlayback(String bdy) {
+        api("PUT", "me/player/play", bdy, r -> {
             if (r.status() == 404) {
                 api("GET", "me/player/devices", "", d -> {
-                    JsonArray list = d.ok() ? Web.arr(d.json(), "devices") : new JsonArray();
-                    if (!list.isEmpty()) {
+                    JsonArray all = d.ok() ? Web.arr(d.json(), "devices") : new JsonArray();
+                    if (!all.isEmpty()) {
                         hadDevice = true;
                     }
 
-                    if (list.isEmpty()) {
+                    if (all.isEmpty()) {
                         error = "Open the Spotify app on this computer (or your phone) first, then try again";
                     } else {
-                        String id = Web.str(list.get(0).getAsJsonObject(), "id", "");
-                        api("PUT", "me/player/play?device_id=" + Web.enc(id), body, rr -> after(rr));
+                        String id = Web.str(all.get(0).getAsJsonObject(), "id", "");
+                        api("PUT", "me/player/play?device_id=" + Web.enc(id), bdy, rr -> after(rr));
                     }
                 });
             } else {
@@ -700,9 +695,9 @@ public final class Spotify {
         }
     }
 
-    public static void search(String q, int type) {
+    public static void search(String q, int typ) {
         long id = ++ask;
-        searchType = Math.max(0, Math.min(3, type));
+        searchType = Math.max(0, Math.min(3, typ));
         lastQuery = q;
         closeAllPages();
         MusicLibrary.searched("sp", q);
@@ -760,7 +755,7 @@ public final class Spotify {
         return String.join(", ", names);
     }
 
-    private static Item item(JsonObject o, String type, String fallbackImage) {
+    private static Item item(JsonObject o, String typ, String fallbackImage) {
         String uri = Web.str(o, "uri", "");
         if (uri.isEmpty()) {
             return null;
@@ -774,13 +769,13 @@ public final class Spotify {
         if (img.isEmpty()) {
             img = fallbackImage;
         }
-        String sub = switch (type) {
+        String sub = switch (typ) {
             case "track" -> artists(o);
             case "album" -> "Album · " + artists(o);
             case "artist" -> "Artist";
             default -> "Playlist · " + Web.str(Web.obj(o, "owner"), "display_name", "");
         };
-        return new Item(type, uri, Web.str(o, "name", ""), sub, img);
+        return new Item(typ, uri, Web.str(o, "name", ""), sub, img);
     }
 
     public static void open(Item it) {
@@ -842,14 +837,14 @@ public final class Spotify {
         Page p = page;
         if (p != null && !p.loading && p.more()) {
             p.loading = true;
-            String path = p.next.startsWith(API) ? p.next.substring(API.length()) : p.next;
+            String pth = p.next.startsWith(API) ? p.next.substring(API.length()) : p.next;
             p.next = "";
-            tracks(p, path);
+            tracks(p, pth);
         }
     }
 
-    private static void tracks(Page p, String path) {
-        api("GET", path, "", r -> addTracks(p, r));
+    private static void tracks(Page p, String where) {
+        api("GET", where, "", r -> addTracks(p, r));
     }
 
     private static void addTracks(Page p, Web.Reply r) {
@@ -895,15 +890,15 @@ public final class Spotify {
         }
     }
 
-    public static void playTrack(List<Item> list, int idx, Item context) {
-        if (idx >= 0 && idx < list.size()) {
+    public static void playTrack(List<Item> lst, int idx, Item context) {
+        if (idx >= 0 && idx < lst.size()) {
             Music.stop();
-            String song = list.get(idx).uri().replace("\"", "");
+            String song = lst.get(idx).uri().replace("\"", "");
             if (context == null || !context.type().equals("album") && !context.type().equals("playlist")) {
                 List<String> uris = new ArrayList<>();
 
-                for (int i = idx; i < list.size() && uris.size() < 50; i++) {
-                    uris.add(list.get(i).uri());
+                for (int i = idx; i < lst.size() && uris.size() < 50; i++) {
+                    uris.add(lst.get(i).uri());
                 }
 
                 playUris(uris);
@@ -937,20 +932,6 @@ public final class Spotify {
                 done.accept(r.ok() ? null : r.error());
             }
         });
-    }
-
-    public static void debugFake(String base) {
-        if (System.getProperty("thephonemod.selftest") != null) {
-            fake = base != null;
-            API = fake ? base : "https://api.spotify.com/v1/";
-            error = "";
-            if (!fake) {
-                playlists.clear();
-                results.clear();
-                closeAllPages();
-                nowTitle = null;
-            }
-        }
     }
 
     public record Item(String type, String uri, String name, String sub, String image) {

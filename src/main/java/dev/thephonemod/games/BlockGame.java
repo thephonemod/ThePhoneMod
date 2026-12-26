@@ -185,7 +185,7 @@ public final class BlockGame {
                 }
             }
 
-            int lines = this.lastRows.size() + this.lastCols.size();
+            int lns = this.lastRows.size() + this.lastCols.size();
 
             for (int r : this.lastRows) {
                 for (int c = 0; c < 8; c++) {
@@ -199,10 +199,10 @@ public final class BlockGame {
                 }
             }
 
-            if (lines > 0) {
+            if (lns > 0) {
                 this.streak++;
-                this.linesCleared += lines;
-                this.score = this.score + 10 * lines * lines * this.streak;
+                this.linesCleared += lns;
+                this.score = this.score + 10 * lns * lns * this.streak;
                 this.lastClearAt = System.currentTimeMillis();
             } else {
                 this.streak = 0;
@@ -224,15 +224,6 @@ public final class BlockGame {
         } else {
             return false;
         }
-    }
-
-    public void debugSetTray(int i, String shape, int color) {
-        this.tray[i] = parse(shape, color);
-        this.over = false;
-    }
-
-    public void debugSet(int x, int y, int color) {
-        this.board[y][x] = color;
     }
 
     public record Piece(int[][] cells, int color) {

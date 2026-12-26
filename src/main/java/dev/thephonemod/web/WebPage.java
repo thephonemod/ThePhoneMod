@@ -21,35 +21,34 @@ public final class WebPage implements Engine.Events {
     private static final String CHROME = "146";
     private static final String PHONE = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + CHROME + ".0.0.0 Mobile Safari/537.36";
     private static final String COMPUTER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + CHROME + ".0.0.0 Safari/537.36";
-    // Speed left after a second of rolling: what UIScrollView calls the normal deceleration rate, 0.998 each millisecond
     private static final double DRAG = -1000.0 * Math.log(0.998);
     private static String agent;
     private static String inPage;
 
     public interface Host {
-        void picture(int[] argb, int width, int height);
+        void picture(int[] argb, int width, int hgt);
 
         void popup(String url, boolean asked);
 
-        void dialog(int kind, String from, String message, String preset, BiConsumer<Boolean, String> answer);
+        void dialog(int kind, String from, String msg, String preset, BiConsumer<Boolean, String> ans);
 
         void dialogGone();
 
         void fullscreen(boolean on);
 
-        void download(String url, String name, String type, long size, Consumer<String> answer);
+        void download(String url, String name, String type, long sz, Consumer<String> ans);
 
-        void downloading(int id, String url, String path, long done, long size, int state);
+        void downloading(int id, String url, String where, long done, long sz, int st);
 
-        void files(boolean many, List<String> kinds, Consumer<List<String>> answer);
+        void files(boolean many, List<String> kinds, Consumer<List<String>> resp);
 
         void signIn(String host, String realm, BiConsumer<String, String> answer);
 
         void pick(Pick pick);
 
-        void share(String url, String text, String title);
+        void share(String url, String text, String heading);
 
-        void mic(int state);
+        void mic(int st);
 
         void started(String url);
 
@@ -77,7 +76,6 @@ public final class WebPage implements Engine.Events {
     private volatile double wide;
     private volatile double high;
     private volatile double sharp;
-    // Points to one pixel of the page
     private volatile double factor = 1.0;
     private volatile Integer world;
 
@@ -85,7 +83,6 @@ public final class WebPage implements Engine.Events {
     public volatile String title = "";
     public volatile String icon = "";
     public volatile Spot spot;
-    // loading, interactive or complete
     public volatile String stage = "";
     public volatile boolean started;
     public volatile double scrollY;
@@ -94,7 +91,6 @@ public final class WebPage implements Engine.Events {
     public volatile int topColor = -1;
     public volatile int paper = -1;
     public volatile int editing;
-    // 0 nothing to read, 1 the page has an article, 2 it's shown in Reader
     public volatile int reader;
     public volatile boolean sound;
     public volatile boolean fingerPulls;
@@ -212,7 +208,6 @@ public final class WebPage implements Engine.Events {
         return Math.max(1, (int)Math.round(points / this.factor));
     }
 
-    // Desktop pages get a wide viewport and are scaled down
     private void shape() {
         this.factor = this.desktop ? Math.min(1.0, this.wide / DESKTOP_WIDTH) * this.zoom : this.zoom;
     }
@@ -281,10 +276,10 @@ public final class WebPage implements Engine.Events {
 
     public void call(String method, JsonObject params, Consumer<JsonObject> then) {
         String p = params == null ? "{}" : ascii(params.toString());
-        this.run(t -> t.call(method, p, then == null ? null : answer -> {
+        this.run(t -> t.call(method, p, then == null ? null : resp -> {
             JsonObject o = null;
             try {
-                o = answer == null ? null : JsonParser.parseString(answer).getAsJsonObject();
+                o = resp == null ? null : JsonParser.parseString(resp).getAsJsonObject();
             } catch (RuntimeException ignored) {
             }
 
@@ -292,7 +287,6 @@ public final class WebPage implements Engine.Events {
         }));
     }
 
-    // Non-ASCII gets mangled on the way to CEF, so escape it
     static String ascii(String json) {
         StringBuilder b = null;
 
@@ -379,11 +373,9 @@ public final class WebPage implements Engine.Events {
         }
     }
 
-    // The isolated world's context id can change after some navigations
     private void find(int first, int tried, String js, Consumer<String> then, boolean again) {
         int id = first - tried;
         if (tried > 40 || id < 1) {
-            // agent.js is missing in this one
             this.call("Runtime.evaluate", json("expression", this.agent(), "contextId", first), o -> {
                 this.world = first;
                 this.evaluate(first, js, then, again);
@@ -413,7 +405,6 @@ public final class WebPage implements Engine.Events {
     }
 
     private void evaluate(Integer world, String js, Consumer<String> then, boolean again) {
-        // The answer comes back in basic characters only, for the same reason
         String plain = "(v=>typeof v==='string'?encodeURIComponent(v.toWellFormed?v.toWellFormed():v):null)(" + js + ")";
         this.call("Runtime.evaluate", json("expression", plain, "returnByValue", true, "contextId", world), o -> {
             if (o == null && again) {
@@ -536,7 +527,6 @@ public final class WebPage implements Engine.Events {
                 } else if (data.startsWith("/9j/") || data.startsWith("iVBORw0KGgo")) {
                     then.accept(bytes(data));
                 } else {
-                    // WebP and the like: Chromium can read them, Java can't
                     String js = "(async()=>{const s=atob('" + data.replaceAll("[^A-Za-z0-9+/=]", "") + "'),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);"
                         + "const b=await createImageBitmap(new Blob([a])),c=document.createElement('canvas'),k=Math.min(1,2048/Math.max(b.width,b.height));"
                         + "c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/png').split(',')[1]})()";
@@ -856,11 +846,11 @@ public final class WebPage implements Engine.Events {
         return this.rolling != null;
     }
 
-    private void roll(double x, double y, double speed) {
+    private void roll(double x, double y, double spd) {
         Roll r = new Roll();
         r.x = x;
         r.y = y;
-        r.speed = speed;
+        r.speed = spd;
         this.rolling = r;
         Thread t = new Thread(() -> this.keepRolling(r), "The Phone Mod scrolling");
         t.setDaemon(true);
@@ -995,9 +985,8 @@ public final class WebPage implements Engine.Events {
         this.call("Input.insertText", json("text", text), null);
     }
 
-    // modifiers: 1 Alt, 2 Control, 4 Command, 8 Shift
-    public void key(String key, String code, int number, int modifiers, String text, String command) {
-        JsonObject o = json("type", text == null ? "rawKeyDown" : "keyDown", "key", key, "code", code, "windowsVirtualKeyCode", number, "nativeVirtualKeyCode", number, "modifiers", modifiers, "text", text, "unmodifiedText", text);
+    public void key(String key, String code, int number, int modifiers, String txt, String command) {
+        JsonObject o = json("type", txt == null ? "rawKeyDown" : "keyDown", "key", key, "code", code, "windowsVirtualKeyCode", number, "nativeVirtualKeyCode", number, "modifiers", modifiers, "text", txt, "unmodifiedText", txt);
         if (command != null) {
             JsonArray a = new JsonArray();
             a.add(command);
@@ -1078,20 +1067,19 @@ public final class WebPage implements Engine.Events {
     }
 
     @Override
-    public void message(String text) {
-        // Pages can log too, only our script knows the key
-        if (!text.startsWith(this.key)) {
+    public void message(String txt) {
+        if (!txt.startsWith(this.key)) {
             return;
         }
 
-        int bar = text.indexOf('|');
+        int bar = txt.indexOf('|');
         if (bar < 0) {
             return;
         }
 
-        String kind = text.substring(this.key.length(), bar);
+        String kind = txt.substring(this.key.length(), bar);
         try {
-            this.message(kind, bar + 1 == text.length() ? null : JsonParser.parseString(text.substring(bar + 1)));
+            this.message(kind, bar + 1 == txt.length() ? null : JsonParser.parseString(txt.substring(bar + 1)));
         } catch (RuntimeException ignored) {
         }
     }
@@ -1212,18 +1200,18 @@ public final class WebPage implements Engine.Events {
     }
 
     @Override
-    public void download(String url, String name, String type, long size, Consumer<String> answer) {
-        this.host.download(url, name, type, size, path -> this.engine.execute(() -> answer.accept(path)));
+    public void download(String url, String name, String typ, long size, Consumer<String> ans) {
+        this.host.download(url, name, typ, size, where -> this.engine.execute(() -> ans.accept(where)));
     }
 
     @Override
-    public void downloading(int id, String url, String path, long done, long size, int state) {
-        this.host.downloading(id, url, path, done, size, state);
+    public void downloading(int id, String url, String where, long done, long size, int st) {
+        this.host.downloading(id, url, where, done, size, st);
     }
 
     @Override
-    public void files(boolean many, List<String> kinds, Consumer<List<String>> answer) {
-        this.host.files(many, kinds, l -> this.engine.execute(() -> answer.accept(l)));
+    public void files(boolean many, List<String> kinds, Consumer<List<String>> ans) {
+        this.host.files(many, kinds, l -> this.engine.execute(() -> ans.accept(l)));
     }
 
     @Override

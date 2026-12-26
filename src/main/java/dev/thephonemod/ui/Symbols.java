@@ -64,37 +64,37 @@ final class Symbols {
         return Math.round(v * ps) / ps;
     }
 
-    static void icon(Gfx g, String name, float cx, float cy, float size, int color) {
+    static void icon(Gfx g, String name, float cx, float cy, float size, int col) {
         int n = Math.max(4, Math.round(size * ps));
         Images.LiveTexture t = sprite(name + n, n, n, p -> {
             p.scale(n / 24.0, n / 24.0);
             p.setStroke(new BasicStroke(Math.max(1.9F, 24.0F / n * 1.05F), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             shape(p, name);
         });
-        if (t != null && color >>> 24 != 0) {
+        if (t != null && col >>> 24 != 0) {
             float s = n / ps;
-            g.stamp(t.id, snap(cx - s / 2.0F), snap(cy - s / 2.0F), s, s, 0, 0, n, n, n, n, color);
+            g.stamp(t.id, snap(cx - s / 2.0F), snap(cy - s / 2.0F), s, s, 0, 0, n, n, n, n, col);
         }
     }
 
-    static void rect(Gfx g, float x, float y, float w, float h, int color) {
+    static void rect(Gfx g, float x, float y, float w, float h, int clr) {
         float x1 = snap(x);
         float y1 = snap(y);
         int pw = Math.round((snap(x + w) - x1) * ps);
         int ph = Math.round((snap(y + h) - y1) * ps);
-        if (pw > 0 && ph > 0 && color >>> 24 != 0) {
+        if (pw > 0 && ph > 0 && clr >>> 24 != 0) {
             g.push(x1, y1, 1.0F / ps);
-            g.fill(0, 0, pw, ph, color);
+            g.fill(0, 0, pw, ph, clr);
             g.pop();
         }
     }
 
-    static void round(Gfx g, float x, float y, float w, float h, float r, int color) {
-        round(g, x, y, w, h, r, r, color);
+    static void round(Gfx g, float x, float y, float w, float h, float r, int clr) {
+        round(g, x, y, w, h, r, r, clr);
     }
 
-    static void round(Gfx g, float x, float y, float w, float h, float top, float bottom, int color) {
-        if (w <= 0.0F || h <= 0.0F || color >>> 24 == 0) {
+    static void round(Gfx g, float x, float y, float w, float h, float top, float yEnd, int col) {
+        if (w <= 0.0F || h <= 0.0F || col >>> 24 == 0) {
             return;
         }
 
@@ -104,28 +104,28 @@ final class Symbols {
         float y2 = snap(y + h);
         float most = Math.min(x2 - x1, y2 - y1) / 2.0F;
         int a = Math.round(Math.min(top, most) * ps);
-        int b = Math.round(Math.min(bottom, most) * ps);
+        int b = Math.round(Math.min(yEnd, most) * ps);
         float ra = a / ps;
         float rb = b / ps;
-        rect(g, x1, y1 + ra, x2 - x1, y2 - rb - y1 - ra, color);
+        rect(g, x1, y1 + ra, x2 - x1, y2 - rb - y1 - ra, col);
         if (a > 0) {
             Images.LiveTexture t = disc(a);
             if (t != null) {
-                g.stamp(t.id, x1, y1, ra, ra, 0, 0, a, a, a * 2, a * 2, color);
-                g.stamp(t.id, x2 - ra, y1, ra, ra, a, 0, a, a, a * 2, a * 2, color);
+                g.stamp(t.id, x1, y1, ra, ra, 0, 0, a, a, a * 2, a * 2, col);
+                g.stamp(t.id, x2 - ra, y1, ra, ra, a, 0, a, a, a * 2, a * 2, col);
             }
 
-            rect(g, x1 + ra, y1, x2 - x1 - ra * 2.0F, ra, color);
+            rect(g, x1 + ra, y1, x2 - x1 - ra * 2.0F, ra, col);
         }
 
         if (b > 0) {
             Images.LiveTexture t = disc(b);
             if (t != null) {
-                g.stamp(t.id, x1, y2 - rb, rb, rb, 0, b, b, b, b * 2, b * 2, color);
-                g.stamp(t.id, x2 - rb, y2 - rb, rb, rb, b, b, b, b, b * 2, b * 2, color);
+                g.stamp(t.id, x1, y2 - rb, rb, rb, 0, b, b, b, b * 2, b * 2, col);
+                g.stamp(t.id, x2 - rb, y2 - rb, rb, rb, b, b, b, b, b * 2, b * 2, col);
             }
 
-            rect(g, x1 + rb, y2 - rb, x2 - x1 - rb * 2.0F, rb, color);
+            rect(g, x1 + rb, y2 - rb, x2 - x1 - rb * 2.0F, rb, col);
         }
     }
 
@@ -137,7 +137,7 @@ final class Symbols {
         round(g, cx - r, cy - r, r * 2.0F, r * 2.0F, r, color);
     }
 
-    static void corners(Gfx g, float x, float y, float w, float h, float r, int color) {
+    static void corners(Gfx g, float x, float y, float w, float h, float r, int col) {
         int n = Math.max(1, Math.round(r * ps));
         Images.LiveTexture t = sprite("corner" + n, n * 2, n * 2, p -> {
             p.fillRect(0, 0, n * 2, n * 2);
@@ -150,10 +150,10 @@ final class Symbols {
             float y1 = snap(y);
             float x2 = snap(x + w);
             float y2 = snap(y + h);
-            g.stamp(t.id, x1, y1, s, s, 0, 0, n, n, n * 2, n * 2, color);
-            g.stamp(t.id, x2 - s, y1, s, s, n, 0, n, n, n * 2, n * 2, color);
-            g.stamp(t.id, x1, y2 - s, s, s, 0, n, n, n, n * 2, n * 2, color);
-            g.stamp(t.id, x2 - s, y2 - s, s, s, n, n, n, n, n * 2, n * 2, color);
+            g.stamp(t.id, x1, y1, s, s, 0, 0, n, n, n * 2, n * 2, col);
+            g.stamp(t.id, x2 - s, y1, s, s, n, 0, n, n, n * 2, n * 2, col);
+            g.stamp(t.id, x1, y2 - s, s, s, 0, n, n, n, n * 2, n * 2, col);
+            g.stamp(t.id, x2 - s, y2 - s, s, s, n, n, n, n, n * 2, n * 2, col);
         }
     }
 
@@ -166,7 +166,7 @@ final class Symbols {
         }
     }
 
-    static void ring(Gfx g, float cx, float cy, float r, float width, float part, int color) {
+    static void ring(Gfx g, float cx, float cy, float r, float width, float part, int clr) {
         int n = Math.max(4, Math.round(r * 2.0F * ps));
         int deg = Math.round(Math.max(0.0F, Math.min(1.0F, part)) * 60.0F) * 6;
         float lw = Math.max(1.0F, width * ps);
@@ -176,12 +176,12 @@ final class Symbols {
         });
         if (t != null) {
             float s = n / ps;
-            g.stamp(t.id, snap(cx - s / 2.0F), snap(cy - s / 2.0F), s, s, 0, 0, n, n, n, n, color);
+            g.stamp(t.id, snap(cx - s / 2.0F), snap(cy - s / 2.0F), s, s, 0, 0, n, n, n, n, clr);
         }
     }
 
-    static void spinner(Gfx g, float cx, float cy, float size, int color) {
-        int n = Math.max(6, Math.round(size * ps));
+    static void spinner(Gfx g, float cx, float cy, float sz, int clr) {
+        int n = Math.max(6, Math.round(sz * ps));
         int at = (int)(System.currentTimeMillis() / 90L % 8L);
         Images.LiveTexture t = sprite("spin" + n + "_" + at, n, n, p -> {
             p.scale(n / 24.0, n / 24.0);
@@ -195,7 +195,7 @@ final class Symbols {
         });
         if (t != null) {
             float s = n / ps;
-            g.stamp(t.id, snap(cx - s / 2.0F), snap(cy - s / 2.0F), s, s, 0, 0, n, n, n, n, color);
+            g.stamp(t.id, snap(cx - s / 2.0F), snap(cy - s / 2.0F), s, s, 0, 0, n, n, n, n, clr);
         }
     }
 
@@ -519,8 +519,8 @@ final class Symbols {
         }
     }
 
-    static void compass(Gfx g, float cx, float cy, float size, int alpha) {
-        int n = Math.max(8, Math.round(size * ps));
+    static void compass(Gfx g, float cx, float cy, float sz, int alpha) {
+        int n = Math.max(8, Math.round(sz * ps));
         Images.LiveTexture t = sprite("*compass" + n, n, n, p -> {
             p.scale(n / 100.0, n / 100.0);
             p.setPaint(new GradientPaint(50, 0, new Color(0x1FD0FC), 50, 100, new Color(0x1B62EE)));

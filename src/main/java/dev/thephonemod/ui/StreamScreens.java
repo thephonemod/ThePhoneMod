@@ -44,22 +44,22 @@ abstract class StreamScreens extends BlogScreens {
             0xFFE5484D
         );
         this.sourcePill(g, cx + 3, top + 2, "Mitch", Mitch.streaming(), false, 0xFF2FB67C);
-        int listTop = top + 15;
-        int bottom = this.sy + this.sh - 28;
-        List<StreamChat.Line> lines = StreamChat.lines();
-        if (lines.isEmpty()) {
+        int listY = top + 15;
+        int bot = this.sy + this.sh - 28;
+        List<StreamChat.Line> lns = StreamChat.lines();
+        if (lns.isEmpty()) {
             for (String l : this.wrap(
                 StreamChat.anyConnected()
                     ? "Waiting for chat..."
                     : "Connect your Twitch channel and YouTube stream to see their chat here, together. Your Mitch stream's chat shows here too while you're live.",
                 (int)((this.sw - 20) / 0.75F)
             )) {
-                this.centeredScaled(g, l, this.sx + this.sw / 2, listTop + 30, 0.75F, 0xFF9A9AA4);
-                listTop += 8;
+                this.centeredScaled(g, l, this.sx + this.sw / 2, listY + 30, 0.75F, 0xFF9A9AA4);
+                listY += 8;
             }
 
             if (!StreamChat.anyConnected()) {
-                this.button(g, this.sx + this.sw / 2 - 30, listTop + 44, 60, 14, "Set up", 0xFF2F7CF6, -1, () -> this.openStreamSetup());
+                this.button(g, this.sx + this.sw / 2 - 30, listY + 44, 60, 14, "Set up", 0xFF2F7CF6, -1, () -> this.openStreamSetup());
             }
         } else {
             if (StreamChat.version != this.lastStreamVersion && this.scroll < 20) {
@@ -67,7 +67,7 @@ abstract class StreamScreens extends BlogScreens {
             }
 
             this.lastStreamVersion = StreamChat.version;
-            this.drawChatLines(g, lines, listTop, bottom);
+            this.drawChatLines(g, lns, listY, bot);
         }
 
         int by = this.sy + this.sh - 24;
@@ -168,21 +168,21 @@ abstract class StreamScreens extends BlogScreens {
         }
     }
 
-    void drawChatLines(Gfx g, List<StreamChat.Line> lines, int listTop, int bottom) {
-        g.scissor(this.sx, listTop, this.sx + this.sw, bottom);
-        int textW = this.sw - 12;
+    void drawChatLines(Gfx g, List<StreamChat.Line> lns, int listTop, int btm) {
+        g.scissor(this.sx, listTop, this.sx + this.sw, btm);
+        int txtW = this.sw - 12;
         float s = 0.7F;
         int lineH = 7;
-        int y = bottom - 2 + this.scroll;
-        int total = 0;
+        int y = btm - 2 + this.scroll;
+        int sum = 0;
 
-        for (int i = lines.size() - 1; i >= 0; i--) {
-            StreamChat.Line l = lines.get(i);
-            List<String> rows = this.streamRows(l, (int)((textW - 12) / s));
+        for (int i = lns.size() - 1; i >= 0; i--) {
+            StreamChat.Line l = lns.get(i);
+            List<String> rows = this.streamRows(l, (int)((txtW - 12) / s));
             int h = rows.size() * lineH + 3;
             y -= h;
-            total += h;
-            if (y + h >= listTop && y <= bottom) {
+            sum += h;
+            if (y + h >= listTop && y <= btm) {
                 int tagColor = switch (l.source()) {
                     case TWITCH -> 0xFF9146FF;
                     case YOUTUBE -> 0xFFE5484D;
@@ -214,18 +214,18 @@ abstract class StreamScreens extends BlogScreens {
         }
 
         g.endScissor();
-        this.scroll = Math.min(this.scroll, Math.max(0, total - (bottom - listTop) + 4));
+        this.scroll = Math.min(this.scroll, Math.max(0, sum - (btm - listTop) + 4));
     }
 
     private List<String> streamRows(StreamChat.Line l, int maxW) {
-        String text = l.kind() != StreamChat.Kind.EVENT && !l.author().isEmpty() ? l.author() + ": " + l.text() : l.text();
-        List<String> rows = this.wrap(text, maxW);
+        String txt = l.kind() != StreamChat.Kind.EVENT && !l.author().isEmpty() ? l.author() + ": " + l.text() : l.text();
+        List<String> rows = this.wrap(txt, maxW);
         return rows.isEmpty() ? List.of("") : rows;
     }
 
-    private int sourcePill(Gfx g, int x, int y, String label, boolean on, boolean trying, int color) {
+    private int sourcePill(Gfx g, int x, int y, String label, boolean on, boolean trying, int clr) {
         int w = (int)(this.font().width(label) * 0.6F) + 14;
-        roundRect(g, x, y, w, 10, 5, on ? color : 0xFF24242B);
+        roundRect(g, x, y, w, 10, 5, on ? clr : 0xFF24242B);
         circle(g, x + 5, y + 5, 2, on ? -1 : (trying ? 0xFFFFD54F : 0xFF5E5E68));
         g.textScaled(label, x + 9, y + 3, 0.6F, on ? -1 : 0xFF9A9AA4);
         this.hit(x, y, x + w, y + 10, label.equals("Mitch") ? () -> this.go(PhoneUiBase.App.MITCH) : this::openStreamSetup);
@@ -233,9 +233,9 @@ abstract class StreamScreens extends BlogScreens {
     }
 
     void sendStream() {
-        String text = this.streamField.get().strip();
-        if (!text.isEmpty()) {
-            String why = StreamChat.send(text);
+        String txt = this.streamField.get().strip();
+        if (!txt.isEmpty()) {
+            String why = StreamChat.send(txt);
             if (why == null) {
                 this.streamField.set("");
                 this.scroll = 0;
@@ -253,8 +253,8 @@ abstract class StreamScreens extends BlogScreens {
 
     void drawStreamSetup(Gfx g) {
         int top = this.header(g, "Sources", true);
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        int yEnd = this.sy + this.sh - 10;
+        g.scissor(this.sx, top, this.sx + this.sw, yEnd);
         int firstHit = this.hits.size();
         int y = top + 5 - this.scroll;
         int x = this.sx + 6;
@@ -322,13 +322,9 @@ abstract class StreamScreens extends BlogScreens {
 
         y += 4;
         g.endScissor();
-        int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
+        int cont = y + this.scroll - top;
+        this.scroll = Math.min(this.scroll, Math.max(0, cont - (yEnd - top)));
         int bt = top;
-        this.clipHits(firstHit, bt, bottom);
-    }
-
-    public void debugStreamSetup() {
-        this.openStreamSetup();
+        this.clipHits(firstHit, bt, yEnd);
     }
 }

@@ -147,12 +147,12 @@ public final class WebStore {
     }
 
     public static void flush() {
-        List<String> names;
+        List<String> nameList;
         synchronized (waiting) {
-            names = new ArrayList<>(waiting.keySet());
+            nameList = new ArrayList<>(waiting.keySet());
         }
 
-        names.forEach(WebStore::flush);
+        nameList.forEach(WebStore::flush);
         try {
             WRITER.submit(() -> {
             }).get(3L, TimeUnit.SECONDS);
@@ -160,12 +160,12 @@ public final class WebStore {
         }
     }
 
-    private static void writeNow(String name, String text) {
+    private static void writeNow(String name, String str) {
         try {
             Path f = file(name);
             Files.createDirectories(f.getParent());
             Path tmp = f.resolveSibling(name + ".tmp");
-            Files.writeString(tmp, text, StandardCharsets.UTF_8);
+            Files.writeString(tmp, str, StandardCharsets.UTF_8);
             Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
             ThePhoneMod.LOG.warn("The Phone Mod: couldn't save Safari's {}", name, e);
@@ -199,12 +199,12 @@ public final class WebStore {
         return list(s).stream().anyMatch(e -> Address.same(e.url(), url));
     }
 
-    public static boolean add(Shelf s, String url, String title) {
+    public static boolean add(Shelf s, String url, String heading) {
         if (!Address.web(url) || has(s, url)) {
             return false;
         }
 
-        Entry e = new Entry(url, title == null || title.isBlank() ? Address.host(url) : title.strip(), System.currentTimeMillis());
+        Entry e = new Entry(url, heading == null || heading.isBlank() ? Address.host(url) : heading.strip(), System.currentTimeMillis());
         if (s == Shelf.READING) {
             list(s).add(0, e);
         } else {
@@ -266,14 +266,14 @@ public final class WebStore {
         changed();
     }
 
-    public static void titled(String url, String title) {
+    public static void titled(String url, String heading) {
         List<Entry> v = all().visits;
 
         for (int i = 0; i < Math.min(12, v.size()); i++) {
             Entry e = v.get(i);
             if (e.url().equals(url)) {
-                if (!title.isBlank() && !title.strip().equals(e.title())) {
-                    v.set(i, new Entry(url, title.strip(), e.at()));
+                if (!heading.isBlank() && !heading.strip().equals(e.title())) {
+                    v.set(i, new Entry(url, heading.strip(), e.at()));
                     changed();
                 }
 
@@ -288,15 +288,15 @@ public final class WebStore {
         }
     }
 
-    public static void forgetSince(long time) {
-        if (all().visits.removeIf(e -> e.at() >= time)) {
+    public static void forgetSince(long tm) {
+        if (all().visits.removeIf(e -> e.at() >= tm)) {
             changed();
         }
     }
 
     public static List<Entry> frequent(int max) {
         long since = System.currentTimeMillis() - 30L * 86400000L;
-        Map<String, int[]> count = new LinkedHashMap<>();
+        Map<String, int[]> cnt = new LinkedHashMap<>();
         Map<String, Entry> best = new HashMap<>();
 
         for (Entry e : all().visits) {
@@ -306,7 +306,7 @@ public final class WebStore {
 
             if (Address.search(e.url()) == null) {
                 String k = Address.host(e.url());
-                count.computeIfAbsent(k, q -> new int[1])[0]++;
+                cnt.computeIfAbsent(k, q -> new int[1])[0]++;
                 Entry b = best.get(k);
                 if (b == null || e.url().length() < b.url().length()) {
                     best.put(k, e);
@@ -316,7 +316,7 @@ public final class WebStore {
 
         Set<String> known = new HashSet<>();
         all().favorites.forEach(f -> known.add(Address.host(f.url())));
-        return count.entrySet()
+        return cnt.entrySet()
             .stream()
             .filter(e -> e.getValue()[0] >= 2 && !known.contains(e.getKey()))
             .sorted((a, b) -> b.getValue()[0] - a.getValue()[0])

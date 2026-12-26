@@ -44,11 +44,11 @@ abstract class BlogScreens extends StyleScreens {
         return out;
     }
 
-    private static String blogDate(long time) {
-        long age = System.currentTimeMillis() - time;
+    private static String blogDate(long tm) {
+        long age = System.currentTimeMillis() - tm;
         return age < 604800000L
-            ? ago(time) + (age < 60000L ? "" : " ago")
-            : Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH));
+            ? ago(tm) + (age < 60000L ? "" : " ago")
+            : Instant.ofEpochMilli(tm).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH));
     }
 
     private void openPost(long id) {
@@ -102,7 +102,7 @@ abstract class BlogScreens extends StyleScreens {
             Blog.setFilter(Proto.NO_ONE);
         }
 
-        int bottom = this.sy + this.sh - 10;
+        int btm = this.sy + this.sh - 10;
         List<Blog.Summary> posts = Blog.posts;
         if (posts.isEmpty()) {
             boolean fol = Blog.filter.equals(Proto.FOLLOWING);
@@ -124,28 +124,28 @@ abstract class BlogScreens extends StyleScreens {
                 }
             }
         } else {
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int firstHit = this.hits.size();
+            g.scissor(this.sx, top, this.sx + this.sw, btm);
+            int hit0 = this.hits.size();
             int y = top + 4 - this.scroll;
-            int textW = this.sw - 16;
+            int txtW = this.sw - 16;
 
             for (Blog.Summary p : posts) {
-                int boldW = (int)(textW / 0.85F * 0.86F);
-                List<String> title = this.wrapMax(p.title(), boldW, 2);
-                List<String> prev = this.wrapMax(p.preview(), (int)(textW / 0.6F), 2);
-                int h = 6 + title.size() * 9 + 9 + prev.size() * 6 + 5;
-                if (y + h > top - 40 && y < bottom + 40) {
+                int boldW = (int)(txtW / 0.85F * 0.86F);
+                List<String> heading = this.wrapMax(p.title(), boldW, 2);
+                List<String> prev = this.wrapMax(p.preview(), (int)(txtW / 0.6F), 2);
+                int h = 6 + heading.size() * 9 + 9 + prev.size() * 6 + 5;
+                if (y + h > top - 40 && y < btm + 40) {
                     roundRect(g, this.sx + 4, y, this.sw - 8, h, 6, 0xFF1C1C22);
                     int ly = y + 5;
 
-                    for (String l : title) {
+                    for (String l : heading) {
                         g.textScaled("§l" + l, this.sx + 8, ly, 0.85F, -1);
                         ly += 9;
                     }
 
                     this.avatar(g, p.author(), PhoneData.nick(p.author(), p.name()), this.sx + 11, ly + 3, 3);
                     g.textScaled(
-                        this.ellipsize(PhoneData.nick(p.author(), p.name()), (int)((textW - 50) / 0.6F)) + "  ·  " + blogDate(p.time()),
+                        this.ellipsize(PhoneData.nick(p.author(), p.name()), (int)((txtW - 50) / 0.6F)) + "  ·  " + blogDate(p.time()),
                         this.sx + 17,
                         ly + 1,
                         0.6F,
@@ -162,11 +162,11 @@ abstract class BlogScreens extends StyleScreens {
                     this.hit(this.sx + 4, y, this.sx + this.sw - 4, y + h, () -> this.openPost(id));
                     UUID au = p.author();
                     String an = p.name();
-                    int nameY = y + 5 + title.size() * 9;
+                    int nameY = y + 5 + heading.size() * 9;
                     this.hit(
                         this.sx + 6,
                         nameY - 1,
-                        this.sx + 20 + Math.min(textW - 50, Math.round(this.font().width(PhoneData.nick(au, an)) * 0.6F)),
+                        this.sx + 20 + Math.min(txtW - 50, Math.round(this.font().width(PhoneData.nick(au, an)) * 0.6F)),
                         nameY + 7,
                         () -> this.openChannel(au, an)
                     );
@@ -177,7 +177,7 @@ abstract class BlogScreens extends StyleScreens {
 
             if (Blog.more) {
                 this.centeredScaled(g, "Loading older posts...", this.sx + this.sw / 2, y + 2, 0.65F, 0xFF5E5E68);
-                if (y < bottom + 20) {
+                if (y < btm + 20) {
                     Blog.loadOlder();
                 }
 
@@ -185,10 +185,10 @@ abstract class BlogScreens extends StyleScreens {
             }
 
             g.endScissor();
-            int content = y + this.scroll - top;
-            this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
+            int stuff = y + this.scroll - top;
+            this.scroll = Math.min(this.scroll, Math.max(0, stuff - (btm - top)));
             int bt = top;
-            this.clipHits(firstHit, bt, bottom);
+            this.clipHits(hit0, bt, btm);
         }
     }
 
@@ -196,27 +196,27 @@ abstract class BlogScreens extends StyleScreens {
         Blog.Summary sum = Blog.summary(this.blogOpen);
         Blog.Post p = Blog.post(this.blogOpen);
         int top = this.header(g, "", true);
-        int bottom = this.sy + this.sh - 10;
+        int yEnd = this.sy + this.sh - 10;
         if (p == null && sum == null) {
             this.centered(g, ThePhoneMod.relay.online() ? "Loading..." : ThePhoneMod.noService(), this.sx + this.sw / 2, top + 40, 0xFF9A9AA4);
         } else {
-            UUID author = p != null ? p.author() : sum.author();
-            boolean others = !author.equals(Compat.myId());
-            String title = others ? clean(p != null ? p.title() : sum.title()) : (p != null ? p.title() : sum.title());
-            String name = PhoneData.nick(author, p != null ? p.name() : sum.name());
-            long time = p != null ? p.time() : sum.time();
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
+            UUID by = p != null ? p.author() : sum.author();
+            boolean others = !by.equals(Compat.myId());
+            String ttl = others ? clean(p != null ? p.title() : sum.title()) : (p != null ? p.title() : sum.title());
+            String name = PhoneData.nick(by, p != null ? p.name() : sum.name());
+            long tm = p != null ? p.time() : sum.time();
+            g.scissor(this.sx, top, this.sx + this.sw, yEnd);
             int firstHit = this.hits.size();
             int y = top + 6 - this.scroll;
             int textW = this.sw - 14;
 
-            for (String l : this.wrap(title, (int)(textW * 0.86F))) {
+            for (String l : this.wrap(ttl, (int)(textW * 0.86F))) {
                 g.text("§l" + l, this.sx + 7, y, -1);
                 y += 10;
             }
 
             y += 2;
-            this.avatar(g, author, name, this.sx + 13, y + 6, 6);
+            this.avatar(g, by, name, this.sx + 13, y + 6, 6);
             g.textScaled(this.ellipsize(name, (int)((textW - 20) / 0.75F)), this.sx + 23, y + 1, 0.75F, 0xFFCFCFD6);
             String rawName = p != null ? p.name() : sum.name();
             this.hit(
@@ -224,9 +224,9 @@ abstract class BlogScreens extends StyleScreens {
                 y,
                 this.sx + 23 + Math.min(textW - 50, Math.round(this.font().width(name) * 0.75F)),
                 y + 14,
-                () -> this.openChannel(author, rawName)
+                () -> this.openChannel(by, rawName)
             );
-            g.textScaled(blogDate(time), this.sx + 23, y + 8, 0.6F, 0xFF9A9AA4);
+            g.textScaled(blogDate(tm), this.sx + 23, y + 8, 0.6F, 0xFF9A9AA4);
             if (others && p != null) {
                 float rw = this.font().width("Report") * 0.6F;
                 g.textScaled("Report", this.sx + this.sw - 8 - rw, y + 4, 0.6F, 0xFF5E5E68);
@@ -269,7 +269,7 @@ abstract class BlogScreens extends StyleScreens {
                 }
 
                 y += 8;
-                if (author.equals(Compat.myId())) {
+                if (by.equals(Compat.myId())) {
                     long id = p.id();
                     this.button(
                         g,
@@ -319,9 +319,9 @@ abstract class BlogScreens extends StyleScreens {
 
             g.endScissor();
             int content = y + this.scroll - top;
-            this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
+            this.scroll = Math.min(this.scroll, Math.max(0, content - (yEnd - top)));
             int bt = top;
-            this.clipHits(firstHit, bt, bottom);
+            this.clipHits(firstHit, bt, yEnd);
         }
     }
 
@@ -350,14 +350,14 @@ abstract class BlogScreens extends StyleScreens {
                 String more = "View " + row.more() + " more repl" + (row.more() == 1 ? "y" : "ies");
                 g.fill(cx - 5, y - 1, cx - 4, y + 7, 0xFF2A2A32);
                 g.textScaled(this.ellipsize(more, (int)((cw - 4) / 0.6F)), cx + 2, y, 0.6F, 0xFF6EA8FF);
-                long thread = row.thread();
-                this.hit(cx, y - 2, cx + cw, y + 8, () -> this.blogOpenThreads.add(thread));
+                long th = row.thread();
+                this.hit(cx, y - 2, cx + cw, y + 8, () -> this.blogOpenThreads.add(th));
                 y += 11;
             } else {
                 Blog.Comment c = row.comment();
                 String name = PhoneData.nick(c.author(), c.name());
-                List<String> lines = this.wrap(c.author().equals(me) ? c.text() : clean(c.text()), (int)((textW - 14 - indent) / 0.7F));
-                int h = 10 + lines.size() * 7 + 3 + (canReply ? 8 : 0);
+                List<String> lns = this.wrap(c.author().equals(me) ? c.text() : clean(c.text()), (int)((textW - 14 - indent) / 0.7F));
+                int h = 10 + lns.size() * 7 + 3 + (canReply ? 8 : 0);
                 if (row.reply()) {
                     g.fill(cx - 5, y - 2, cx - 4, y + h, 0xFF2A2A32);
                 }
@@ -369,7 +369,7 @@ abstract class BlogScreens extends StyleScreens {
                 g.textScaled(this.ellipsize(name, nameRoom) + when, cx + 12, y + 3, 0.6F, 0xFF9A9AA4);
                 int ly = y + 10;
 
-                for (String l : lines) {
+                for (String l : lns) {
                     g.textScaled(l, cx + 4, ly, 0.7F, 0xFFE6E6EC);
                     ly += 7;
                 }
@@ -392,10 +392,10 @@ abstract class BlogScreens extends StyleScreens {
                     long id = c.id();
                     long post = p.id();
                     boolean sure = this.confirmDeleteComment == id;
-                    String label = sure ? "Delete?" : "×";
-                    int lw = (int)(this.font().width(label) * 0.6F) + 6;
+                    String lab = sure ? "Delete?" : "×";
+                    int lw = (int)(this.font().width(lab) * 0.6F) + 6;
                     int bx = this.sx + this.sw - 9 - lw;
-                    g.textScaled(label, bx + 3, y + 3, 0.6F, sure ? 0xFFFF6961 : 0xFF5E5E68);
+                    g.textScaled(lab, bx + 3, y + 3, 0.6F, sure ? 0xFFFF6961 : 0xFF5E5E68);
                     this.hit(bx, y, bx + lw + 3, y + 9, () -> {
                         if (!sure) {
                             this.confirmDeleteComment = id;
@@ -461,11 +461,11 @@ abstract class BlogScreens extends StyleScreens {
     }
 
     private void sendComment(long post) {
-        String text = this.blogCommentField.get().strip();
-        if (!text.isEmpty()) {
+        String txt = this.blogCommentField.get().strip();
+        if (!txt.isEmpty()) {
             Blog.Comment to = this.blogReplyTo;
-            if (to == null || !text.equals("@" + to.name())) {
-                if (Blog.comment(post, text, to == null ? 0L : to.id())) {
+            if (to == null || !txt.equals("@" + to.name())) {
+                if (Blog.comment(post, txt, to == null ? 0L : to.id())) {
                     this.blogCommentField.set("");
                     this.focused = null;
                     if (to != null) {
@@ -544,67 +544,5 @@ abstract class BlogScreens extends StyleScreens {
                 }
             }
         });
-    }
-
-    public void debugBlogWrite(String title, String body) {
-        this.go(PhoneUiBase.App.BLOG_WRITE);
-        this.blogTitleField.set(title);
-        this.blogBodyField.set(body);
-    }
-
-    public void debugBlogPublish() {
-        Blog.publish(this.blogTitleField.get().strip(), this.blogBodyField.get().strip(), this.blogPhoto);
-        this.blogPhoto = null;
-    }
-
-    public void debugOpenPost(long id) {
-        this.openPost(id);
-    }
-
-    public void debugComment(String text) {
-        this.blogCommentField.set(text);
-        this.sendBlogComment();
-    }
-
-    public String debugBlogReply(long comment) {
-        List<Blog.Comment> list = Blog.comments(this.blogOpen);
-        if (list != null) {
-            for (Blog.Comment c : list) {
-                if (c.id() == comment) {
-                    this.startBlogReply(c);
-                }
-            }
-        }
-
-        return this.blogReplyTo == null ? "" : "to=" + this.blogReplyTo.name() + " field='" + this.blogCommentField.get() + "'";
-    }
-
-    public void debugBlogReplyText(String text) {
-        this.blogCommentField.set(this.blogCommentField.get() + text);
-        this.sendBlogComment();
-    }
-
-    public void debugBlogThread(long thread, boolean open) {
-        if (open) {
-            this.blogOpenThreads.add(thread);
-        } else {
-            this.blogOpenThreads.remove(thread);
-        }
-    }
-
-    public void debugBlogScroll(int to) {
-        this.scroll = to;
-    }
-
-    public String debugBlogCommentField() {
-        return this.blogCommentField.get();
-    }
-
-    public long debugOpenPostId() {
-        return this.blogOpen;
-    }
-
-    public void debugClickWrite() {
-        this.go(PhoneUiBase.App.BLOG_WRITE);
     }
 }

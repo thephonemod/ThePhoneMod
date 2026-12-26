@@ -30,10 +30,10 @@ final class Hooks {
         });
     }
 
-    static void addToMenus(Predicate<Screen> where, String label, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
+    static void addToMenus(Predicate<Screen> where, String lab, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, e -> {
             if (where.test(e.getScreen())) {
-                e.addListener(Button.builder(Component.literal(label), b -> open.run()).bounds(4, 4, 50, 20).build());
+                e.addListener(Button.builder(Component.literal(lab), b -> open.run()).bounds(4, 4, 50, 20).build());
             }
         });
         NeoForge.EVENT_BUS.addListener(ScreenEvent.KeyPressed.Post.class, e -> {

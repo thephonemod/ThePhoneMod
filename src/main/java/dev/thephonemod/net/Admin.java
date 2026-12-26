@@ -109,8 +109,8 @@ public final class Admin {
     }
 
     public record Report(String key, boolean handled, String time, String kind, long id, String reporter, String about, String reason, String content) {
-        static Report parse(String line) {
-            String[] f = line.strip().split(" \\| ");
+        static Report parse(String ln) {
+            String[] f = ln.strip().split(" \\| ");
             int i = 0;
             String key = "";
             boolean handled = false;
@@ -138,13 +138,13 @@ public final class Admin {
                 String reporter = name(f[i + 2], "reported by ");
                 String about = name(f[i + 3], "about ");
                 String reason = f[i + 4].startsWith("reason: ") ? f[i + 4].substring(8) : f[i + 4];
-                StringBuilder content = new StringBuilder();
+                StringBuilder stuff = new StringBuilder();
 
                 for (int j = i + 5; j < f.length; j++) {
-                    content.append(j > i + 5 ? " / " : "").append(f[j]);
+                    stuff.append(j > i + 5 ? " / " : "").append(f[j]);
                 }
 
-                String c = content.toString();
+                String c = stuff.toString();
                 int colon = c.indexOf(": ");
                 if (colon > 0 && colon < 40) {
                     c = c.substring(colon + 2);

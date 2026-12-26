@@ -18,7 +18,7 @@ public final class HandDraw {
         void draw(HumanoidArm side);
     }
 
-    public static boolean draw(InteractionHand hand, ItemStack stack, PoseStack pose, SubmitNodeCollector buffers, int light, Arm arm) {
+    public static boolean draw(InteractionHand hand, ItemStack stk, PoseStack pose, SubmitNodeCollector buffers, int light, Arm arm) {
         if (hand != InteractionHand.OFF_HAND) {
             return false;
         }
@@ -29,7 +29,7 @@ public final class HandDraw {
 
         HandPhone.update();
         if (!HandPhone.visible()) {
-            return stack == Compat.phoneStack();
+            return stk == Compat.phoneStack();
         }
 
         Matrix4f base = HandPhone.steady(new Matrix4f(pose.last().pose()));
@@ -44,7 +44,6 @@ public final class HandDraw {
             pose.popPose();
         }
 
-        // After the phone, so a see-through arm doesn't hide it
         pose.pushPose();
         pose.last().pose().set(new Matrix4f(base).mul(HandPhone.armMatrix()));
         HandPhone.drawingArm = true;

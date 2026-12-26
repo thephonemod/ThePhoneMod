@@ -185,12 +185,12 @@ public final class Gifs {
                 n.failed = true;
                 return n;
             } else {
-                Web.bytes(url, 6000000, data -> {
-                    if (data == null) {
+                Web.bytes(url, 6000000, dat -> {
+                    if (dat == null) {
                         n.failed = true;
                     } else {
                         try {
-                            decode(n, data, 200);
+                            decode(n, dat, 200);
                         } catch (Exception e) {
                             n.failed = true;
                         }
@@ -227,9 +227,9 @@ public final class Gifs {
             int h = Math.max(1, Math.round(ch * scale));
             BufferedImage canvas = new BufferedImage(cw, ch, 2);
             Graphics2D g = canvas.createGraphics();
-            int[][] frames = new int[n][];
+            int[][] frms = new int[n][];
             int[] delays = new int[n];
-            int total = 0;
+            int sum = 0;
 
             for (int i = 0; i < n; i++) {
                 BufferedImage f = r.read(i);
@@ -247,9 +247,9 @@ public final class Gifs {
                 sg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 sg.drawImage(canvas, 0, 0, w, h, null);
                 sg.dispose();
-                frames[i] = small.getRGB(0, 0, w, h, null, 0, w);
+                frms[i] = small.getRGB(0, 0, w, h, null, 0, w);
                 delays[i] = Math.max(20, delay * 10);
-                total += delays[i];
+                sum += delays[i];
                 if (disposal.equals("restoreToBackgroundColor")) {
                     g.setComposite(AlphaComposite.Clear);
                     g.fillRect(x, y, f.getWidth(), f.getHeight());
@@ -266,8 +266,8 @@ public final class Gifs {
             a.width = w;
             a.height = h;
             a.delays = delays;
-            a.total = total;
-            a.frames = frames;
+            a.total = sum;
+            a.frames = frms;
         }
     }
 
@@ -301,15 +301,6 @@ public final class Gifs {
             return v == null ? fallback : Integer.parseInt(v.getNodeValue());
         } catch (NumberFormatException e) {
             return fallback;
-        }
-    }
-
-    public static Anim debugAnim(String key, byte[] gif) throws Exception {
-        Anim a = new Anim(key);
-        decode(a, gif, 200);
-        synchronized (Gifs.class) {
-            cache.put(key, a);
-            return a;
         }
     }
 

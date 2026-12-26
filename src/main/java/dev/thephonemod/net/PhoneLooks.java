@@ -26,10 +26,6 @@ public final class PhoneLooks {
     private static byte[] sentLook;
     private static boolean sentAny;
     private static long lastSend;
-    public static volatile byte[] debugWorld;
-    public static volatile UUID debugShowOther;
-    public static volatile UUID debugSelfAs;
-    public static volatile boolean debugMineOut;
 
     private PhoneLooks() {
     }
@@ -61,14 +57,12 @@ public final class PhoneLooks {
         }
 
         UUID me = Compat.myId();
-        if (player.equals(me) || debugSelfAs != null && player.equals(debugSelfAs)) {
+        if (player.equals(me)) {
             if (Capture.selfiePass) {
                 return null;
-            } else if (debugShowOther != null) {
-                return others.get(debugShowOther);
-            } else {
-                return !myPhoneOut() && !debugMineOut ? null : mine();
             }
+
+            return myPhoneOut() ? mine() : null;
         } else {
             return others.get(player);
         }
@@ -129,21 +123,19 @@ public final class PhoneLooks {
                 return new byte[0];
             }
         } else {
-            return debugWorld != null && mc.level != null ? debugWorld : new byte[0];
+            return new byte[0];
         }
     }
 
-    // The first part is what older phones read: it shows the nearest case it knows. Everything new comes after it, where
-    // older versions stop reading.
     public static byte[] encode(Look l) {
         Proto.Writer w = Proto.w().i(1);
         CaseDesign d = l.design();
         if (d == null) {
             w.s("").i(0).i(0);
         } else {
-            int second = CaseDesign.average(d.mix() == CaseDesign.Mix.PLAIN ? d.main() : d.second());
+            int sec = CaseDesign.average(d.mix() == CaseDesign.Mix.PLAIN ? d.main() : d.second());
             Cosmetics.Item fx = d.main().startsWith("fx:") ? CaseDesign.fx(d.main()) : null;
-            w.s(d.oldId()).i(CaseDesign.average(d.main())).i(fx != null && d.mix() == CaseDesign.Mix.PLAIN ? fx.accent() : second);
+            w.s(d.oldId()).i(CaseDesign.average(d.main())).i(fx != null && d.mix() == CaseDesign.Mix.PLAIN ? fx.accent() : sec);
         }
 
         old(w, l.charm());
@@ -167,15 +159,14 @@ public final class PhoneLooks {
         return Cosmetics.signature(i);
     }
 
-    private static Cosmetics.Item fx(String material) {
-        return material.startsWith("fx:") ? CaseDesign.fx(material) : null;
+    private static Cosmetics.Item fx(String mat) {
+        return mat.startsWith("fx:") ? CaseDesign.fx(mat) : null;
     }
 
     private static void item(Proto.Writer w, Cosmetics.Item i) {
         w.s(i == null ? "" : i.id()).i(i == null ? 0 : i.color()).i(i == null ? 0 : i.accent());
     }
 
-    // Pixel charms are new; older versions get the shape that looks most like them
     private static void old(Proto.Writer w, Cosmetics.Item i) {
         if (i != null && i.shape() == Cosmetics.Shape.PIXEL) {
             String id = switch (i.id()) {
@@ -243,10 +234,10 @@ public final class PhoneLooks {
                 d = d.withMain(allowed(d.main(), g)).withSecond(allowed(d.second(), g)).withTrim(allowed(d.trim(), g));
             }
 
-            String finish = r.s();
+            String fin = r.s();
             Cosmetics.Item one = check(r.s(), r.i(), r.i(), Cosmetics.Slot.CHARM, g);
             Cosmetics.Item two = check(r.s(), r.i(), r.i(), Cosmetics.Slot.CHARM, g);
-            return new Look(d, BlockArt.okName(finish) ? finish : OLD_FINISH, one, two, r.i(), r.i(), topper);
+            return new Look(d, BlockArt.okName(fin) ? fin : OLD_FINISH, one, two, r.i(), r.i(), topper);
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -269,17 +260,9 @@ public final class PhoneLooks {
             : base;
     }
 
-    private static String allowed(String material, Object grant) {
-        Cosmetics.Item i = fx(material);
-        return i != null && !granted(i, grant) ? OLD_FINISH : material;
-    }
-
-    public static Look debugOther(UUID who) {
-        return others.get(who);
-    }
-
-    public static int debugCount() {
-        return others.size();
+    private static String allowed(String mat, Object grant) {
+        Cosmetics.Item i = fx(mat);
+        return i != null && !granted(i, grant) ? OLD_FINISH : mat;
     }
 
     public record Look(CaseDesign design, String finish, Cosmetics.Item charm, Cosmetics.Item charm2, int strap, int strap2, Cosmetics.Item topper) {

@@ -35,7 +35,6 @@ public final class Music {
     private static boolean queueEdited;
     private static String lastVid = "";
     private static double lastTime;
-    private static boolean debugQueue;
     private static List<String> scQueue = List.of();
     private static int scAt;
     private static double scLastTime;
@@ -44,7 +43,7 @@ public final class Music {
     );
     private static final Map<String, ScInfo> scInfos = new HashMap<>();
     private static final Set<String> scAsked = new HashSet<>();
-    private static String scOembed = "https://soundcloud.com/oembed";
+    private static final String SC_OEMBED = "https://soundcloud.com/oembed";
     private static Track offQueue;
 
     private Music() {
@@ -259,10 +258,10 @@ public final class Music {
                     if (e.isJsonObject()) {
                         JsonObject sn = Web.obj(e.getAsJsonObject(), "snippet");
                         String vid = Web.str(Web.obj(sn, "resourceId"), "videoId", "");
-                        String title = Web.str(sn, "title", "");
-                        if (!vid.isEmpty() && !title.equals("Deleted video") && !title.equals("Private video")) {
+                        String heading = Web.str(sn, "title", "");
+                        if (!vid.isEmpty() && !heading.equals("Deleted video") && !heading.equals("Private video")) {
                             String by = artistName(Web.str(sn, "videoOwnerChannelTitle", Web.str(sn, "channelTitle", "")));
-                            p.tracks.add(new Track(vid, unescape(title), by, thumbOf(sn)));
+                            p.tracks.add(new Track(vid, unescape(heading), by, thumbOf(sn)));
                         }
                     }
                 }
@@ -319,19 +318,19 @@ public final class Music {
         return s.replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">");
     }
 
-    public static void playYouTube(List<Track> list, int from) {
-        if (!list.isEmpty()) {
+    public static void playYouTube(List<Track> lst, int from) {
+        if (!lst.isEmpty()) {
             Spotify.pauseIfPlaying();
-            queue = List.copyOf(list);
+            queue = List.copyOf(lst);
             offQueue = null;
             scQueue = List.of();
-            queueAt = Math.max(0, Math.min(from, list.size() - 1));
+            queueAt = Math.max(0, Math.min(from, lst.size() - 1));
             StringBuilder ids = new StringBuilder();
             List<String> sent = new ArrayList<>();
 
-            for (int i = queueAt; i < list.size() && i < queueAt + 50; i++) {
-                ids.append(i > queueAt ? "," : "").append(list.get(i).id());
-                sent.add(list.get(i).id());
+            for (int i = queueAt; i < lst.size() && i < queueAt + 50; i++) {
+                ids.append(i > queueAt ? "," : "").append(lst.get(i).id());
+                sent.add(lst.get(i).id());
             }
 
             sentIds = sent;
@@ -342,9 +341,9 @@ public final class Music {
         }
     }
 
-    public static void shufflePlay(List<Track> list) {
-        if (!list.isEmpty()) {
-            List<Track> l = new ArrayList<>(list);
+    public static void shufflePlay(List<Track> all) {
+        if (!all.isEmpty()) {
+            List<Track> l = new ArrayList<>(all);
             Collections.shuffle(l);
             playYouTube(l, 0);
         }
@@ -356,7 +355,7 @@ public final class Music {
     }
 
     public static void playNext(Track t) {
-        if (!queue.isEmpty() && (playingInBrowser() == Source.YOUTUBE || debugQueue)) {
+        if (!queue.isEmpty() && playingInBrowser() == Source.YOUTUBE) {
             List<Track> l = new ArrayList<>(queue);
             l.add(Math.min(queueAt + 1, l.size()), t);
             setQueue(l);
@@ -367,7 +366,7 @@ public final class Music {
 
     public static void addToQueue(List<Track> ts) {
         if (!ts.isEmpty()) {
-            if (!queue.isEmpty() && (playingInBrowser() == Source.YOUTUBE || debugQueue)) {
+            if (!queue.isEmpty() && playingInBrowser() == Source.YOUTUBE) {
                 List<Track> l = new ArrayList<>(queue);
                 l.addAll(ts);
                 setQueue(l);
@@ -408,16 +407,6 @@ public final class Music {
     public static void clearUpNext() {
         if (queueAt + 1 < queue.size()) {
             setQueue(new ArrayList<>(queue.subList(0, queueAt + 1)));
-        }
-    }
-
-    public static void debugSetQueue(List<Track> list, int at) {
-        if (System.getProperty("thephonemod.selftest") != null) {
-            debugQueue = list != null;
-            queue = list == null ? List.of() : List.copyOf(list);
-            queueAt = at;
-            queueEdited = false;
-            offQueue = null;
         }
     }
 
@@ -498,7 +487,6 @@ public final class Music {
     private static void playSoundCloudPage(String url) {
         Spotify.pauseIfPlaying();
         queue = List.of();
-        debugQueue = false;
         WebView.play("sc:" + url);
         Config.musicRecentSc.remove(url);
         Config.musicRecentSc.add(0, url);
@@ -538,8 +526,8 @@ public final class Music {
     }
 
     public static boolean soundCloudSong(String url) {
-        String path = url.replaceFirst("^https://soundcloud.com/", "").replaceFirst("[?#].*$", "");
-        String[] parts = path.split("/");
+        String where = url.replaceFirst("^https://soundcloud.com/", "").replaceFirst("[?#].*$", "");
+        String[] parts = where.split("/");
         return parts.length == 2 && !SC_PAGES.contains(parts[1]);
     }
 
@@ -552,12 +540,6 @@ public final class Music {
         return !name.isEmpty() && !name.equals("discover") && !name.equals("search") ? "https://soundcloud.com/" + name : null;
     }
 
-    public static boolean soundCloudIsProfile(String url) {
-        String path = url.replaceFirst("^https://soundcloud.com/", "").replaceFirst("[?#].*$", "");
-        String[] parts = path.split("/");
-        return parts.length == 1 || parts.length == 2 && SC_PAGES.contains(parts[1]) && !parts[1].equals("sets");
-    }
-
     public static String soundCloudSearchUrl(String q) {
         return "https://soundcloud.com/search?q=" + Web.enc(q.strip());
     }
@@ -565,29 +547,21 @@ public final class Music {
     public static ScInfo soundCloudInfo(String url) {
         ScInfo i = scInfos.get(url);
         if (i == null && scAsked.add(url)) {
-            Web.get(scOembed + "?format=json&url=" + Web.enc(url), Map.of("Accept", "application/json"), r -> {
+            Web.get(SC_OEMBED + "?format=json&url=" + Web.enc(url), Map.of("Accept", "application/json"), r -> {
                 if (r.ok()) {
                     JsonObject j = r.json();
-                    String author = Web.str(j, "author_name", "");
-                    String title = Web.str(j, "title", "");
-                    if (!author.isEmpty() && title.endsWith(" by " + author)) {
-                        title = title.substring(0, title.length() - author.length() - 4);
+                    String who = Web.str(j, "author_name", "");
+                    String heading = Web.str(j, "title", "");
+                    if (!who.isEmpty() && heading.endsWith(" by " + who)) {
+                        heading = heading.substring(0, heading.length() - who.length() - 4);
                     }
 
-                    scInfos.put(url, new ScInfo(title, author, Web.str(j, "thumbnail_url", "")));
+                    scInfos.put(url, new ScInfo(heading, who, Web.str(j, "thumbnail_url", "")));
                 }
             });
             return null;
         } else {
             return i;
-        }
-    }
-
-    public static void debugSoundCloudBase(String base) {
-        if (System.getProperty("thephonemod.selftest") != null) {
-            scOembed = base != null ? base : "https://soundcloud.com/oembed";
-            scInfos.clear();
-            scAsked.clear();
         }
     }
 
@@ -658,7 +632,6 @@ public final class Music {
 
         queue = List.of();
         scQueue = List.of();
-        debugQueue = false;
     }
 
     public static void skip(int by) {

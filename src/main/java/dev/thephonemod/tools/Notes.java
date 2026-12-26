@@ -43,12 +43,12 @@ public final class Notes {
                     if (name.endsWith(".txt")) {
                         try {
                             long id = Long.parseLong(name.substring(0, name.length() - 4));
-                            String text = Files.readString(p, StandardCharsets.UTF_8);
-                            if (text.length() > 4000) {
-                                text = text.substring(0, 4000);
+                            String str = Files.readString(p, StandardCharsets.UTF_8);
+                            if (str.length() > 4000) {
+                                str = str.substring(0, 4000);
                             }
 
-                            notes.add(new Note(id, text, Files.getLastModifiedTime(p).toMillis()));
+                            notes.add(new Note(id, str, Files.getLastModifiedTime(p).toMillis()));
                         } catch (NumberFormatException ignored) {
                         }
                     }
@@ -61,10 +61,6 @@ public final class Notes {
 
     public static void reload() {
         notes = null;
-    }
-
-    public static void debugReload() {
-        reload();
     }
 
     public static Note create() {
@@ -92,16 +88,16 @@ public final class Notes {
         return null;
     }
 
-    public static void save(Note n, String text) {
-        if (!text.equals(n.text) || !Files.exists(file(n))) {
-            n.text = text;
+    public static void save(Note n, String txt) {
+        if (!txt.equals(n.text) || !Files.exists(file(n))) {
+            n.text = txt;
             n.updated = System.currentTimeMillis();
-            if (text.isBlank()) {
+            if (txt.isBlank()) {
                 delete(n);
             } else {
                 try {
                     Files.createDirectories(folder());
-                    Files.writeString(file(n), text, StandardCharsets.UTF_8);
+                    Files.writeString(file(n), txt, StandardCharsets.UTF_8);
                 } catch (IOException e) {
                     ThePhoneMod.LOG.warn("The Phone Mod: couldn't save a note", e);
                 }
@@ -128,9 +124,9 @@ public final class Notes {
         public String text;
         public long updated;
 
-        Note(long id, String text, long updated) {
+        Note(long id, String txt, long updated) {
             this.id = id;
-            this.text = text;
+            this.text = txt;
             this.updated = updated;
         }
 

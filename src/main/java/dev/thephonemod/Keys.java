@@ -46,15 +46,6 @@ public final class Keys {
         add("inspect", 12, HandPhone::inspect);
     }
 
-    public static void debugPress(String name) {
-        for (Bind b : BINDS) {
-            if (b.key().getName().equals("key.thephonemod." + name)) {
-                b.action().run();
-            }
-        }
-    }
-
-    // Iris also uses K by default. The phone takes the press so shaders don't reload.
     public static void pressed(InputConstants.Key key) {
         Minecraft mc = Minecraft.getInstance();
         if (ThePhoneMod.openKey == null || mc == null || mc.options == null) {
@@ -137,7 +128,7 @@ public final class Keys {
                 ThePhoneMod.ui().openFromKey("CAMERA");
             } else {
                 if (ThePhoneMod.ui().cameraVideoOn()) {
-                    ThePhoneMod.ui().debugToggleRecording();
+                    ThePhoneMod.ui().toggleRecording();
                 } else {
                     Capture.takePhoto();
                 }

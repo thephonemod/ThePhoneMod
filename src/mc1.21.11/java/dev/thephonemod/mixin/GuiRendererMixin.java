@@ -16,7 +16,7 @@ abstract class GuiRendererMixin {
         method = "draw",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget()Lcom/mojang/blaze3d/pipeline/RenderTarget;")
     )
-    private RenderTarget thephonemod$target(Minecraft owner, Operation<RenderTarget> original) {
-        return PhoneScreenTexture.drawing ? PhoneScreenTexture.target() : (RenderTarget)original.call(new Object[]{owner});
+    private RenderTarget thephonemod$target(Minecraft owner, Operation<RenderTarget> orig) {
+        return PhoneScreenTexture.drawing ? PhoneScreenTexture.target() : (RenderTarget)orig.call(new Object[]{owner});
     }
 }

@@ -19,9 +19,9 @@ public final class CatGrid {
     public final long startedAt;
     public long solvedAt;
 
-    public CatGrid(Level level, long seed) {
-        this.level = level;
-        this.n = level.n;
+    public CatGrid(Level lvl, long seed) {
+        this.level = lvl;
+        this.n = lvl.n;
         Random r = new Random(seed);
         this.solution = new int[this.n * this.n];
         Arrays.fill(this.solution, -1);
@@ -29,11 +29,11 @@ public final class CatGrid {
         this.grid = (int[])this.solution.clone();
         this.given = new boolean[this.n * this.n];
         this.notes = new int[this.n * this.n];
-        int[] order = shuffled(this.n * this.n, r);
+        int[] ord = shuffled(this.n * this.n, r);
         int left = this.n * this.n;
 
-        for (int i : order) {
-            if (left <= level.givens) {
+        for (int i : ord) {
+            if (left <= lvl.givens) {
                 break;
             }
 
@@ -55,15 +55,15 @@ public final class CatGrid {
         this.startedAt = System.currentTimeMillis();
     }
 
-    private static int[] shuffled(int count, Random r) {
-        int[] a = new int[count];
+    private static int[] shuffled(int num, Random r) {
+        int[] a = new int[num];
         int i = 0;
 
-        while (i < count) {
+        while (i < num) {
             a[i] = i++;
         }
 
-        for (int ix = count - 1; ix > 0; ix--) {
+        for (int ix = num - 1; ix > 0; ix--) {
             int j = r.nextInt(ix + 1);
             int t = a[ix];
             a[ix] = a[j];

@@ -125,11 +125,11 @@ public final class BlockArt {
 
         int colon = name.indexOf(':');
         String ns = colon < 0 ? "minecraft" : name.substring(0, colon);
-        String path = folder + (colon < 0 ? name : name.substring(colon + 1)) + ".png";
+        String where = folder + (colon < 0 ? name : name.substring(colon + 1)) + ".png";
 
         try {
             ResourceManager rm = Minecraft.getInstance().getResourceManager();
-            Optional<Resource> r = rm.getResource(Identifier.fromNamespaceAndPath(ns, path));
+            Optional<Resource> r = rm.getResource(Identifier.fromNamespaceAndPath(ns, where));
             if (r.isEmpty()) {
                 return MISSING;
             }
@@ -159,7 +159,7 @@ public final class BlockArt {
 
             int ticks = 1;
             if (count > 1) {
-                Optional<Resource> meta = rm.getResource(Identifier.fromNamespaceAndPath(ns, path + ".mcmeta"));
+                Optional<Resource> meta = rm.getResource(Identifier.fromNamespaceAndPath(ns, where + ".mcmeta"));
                 if (meta.isPresent()) {
                     try (BufferedReader b = meta.get().openAsReader()) {
                         Matcher m = FRAME_TIME.matcher(b.lines().reduce("", String::concat));
@@ -181,12 +181,11 @@ public final class BlockArt {
 
             return finish(N, N, frames, ticks);
         } catch (Exception e) {
-            ThePhoneMod.LOG.debug("No texture {}", path, e);
+            ThePhoneMod.LOG.debug("No texture {}", where, e);
             return MISSING;
         }
     }
 
-    // These textures are greyscale and tinted by biome
     private static int tint(String n) {
         if (n.equals("grass_block_top") || n.equals("vine") || n.equals("lily_pad")) {
             return 0xFF7CBD6B;

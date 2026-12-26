@@ -25,12 +25,12 @@ public final class VideoStream {
     private final ArrayDeque<Frame> ready = new ArrayDeque<>();
     private volatile boolean stopped;
 
-    private VideoStream(byte[] mp4, int w, int h, int fps, int count) {
+    private VideoStream(byte[] mp4, int w, int h, int fps, int num) {
         this.mp4 = mp4;
         this.w = w;
         this.h = h;
         this.fps = fps;
-        this.count = count;
+        this.count = num;
     }
 
     public static VideoStream open(byte[] mp4) throws IOException {
@@ -53,15 +53,15 @@ public final class VideoStream {
         int w = vm != null && vm.getSize() != null ? vm.getSize().getWidth() : 144;
         int h = vm != null && vm.getSize() != null ? vm.getSize().getHeight() : 256;
         if (w > 0 && h > 0 && w <= 720 && h <= 1280) {
-            int count = meta == null ? 0 : meta.getTotalFrames();
-            double seconds = meta == null ? 0.0 : meta.getTotalDuration();
-            int fps = count > 0 && seconds > 0.0 ? (int)Math.round(count / seconds) : 12;
+            int num = meta == null ? 0 : meta.getTotalFrames();
+            double secs = meta == null ? 0.0 : meta.getTotalDuration();
+            int fps = num > 0 && secs > 0.0 ? (int)Math.round(num / secs) : 12;
             fps = Math.max(1, Math.min(60, fps));
-            if (count > fps * 70) {
+            if (num > fps * 70) {
                 throw new IOException("video too long");
             }
 
-            VideoStream s = new VideoStream(mp4, w, h, fps, Math.max(0, count));
+            VideoStream s = new VideoStream(mp4, w, h, fps, Math.max(0, num));
             Thread t = new Thread(s::loop, "The Phone Mod video stream");
             t.setDaemon(true);
             t.start();

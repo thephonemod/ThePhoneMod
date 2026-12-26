@@ -386,9 +386,9 @@ public final class Rewards {
         }
     }
 
-    public static void atLeast(String stat, int total) {
-        if (total > progress(stat)) {
-            Config.hold("stat." + stat, total);
+    public static void atLeast(String stat, int tot) {
+        if (tot > progress(stat)) {
+            Config.hold("stat." + stat, tot);
             check(stat);
             Config.save();
         }
@@ -492,8 +492,8 @@ public final class Rewards {
 
         public final String title;
 
-        Cat(String title) {
-            this.title = title;
+        Cat(String ttl) {
+            this.title = ttl;
         }
     }
 

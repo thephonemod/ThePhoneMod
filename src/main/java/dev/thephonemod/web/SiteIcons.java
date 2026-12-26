@@ -91,7 +91,7 @@ public final class SiteIcons {
             }
 
             String best = null;
-            int size = -1;
+            int sz = -1;
             Matcher m = Pattern.compile("(?is)<link\\b[^>]*\\brel\\s*=\\s*[\"']?([^\"'>]*icon[^\"'>]*)[\"']?[^>]*>").matcher(html);
 
             while (m.find()) {
@@ -100,8 +100,8 @@ public final class SiteIcons {
                 Matcher z = Pattern.compile("(?i)\\bsizes\\s*=\\s*[\"']?(\\d+)").matcher(m.group());
                 if (h.find() && !rel.contains("mask") && !h.group(1).contains(".svg") && !h.group(1).startsWith("data:")) {
                     int s = (z.find() ? Integer.parseInt(z.group(1)) : 16) + (rel.contains("apple") ? 1000 : 0);
-                    if (s > size) {
-                        size = s;
+                    if (s > sz) {
+                        sz = s;
                         best = h.group(1).replace("&amp;", "&");
                     }
                 }
@@ -112,20 +112,20 @@ public final class SiteIcons {
         }
     }
 
-    static void found(String url, String icon, boolean keep) {
+    static void found(String url, String ico, boolean keep) {
         String host = Address.host(url);
-        if (icon == null || !Address.web(icon) || !Address.web(url)) {
+        if (ico == null || !Address.web(ico) || !Address.web(url)) {
             return;
         }
 
         synchronized (textures) {
             asked.add(host);
-            if (!asked.add(host + " " + icon)) {
+            if (!asked.add(host + " " + ico)) {
                 return;
             }
         }
 
-        THREAD.execute(() -> fetch(host, icon, keep));
+        THREAD.execute(() -> fetch(host, ico, keep));
     }
 
     private static HttpResponse<InputStream> get(String url) throws IOException, InterruptedException {
@@ -138,15 +138,15 @@ public final class SiteIcons {
         );
     }
 
-    private static void fetch(String host, String icon, boolean keep) {
+    private static void fetch(String host, String ico, boolean keep) {
         try {
-            HttpResponse<InputStream> r = get(icon);
-            byte[] data;
+            HttpResponse<InputStream> r = get(ico);
+            byte[] raw;
             try (InputStream in = r.body()) {
-                data = in.readNBytes(MAX_BYTES);
+                raw = in.readNBytes(MAX_BYTES);
             }
 
-            BufferedImage img = r.statusCode() == 200 ? decode(data) : null;
+            BufferedImage img = r.statusCode() == 200 ? decode(raw) : null;
             if (img != null) {
                 BufferedImage tile = tile(img);
                 show(host, tile, img.getWidth());

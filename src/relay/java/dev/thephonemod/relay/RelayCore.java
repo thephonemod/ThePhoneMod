@@ -28,7 +28,6 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.LocalTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -123,7 +122,7 @@ abstract class RelayCore {
 
     abstract void handle(Session s, Proto.Frame f) throws Exception;
 
-    abstract void text(Session s, UUID to, long id, String text, byte[] extra);
+    abstract void text(Session s, UUID to, long id, String txt, byte[] extra);
 
     abstract List<Release> releases();
 
@@ -139,7 +138,7 @@ abstract class RelayCore {
 
     abstract void updateCheck(Session s, String have, String mc);
 
-    abstract void updateGet(Session s, String version, String mc);
+    abstract void updateGet(Session s, String ver, String mc);
 
     abstract void onDisconnect(Session s);
 
@@ -235,7 +234,6 @@ abstract class RelayCore {
     }
 
     boolean isCosmeticsIssuer() {
-        // Phones decide which relay's signature they believe, so any relay can sign
         return this.identityPublic != null;
     }
 
@@ -383,7 +381,6 @@ abstract class RelayCore {
 
                     try {
                         socket.setTcpNoDelay(true);
-                        // Keep the send buffer small, voice gets stuck behind video otherwise
                         socket.setSendBufferSize(131072);
                         Session s = new Session(socket);
                         spawn("relay-conn", s::readLoop);
@@ -483,39 +480,39 @@ abstract class RelayCore {
         return VIRTUAL != null;
     }
 
-    private static byte[] typed(byte type, byte[] payload) {
-        byte[] f = new byte[payload.length + 1];
-        f[0] = type;
-        System.arraycopy(payload, 0, f, 1, payload.length);
+    private static byte[] typed(byte typ, byte[] pl) {
+        byte[] f = new byte[pl.length + 1];
+        f[0] = typ;
+        System.arraycopy(pl, 0, f, 1, pl.length);
         return f;
     }
 
-    boolean deliver(UUID to, byte type, byte[] payload) {
-        return this.deliver(to, type, payload, null);
+    boolean deliver(UUID to, byte typ, byte[] pl) {
+        return this.deliver(to, typ, pl, null);
     }
 
-    boolean deliver(UUID to, byte type, byte[] payload, UUID from) {
+    boolean deliver(UUID to, byte type, byte[] pl, UUID from) {
         Session o = this.online.get(to);
         if (o != null) {
-            o.send(type, payload);
+            o.send(type, pl);
             return true;
         }
 
-        if (from != null && !this.inboxLimits.computeIfAbsent(from, k -> new RateLimit(100000.0, 6000000.0)).take(payload.length + 1)) {
+        if (from != null && !this.inboxLimits.computeIfAbsent(from, k -> new RateLimit(100000.0, 6000000.0)).take(pl.length + 1)) {
             return false;
         }
 
         synchronized (this) {
             Deque<Queued> q = this.pending.computeIfAbsent(to, k -> new ArrayDeque<>());
-            q.addLast(new Queued(System.currentTimeMillis(), typed(type, payload)));
-            long bytes = 0L;
+            q.addLast(new Queued(System.currentTimeMillis(), typed(type, pl)));
+            long raw = 0L;
 
             for (Queued m : q) {
-                bytes += m.frame().length;
+                raw += m.frame().length;
             }
 
-            while (q.size() > 200 || bytes > 16777216L && q.size() > 1) {
-                bytes -= q.removeFirst().frame().length;
+            while (q.size() > 200 || raw > 16777216L && q.size() > 1) {
+                raw -= q.removeFirst().frame().length;
             }
 
             this.dirty = true;
@@ -546,9 +543,9 @@ abstract class RelayCore {
         return out;
     }
 
-    static UUID senderOf(byte type, byte[] payload, int at) {
-        int off = type == 79 ? at + 16 : at;
-        if ((type == 68 || type == 79) && payload.length >= off + 16) {
+    static UUID senderOf(byte typ, byte[] payload, int at) {
+        int off = typ == 79 ? at + 16 : at;
+        if ((typ == 68 || typ == 79) && payload.length >= off + 16) {
             long hi = 0L;
             long lo = 0L;
 
@@ -572,7 +569,7 @@ abstract class RelayCore {
 
     private void trimStore() {
         long cutoff = System.currentTimeMillis() - this.inboxTtlMs();
-        long total = 0L;
+        long sum = 0L;
         Iterator<Deque<Queued>> it = this.pending.values().iterator();
 
         while (it.hasNext()) {
@@ -583,18 +580,18 @@ abstract class RelayCore {
             }
 
             for (Queued m : q) {
-                total += m.frame().length;
+                sum += m.frame().length;
             }
         }
 
         for (Deque<Hist> q : this.history.values()) {
             for (Hist h : q) {
-                total += h.payload().length;
+                sum += h.payload().length;
             }
         }
 
         long budget = this.storeBudget;
-        if (total > budget) {
+        if (sum > budget) {
             List<long[]> sizes = new ArrayList<>();
 
             for (Deque<Queued> q : this.pending.values()) {
@@ -610,7 +607,7 @@ abstract class RelayCore {
             }
 
             sizes.sort(Comparator.comparingLong(a -> a[0]));
-            long drop = total - budget * 9L / 10L;
+            long drop = sum - budget * 9L / 10L;
             long dropped = 0L;
             long until = Long.MIN_VALUE;
 
@@ -653,10 +650,10 @@ abstract class RelayCore {
         }
     }
 
-    void sendTo(UUID to, byte type, byte[] payload) {
+    void sendTo(UUID to, byte typ, byte[] pl) {
         Session o = this.online.get(to);
         if (o != null) {
-            o.send(type, payload);
+            o.send(typ, pl);
         }
     }
 
@@ -677,16 +674,16 @@ abstract class RelayCore {
         if (this.historyDays > 0) {
             Deque<Hist> q = this.history.computeIfAbsent(who, k -> new ArrayDeque<>());
             q.addLast(h);
-            long bytes = 0L;
+            long buf = 0L;
 
             for (Hist x : q) {
-                bytes += x.payload().length;
+                buf += x.payload().length;
             }
 
             long cutoff = this.historyCutoff();
 
-            while (!q.isEmpty() && (q.size() > 3000 || bytes > 33554432L || q.peekFirst().time() < cutoff)) {
-                bytes -= q.removeFirst().payload().length;
+            while (!q.isEmpty() && (q.size() > 3000 || buf > 33554432L || q.peekFirst().time() < cutoff)) {
+                buf -= q.removeFirst().payload().length;
             }
 
             this.dirty = true;
@@ -881,10 +878,10 @@ abstract class RelayCore {
 
                         for (int m = in.readInt(); m > 0; m--) {
                             long time = in.readLong();
-                            byte type = in.readByte();
+                            byte typ = in.readByte();
                             byte[] p = new byte[in.readInt()];
                             in.readFully(p);
-                            q.add(new Hist(time, type, p));
+                            q.add(new Hist(time, typ, p));
                         }
 
                         this.history.put(who, q);
@@ -914,12 +911,12 @@ abstract class RelayCore {
                 if (v7) {
                     for (int n = in.readInt(); n > 0; n--) {
                         long id = in.readLong();
-                        UUID author = readId(in);
-                        long time = in.readLong();
-                        String title = in.readUTF();
-                        byte[] body = new byte[in.readInt()];
-                        in.readFully(body);
-                        this.blog.add(new BlogPost(id, author, title, new String(body, StandardCharsets.UTF_8), time));
+                        UUID by = readId(in);
+                        long tm = in.readLong();
+                        String heading = in.readUTF();
+                        byte[] bdy = new byte[in.readInt()];
+                        in.readFully(bdy);
+                        this.blog.add(new BlogPost(id, by, heading, new String(bdy, StandardCharsets.UTF_8), tm));
                     }
                 }
 
@@ -939,16 +936,16 @@ abstract class RelayCore {
                 if (v9) {
                     for (int n = in.readInt(); n > 0; n--) {
                         long post = in.readLong();
-                        List<BlogComment> list = new ArrayList<>();
+                        List<BlogComment> all = new ArrayList<>();
 
                         for (int m = in.readInt(); m > 0; m--) {
                             long id = in.readLong();
                             UUID author = readId(in);
                             long time = in.readLong();
-                            list.add(new BlogComment(id, author, time, in.readUTF(), 0L));
+                            all.add(new BlogComment(id, author, time, in.readUTF(), 0L));
                         }
 
-                        this.comments.put(post, list);
+                        this.comments.put(post, all);
                     }
 
                     try {
@@ -956,11 +953,11 @@ abstract class RelayCore {
                             long post = in.readLong();
                             long id = in.readLong();
                             long parent = in.readLong();
-                            List<BlogComment> list = this.comments.get(post);
-                            if (list != null) {
-                                for (int i = 0; i < list.size(); i++) {
-                                    if (list.get(i).id() == id) {
-                                        list.set(i, list.get(i).withParent(parent));
+                            List<BlogComment> lst = this.comments.get(post);
+                            if (lst != null) {
+                                for (int i = 0; i < lst.size(); i++) {
+                                    if (lst.get(i).id() == id) {
+                                        lst.set(i, lst.get(i).withParent(parent));
                                     }
                                 }
                             }
@@ -1296,7 +1293,6 @@ abstract class RelayCore {
         private int videoLost;
         volatile float videoPart = 1.0F;
         volatile long pacedAt;
-        // Delay reported by the client in ms, and when
         volatile int late;
         volatile long lateAt;
         private volatile long writingSince;
@@ -1350,13 +1346,13 @@ abstract class RelayCore {
             this.nonce = Proto.Secure.newNonce();
         }
 
-        void send(byte type, byte[] payload) {
+        void send(byte typ, byte[] pl) {
             if (!this.closed) {
-                byte[] frame = new byte[payload.length + 1];
-                frame[0] = type;
-                System.arraycopy(payload, 0, frame, 1, payload.length);
-                if (type != 74 && type != 112) {
-                    if (type != 73 || this.outbox.size() <= 50) {
+                byte[] frame = new byte[pl.length + 1];
+                frame[0] = typ;
+                System.arraycopy(pl, 0, frame, 1, pl.length);
+                if (typ != 74 && typ != 112) {
+                    if (typ != 73 || this.outbox.size() <= 50) {
                         this.sendRaw(frame);
                     }
                 } else {
@@ -1369,7 +1365,6 @@ abstract class RelayCore {
                             this.videoLost++;
                         }
 
-                        // The writer picks it up itself when more than one is queued
                         if (this.videoBox.size() == 1) {
                             this.outbox.offer(RelayCore.WAKE);
                         }

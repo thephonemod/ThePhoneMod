@@ -117,8 +117,8 @@ public final class ChessOnline {
         }
     }
 
-    private static void send(Proto.Writer data) {
-        ThePhoneMod.relay.send((byte)35, Proto.w().l(room).b(data.done()).done());
+    private static void send(Proto.Writer dat) {
+        ThePhoneMod.relay.send((byte)35, Proto.w().l(room).b(dat.done()).done());
     }
 
     public static void onFrame(Proto.Frame f) throws IOException {
@@ -223,7 +223,7 @@ public final class ChessOnline {
             }
             case 98: {
                 long id = r.l();
-                String reason = r.s();
+                String why = r.s();
                 invites.removeIf(i -> i.room() == id);
                 if (id != room) {
                     return;
@@ -232,8 +232,8 @@ public final class ChessOnline {
                 if (started && endedBy == null && game != null && game.result() == Chess.Result.PLAYING) {
                     endedBy = "The game was closed";
                 } else if (!started) {
-                    if (!reason.isEmpty()) {
-                        ThePhoneMod.ui().toast(reason);
+                    if (!why.isEmpty()) {
+                        ThePhoneMod.ui().toast(why);
                     }
 
                     reset();

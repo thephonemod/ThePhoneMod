@@ -32,11 +32,11 @@ public final class Web {
         send(b.build(), done);
     }
 
-    public static void post(String url, String contentType, String body, Map<String, String> headers, Consumer<Reply> done) {
+    public static void post(String url, String contentType, String bdy, Map<String, String> headers, Consumer<Reply> done) {
         Builder b = HttpRequest.newBuilder(URI.create(url))
             .timeout(Duration.ofSeconds(15L))
             .header("Content-Type", contentType)
-            .POST(BodyPublishers.ofString(body));
+            .POST(BodyPublishers.ofString(bdy));
         headers.forEach(b::header);
         send(b.build(), done);
     }
@@ -83,9 +83,9 @@ public final class Web {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }
 
-    public static JsonObject json(String text) {
+    public static JsonObject json(String txt) {
         try {
-            JsonElement e = JsonParser.parseString(text);
+            JsonElement e = JsonParser.parseString(txt);
             return e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
         } catch (RuntimeException e) {
             return new JsonObject();

@@ -1,4 +1,3 @@
-// Runs in an isolated world next to the page's scripts
 (() => {
   if (window.P) return;
   const KEY = '%KEY%', main = window === window.top, P = window.P = {k: '%KEY%'};
@@ -214,7 +213,6 @@
       while (n && n.tagName !== 'A') n = up(n);
       return n;
     };
-    // A finger isn't that precise: a link right beside it counts
     if (e && !linked(e) && !/^(IMG|INPUT|TEXTAREA|BUTTON|SELECT|VIDEO)$/.test(e.tagName)) {
       for (const [dx, dy] of [[0, 7], [0, -7], [6, 0], [-6, 0]]) {
         const n = deep(x + dx, y + dy);

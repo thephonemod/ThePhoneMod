@@ -37,10 +37,10 @@ abstract class CardScreens extends RhythmScreens {
     private String cardInfo;
     private final Random packRandom = new Random();
 
-    static void cardArt(Gfx g, Cards.Card c, int x, int y, int size) {
+    static void cardArt(Gfx g, Cards.Card c, int x, int y, int sz) {
         String[] art = c.art();
         int[] pal = c.palette();
-        if (!SpriteCache.draw(g, "card_" + c.id(), 8, 8, x, y, size, size, 0L, (pxx, pyx) -> {
+        if (!SpriteCache.draw(g, "card_" + c.id(), 8, 8, x, y, sz, sz, 0L, (pxx, pyx) -> {
             char chx = art[pyx].charAt(pxx);
             int kx = chx - 'a';
             return chx != 46 && kx >= 0 && kx < pal.length ? pal[kx] : 0;
@@ -50,15 +50,15 @@ abstract class CardScreens extends RhythmScreens {
                     char ch = art[py].charAt(px);
                     int k = ch - 'a';
                     if (ch != '.' && k >= 0 && k < pal.length) {
-                        g.fill(x + px * size / 8, y + py * size / 8, x + (px + 1) * size / 8, y + (py + 1) * size / 8, pal[k]);
+                        g.fill(x + px * sz / 8, y + py * sz / 8, x + (px + 1) * sz / 8, y + (py + 1) * sz / 8, pal[k]);
                     }
                 }
             }
         }
     }
 
-    void cardTile(Gfx g, Cards.Card c, int x, int y, int w, int h, int level, boolean dim, boolean picked) {
-        roundRect(g, x, y, w, h, 4, picked ? -1 : c.rarity().color);
+    void cardTile(Gfx g, Cards.Card c, int x, int y, int w, int h, int level, boolean dim, boolean sel) {
+        roundRect(g, x, y, w, h, 4, sel ? -1 : c.rarity().color);
         roundRect(g, x + 1, y + 1, w - 2, h - 2, 3, dim ? 0xFF1C1C22 : 0xFF2A2E3A);
         int art = Math.min(w - 6, h - (level > 0 ? 12 : 8));
         cardArt(g, c, x + (w - art) / 2, y + 3, art);
@@ -231,12 +231,12 @@ abstract class CardScreens extends RhythmScreens {
         g.fill(this.sx + 6, y, this.sx + this.sw - 6, y + 1, 872415231);
         y += 4;
         int infoH = 30;
-        int bottom = this.sy + this.sh - infoH - 4;
+        int yEnd = this.sy + this.sh - infoH - 4;
         int cols = 5;
         int sw5 = (this.sw - 12 - (cols - 1) * 2) / cols;
         int sh5 = sw5 + 8;
-        g.scissor(this.sx, y, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        g.scissor(this.sx, y, this.sx + this.sw, yEnd);
+        int hit0 = this.hits.size();
         int yy = y - this.scroll;
         int i = 0;
 
@@ -263,9 +263,9 @@ abstract class CardScreens extends RhythmScreens {
         }
 
         g.endScissor();
-        int content = (i + cols - 1) / cols * (sh5 + 2);
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - y)));
-        this.clipHits(firstHit, y, bottom);
+        int stuff = (i + cols - 1) / cols * (sh5 + 2);
+        this.scroll = Math.min(this.scroll, Math.max(0, stuff - (yEnd - y)));
+        this.clipHits(hit0, y, yEnd);
         Cards.Card c = this.cardInfo == null ? null : Cards.card(this.cardInfo);
         int iy = this.sy + this.sh - infoH;
         roundRect(g, this.sx + 4, iy, this.sw - 8, infoH - 3, 5, 0xFF1C1C22);
@@ -288,8 +288,8 @@ abstract class CardScreens extends RhythmScreens {
         }
     }
 
-    private static String statLine(Cards.Card c, int level) {
-        float s = Cards.scale(level);
+    private static String statLine(Cards.Card c, int lvl) {
+        float s = Cards.scale(lvl);
         return (c.count() > 1 ? c.count() + "x " : "")
             + Math.round(c.hp() * s)
             + " hp, "
@@ -303,7 +303,7 @@ abstract class CardScreens extends RhythmScreens {
         int top = this.header(g, "Play a friend", true);
         int bottom = this.sy + this.sh - 10;
         g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int hit0 = this.hits.size();
         int y = top + 5 - this.scroll;
         if (CardsOnline.started && CardsOnline.sim != null) {
             this.button(
@@ -356,7 +356,7 @@ abstract class CardScreens extends RhythmScreens {
         g.endScissor();
         int content = y + this.scroll - top;
         this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.clipHits(hit0, top, bottom);
     }
 
     public void onCardsOnlineStarted() {
@@ -426,9 +426,9 @@ abstract class CardScreens extends RhythmScreens {
 
             g.fill(this.sx, this.sy, this.sx + this.sw, this.sy + this.sh, 0xFF1A2A1A);
             int tl = (int)Math.ceil(b.timeLeft());
-            String time = tl / 60 + ":" + String.format("%02d", tl % 60);
+            String tm = tl / 60 + ":" + String.format("%02d", tl % 60);
             int bar = this.sy + 14;
-            this.centeredScaled(g, time + (b.doubleMana() ? " · x2" : ""), this.sx + this.sw / 2, bar + 1, 0.65F, b.doubleMana() ? 0xFFFFD54F : -1);
+            this.centeredScaled(g, tm + (b.doubleMana() ? " · x2" : ""), this.sx + this.sw / 2, bar + 1, 0.65F, b.doubleMana() ? 0xFFFFD54F : -1);
             this.crowns(g, this.sx + (online ? 18 : 8), bar, b.crowns(them), 0xFFFF5A5A);
             this.crowns(g, this.sx + this.sw - 8 - 24, bar, b.crowns(me), 0xFF4FA3FF);
             if (online && CardsOnline.playing()) {
@@ -477,8 +477,8 @@ abstract class CardScreens extends RhythmScreens {
             }
 
             for (CardBattle.Tower t : b.towers) {
-                float size = t.core ? 1.9F : 1.5F;
-                int s = Math.round(size * ts);
+                float sz = t.core ? 1.9F : 1.5F;
+                int s = Math.round(sz * ts);
                 int x0 = this.fx(t.x) - s / 2;
                 int y0 = this.fy(t.y) - s / 2;
                 int col = t.side == me ? 0xFF4FA3FF : 0xFFFF5A5A;
@@ -634,7 +634,7 @@ abstract class CardScreens extends RhythmScreens {
 
             if (online
                 && CardsOnline.playing()
-                && (System.currentTimeMillis() < CardsOnline.startsAt || !CardsOnline.isHost() && CardsOnline.debugHorizon() == 0)) {
+                && (System.currentTimeMillis() < CardsOnline.startsAt || !CardsOnline.isHost() && !CardsOnline.hostStarted())) {
                 g.fill(this.sx, fy + fh / 2 - 20, this.sx + this.sw, fy + fh / 2 + 20, -1442840576);
                 this.centeredScaled(g, "vs " + CardsOnline.opponentName, this.sx + this.sw / 2, fy + fh / 2 - 15, 0.7F, -1);
                 long left = CardsOnline.startsAt - System.currentTimeMillis();
@@ -682,11 +682,11 @@ abstract class CardScreens extends RhythmScreens {
         }
 
         g.fill(this.sx, this.sy + this.sh / 2 - 40, this.sx + this.sw, this.sy + this.sh / 2 + 40, -872415232);
-        String title = !counts ? "No result" : (w == me ? "Victory!" : (w == 2 ? "Draw" : "Defeat"));
+        String ttl = !counts ? "No result" : (w == me ? "Victory!" : (w == 2 ? "Draw" : "Defeat"));
         int tc = w == me ? 0xFFFFD54F : (w == 2 ? -1 : 0xFFFF6B6B);
-        this.centeredScaled(g, "§l" + title, this.sx + this.sw / 2, this.sy + this.sh / 2 - 34, 1.4F, tc);
-        String line = why != null ? why : b.crowns(me) + " – " + b.crowns(1 - me) + " crowns vs " + CardsOnline.opponentName;
-        this.centeredScaled(g, this.ellipsize(line, (int)((this.sw - 10) / 0.55F)), this.sx + this.sw / 2, this.sy + this.sh / 2 - 16, 0.55F, -1);
+        this.centeredScaled(g, "§l" + ttl, this.sx + this.sw / 2, this.sy + this.sh / 2 - 34, 1.4F, tc);
+        String ln = why != null ? why : b.crowns(me) + " – " + b.crowns(1 - me) + " crowns vs " + CardsOnline.opponentName;
+        this.centeredScaled(g, this.ellipsize(ln, (int)((this.sw - 10) / 0.55F)), this.sx + this.sw / 2, this.sy + this.sh / 2 - 16, 0.55F, -1);
         this.centeredScaled(g, "+" + this.battleCoins + " coins", this.sx + this.sw / 2, this.sy + this.sh / 2 - 8, 0.55F, 0xFFFFD54F);
         int bw = (this.sw - 16) / 2;
         boolean gone = why != null && (why.contains("left") || why.contains("connection") || why.contains("closed"));
@@ -773,56 +773,5 @@ abstract class CardScreens extends RhythmScreens {
         if (from == PhoneUiBase.App.CARDS) {
             this.packShown = null;
         }
-    }
-
-    public void debugBattle(int skill, int steps, boolean autoPlay) {
-        this.startBattle(skill);
-        Random r = new Random(7L);
-
-        for (int i = 0; i < steps && this.battle.winner < 0; i++) {
-            this.battle.step();
-            if (autoPlay && i % 25 == 0) {
-                this.battle.play(0, r.nextInt(4), 1.0F + r.nextFloat() * 7.0F, 9.0F + r.nextFloat() * 5.0F);
-            }
-        }
-
-        this.battleLast = System.nanoTime();
-    }
-
-    public String debugBattleState() {
-        CardBattle b = this.battle;
-        if (b == null) {
-            return "none";
-        }
-
-        int hp = 0;
-
-        for (CardBattle.Tower t : b.towers) {
-            hp += Math.max(0, t.hp);
-        }
-
-        return "t=" + Math.round(b.time) + " units=" + b.units.size() + " crowns=" + b.crowns(0) + "-" + b.crowns(1) + " winner=" + b.winner + " towerHp=" + hp;
-    }
-
-    public String debugPack() {
-        List<Cards.Pull> got = Cards.openPack(new Random(42L));
-        if (got == null) {
-            return "not enough coins";
-        }
-
-        this.packShown = got;
-        this.packAt = System.currentTimeMillis() - 5000L;
-        StringBuilder sb = new StringBuilder();
-
-        for (Cards.Pull p : got) {
-            sb.append(p.card().id()).append(p.isNew() ? "(new)" : "").append(' ');
-        }
-
-        return sb.toString().strip();
-    }
-
-    public void debugDeckPick(int slot, String id) {
-        this.deckSlot = slot;
-        this.cardInfo = id;
     }
 }

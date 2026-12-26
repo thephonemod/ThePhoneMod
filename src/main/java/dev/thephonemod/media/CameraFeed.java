@@ -152,14 +152,14 @@ public final class CameraFeed {
         }
     }
 
-    private static Gpu.Pixels buffer(long size) {
-        if (size != bufferSize) {
+    private static Gpu.Pixels buffer(long sz) {
+        if (sz != bufferSize) {
             for (Gpu.Pixels b : buffers) {
                 b.close();
             }
 
             buffers.clear();
-            bufferSize = size;
+            bufferSize = sz;
         }
 
         Gpu.Pixels b = buffers.pollFirst();
@@ -168,7 +168,7 @@ public final class CameraFeed {
         }
 
         try {
-            return new Gpu.Pixels("The Phone Mod camera", size);
+            return new Gpu.Pixels("The Phone Mod camera", sz);
         } catch (Throwable t) {
             return null;
         }
@@ -184,7 +184,6 @@ public final class CameraFeed {
         }
     }
 
-    // 4x4 box filter. Input is ABGR, bottom row first.
     static int[] scale(int[] src, int sw, int sh, int ow, int oh) {
         int[] out = new int[ow * oh];
         int[] columns = new int[ow * 4];
@@ -193,10 +192,10 @@ public final class CameraFeed {
         for (int x = 0; x < ow; x++) {
             int start = (int)((long)x * sw / ow);
             int span = Math.max(1, (int)((long)(x + 1) * sw / ow) - start);
-            int count = widths[x] = Math.min(4, span);
+            int cnt = widths[x] = Math.min(4, span);
 
-            for (int i = 0; i < count; i++) {
-                columns[x * 4 + i] = start + (2 * i + 1) * span / (2 * count);
+            for (int i = 0; i < cnt; i++) {
+                columns[x * 4 + i] = start + (2 * i + 1) * span / (2 * cnt);
             }
         }
 
@@ -211,29 +210,29 @@ public final class CameraFeed {
                 rows[i] = (sh - 1 - start - (2 * i + 1) * span / (2 * height)) * sw;
             }
 
-            int offset = y * ow;
+            int off = y * ow;
 
             for (int x = 0; x < ow; x++) {
                 int column = x * 4;
-                int width = widths[x];
+                int wid = widths[x];
                 int redBlue = 0;
                 int green = 0;
 
                 for (int sy = 0; sy < height; sy++) {
                     int row = rows[sy];
 
-                    for (int sx = 0; sx < width; sx++) {
+                    for (int sx = 0; sx < wid; sx++) {
                         int c = src[row + columns[column + sx]];
                         redBlue += c & 0x00FF00FF;
                         green += c >>> 8 & 0xFF;
                     }
                 }
 
-                int reciprocal = RECIPROCALS[height * width];
+                int reciprocal = RECIPROCALS[height * wid];
                 int r = (redBlue & 0xFFFF) * reciprocal >>> 16;
                 int g = green * reciprocal >>> 16;
                 int b = (redBlue >>> 16) * reciprocal >>> 16;
-                out[offset + x] = 0xFF000000 | r << 16 | g << 8 | b;
+                out[off + x] = 0xFF000000 | r << 16 | g << 8 | b;
             }
         }
 

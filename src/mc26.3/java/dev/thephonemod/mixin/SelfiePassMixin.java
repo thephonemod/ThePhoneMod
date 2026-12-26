@@ -25,10 +25,10 @@ public abstract class SelfiePassMixin {
     private GlobalSettingsUniform globalSettingsUniform;
 
     @Shadow
-    public abstract void update(DeltaTracker delta);
+    public abstract void update(DeltaTracker dlt);
 
     @Shadow
-    public abstract void extract(DeltaTracker delta, boolean tick);
+    public abstract void extract(DeltaTracker dlt, boolean tick);
 
     @Shadow
     public abstract void renderLevel();
@@ -53,7 +53,6 @@ public abstract class SelfiePassMixin {
         }
     }
 
-    // The camera position is only uploaded once per frame
     @Unique
     private void thephonemod$place(DeltaTracker deltaTracker) {
         GameRenderState s = this.gameRenderState;

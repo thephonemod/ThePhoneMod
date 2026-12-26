@@ -31,7 +31,7 @@ final class Input {
         Util.getPlatform().openUri(url);
     }
 
-    static void openFile(String title, String kind, String endings, Consumer<String> then) {
-        Glfw.openFile(title, kind, endings, then);
+    static void openFile(String heading, String kind, String endings, Consumer<String> then) {
+        Glfw.openFile(heading, kind, endings, then);
     }
 }

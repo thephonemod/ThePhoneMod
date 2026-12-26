@@ -392,8 +392,8 @@ public final class CardsOnline {
         ThePhoneMod.ui().onCardsOnlineStarted();
     }
 
-    private static void send(Proto.Writer data) {
-        ThePhoneMod.relay.send((byte)35, Proto.w().l(room).b(data.done()).done());
+    private static void send(Proto.Writer dat) {
+        ThePhoneMod.relay.send((byte)35, Proto.w().l(room).b(dat.done()).done());
     }
 
     public static void onFrame(Proto.Frame f) {
@@ -644,17 +644,13 @@ public final class CardsOnline {
         invites.clear();
     }
 
-    public static int debugTick() {
-        return tick;
-    }
-
-    public static int debugHorizon() {
-        return horizon;
-    }
-
     public record Invite(long room, UUID from, String name, long at) {
     }
 
     private record Play(int tick, int side, String card, float x, float y) {
+    }
+
+    public static boolean hostStarted() {
+        return horizon > 0;
     }
 }

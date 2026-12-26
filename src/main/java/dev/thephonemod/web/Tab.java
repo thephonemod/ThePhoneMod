@@ -53,7 +53,6 @@ public final class Tab implements WebPage.Host {
         }
     };
     private volatile String shownUrl = "";
-    // Where this tab has been, oldest first. The running page only knows the part from `base` on, `mine` long
     private final List<Visit> past = new ArrayList<>();
     private int here = -1;
     private int base;
@@ -103,12 +102,12 @@ public final class Tab implements WebPage.Host {
         private final Consumer<String[]> answer;
         private boolean done;
 
-        Ask(Kind kind, String title, String message, String preset, Consumer<String[]> answer) {
+        Ask(Kind kind, String title, String msg, String preset, Consumer<String[]> resp) {
             this.kind = kind;
             this.title = title;
-            this.message = message;
+            this.message = msg;
             this.preset = preset == null ? "" : preset;
-            this.answer = answer;
+            this.answer = resp;
         }
 
         void answer(String[] with) {
@@ -149,19 +148,18 @@ public final class Tab implements WebPage.Host {
     }
 
     @Override
-    public void picture(int[] argb, int width, int height) {
+    public void picture(int[] argb, int w, int height) {
         synchronized (this.small) {
             this.last = argb;
-            this.lastW = width;
+            this.lastW = w;
             this.lastH = height;
         }
 
-        this.picture.setArgb(argb, width, height);
+        this.picture.setArgb(argb, w, height);
         this.painted = true;
         this.paints++;
     }
 
-    // CEF sometimes skips the repaint after a resize
     void checkSize(double wide, double high, long now) {
         if (this.page == null || !this.painted || Math.abs(this.lastW - wide) < 3.0 && Math.abs(this.lastH - high) < 3.0) {
             this.wrongSince = 0L;
@@ -260,8 +258,8 @@ public final class Tab implements WebPage.Host {
         Safari.tabsChanged();
     }
 
-    private void cut(int size) {
-        while (this.past.size() > Math.max(0, size)) {
+    private void cut(int sz) {
+        while (this.past.size() > Math.max(0, sz)) {
             this.past.remove(this.past.size() - 1);
         }
     }
@@ -386,7 +384,6 @@ public final class Tab implements WebPage.Host {
             return;
         }
 
-        // Chromium has forgotten that one, so it's opened anew
         WebPage p = this.page;
         this.dropAsks();
         this.page = null;
@@ -489,7 +486,6 @@ public final class Tab implements WebPage.Host {
         } else if (this.wentBy != 0 && p.loading()) {
             this.wentBy = 0;
         } else if (this.wentBy != 0 && System.currentTimeMillis() - this.wentAt > 350L) {
-            // CEF skips history entries without user interaction
             p.jump(this.wentBy);
             this.wentBy = 0;
         }
@@ -622,7 +618,7 @@ public final class Tab implements WebPage.Host {
     }
 
     @Override
-    public void download(String from, String name, String type, long size, Consumer<String> answer) {
+    public void download(String from, String name, String typ, long size, Consumer<String> answer) {
         game(() -> {
             boolean empty = this.page != null && !this.page.started;
             String site = Address.shown(this.from != null && empty ? this.from.url : this.url);
@@ -682,10 +678,10 @@ public final class Tab implements WebPage.Host {
     }
 
     @Override
-    public void mic(int state) {
+    public void mic(int st) {
         game(() -> {
-            this.micState = state;
-            if (state != 1) {
+            this.micState = st;
+            if (st != 1) {
                 return;
             }
 

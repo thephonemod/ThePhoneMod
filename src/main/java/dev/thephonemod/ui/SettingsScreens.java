@@ -82,9 +82,9 @@ abstract class SettingsScreens extends ShareScreens {
             this.drawMicPicker(g);
         } else {
             int top = this.header(g, this.settingsPage == null ? "Settings" : this.settingsPage.title, true);
-            int bottom = this.sy + this.sh - 10;
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int firstHit = this.hits.size();
+            int btm = this.sy + this.sh - 10;
+            g.scissor(this.sx, top, this.sx + this.sw, btm);
+            int fh = this.hits.size();
             int y = top + 6 - this.scroll;
             if (this.settingsPage == null) {
                 y = this.drawSettingsMain(g, y);
@@ -130,8 +130,8 @@ abstract class SettingsScreens extends ShareScreens {
 
             g.endScissor();
             int contentHeight = y + this.scroll - top + 4;
-            this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (bottom - top)));
-            this.clipHits(firstHit, top, bottom);
+            this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (btm - top)));
+            this.clipHits(fh, top, btm);
         }
     }
 
@@ -185,11 +185,6 @@ abstract class SettingsScreens extends ShareScreens {
         });
     }
 
-    public void debugWelcome() {
-        this.app = PhoneUiBase.App.WELCOME;
-        this.welcomeAt = System.currentTimeMillis();
-    }
-
     private int drawSettingsMain(Gfx g, int y) {
         RelayClient r = ThePhoneMod.relay;
         roundRect(g, this.sx + 5, y, this.sw - 10, 30, 7, 0xFF1C1C22);
@@ -216,12 +211,12 @@ abstract class SettingsScreens extends ShareScreens {
         y = this.adminRow(g, y);
         int pr = Presence.current();
         roundRect(g, this.sx + 5, y, this.sw - 10, 16, 5, 0xFF1C1C22);
-        String label = Presence.label(pr) + (pr != Config.presence ? " (away)" : "");
-        float ls = Math.min(0.85F, (float)(this.sw - 60) / Math.max(1, this.font().width(label)));
-        int lw = Math.round(this.font().width(label) * ls);
+        String lab = Presence.label(pr) + (pr != Config.presence ? " (away)" : "");
+        float ls = Math.min(0.85F, (float)(this.sw - 60) / Math.max(1, this.font().width(lab)));
+        int lw = Math.round(this.font().width(lab) * ls);
         this.fitText(g, "Status", this.sx + 10, y + 4, this.sw - 34 - lw, -1);
         circle(g, this.sx + this.sw - 15 - lw, y + 8, 3, Presence.color(pr));
-        g.textScaled(label, this.sx + this.sw - 10 - lw, y + 8 - 4.0F * ls, ls, Presence.color(pr));
+        g.textScaled(lab, this.sx + this.sw - 10 - lw, y + 8 - 4.0F * ls, ls, Presence.color(pr));
         this.hit(this.sx + 5, y, this.sx + this.sw - 5, y + 16, () -> {
             Config.presence = Presence.next(Config.presence);
             Presence.active();
@@ -350,7 +345,7 @@ abstract class SettingsScreens extends ShareScreens {
     }
 
     private int drawSpotifyAccount(Gfx g, int x, int y, int w) {
-        int color = 0xFF1DB954;
+        int clr = 0xFF1DB954;
         if (!Spotify.offered()) {
             for (String l : this.wrap(
                 ThePhoneMod.relay.online()
@@ -377,7 +372,7 @@ abstract class SettingsScreens extends ShareScreens {
                 this.button(g, x + 4, y + 15, w - 8, 12, "Cancel", 0xFF2C2C33, 0xFF9A9AA4, Spotify::cancelSignIn);
                 y += 33;
             } else {
-                this.button(g, x, y, w, 14, "Sign in with Spotify", color, -1, Spotify::signIn);
+                this.button(g, x, y, w, 14, "Sign in with Spotify", clr, -1, Spotify::signIn);
                 y += 17;
             }
 
@@ -399,7 +394,7 @@ abstract class SettingsScreens extends ShareScreens {
             default -> Spotify.signedIn();
         };
 
-        int color = switch (service) {
+        int clr = switch (service) {
             case "Google" -> 0xFF4285F4;
             case "Twitch" -> 0xFF9146FF;
             default -> 0xFF1DB954;
@@ -415,7 +410,7 @@ abstract class SettingsScreens extends ShareScreens {
             this.button(g, x + w - 40, y + 2, 38, 12, "Manage", 0xFF2C2C33, -1, this::openAccounts);
             return y + 19;
         } else {
-            this.button(g, x, y, w, 14, "Connect " + service + " in Settings", color, -1, this::openAccounts);
+            this.button(g, x, y, w, 14, "Connect " + service + " in Settings", clr, -1, this::openAccounts);
             return y + 17;
         }
     }
@@ -428,7 +423,7 @@ abstract class SettingsScreens extends ShareScreens {
         String url = google ? Google.verifyUrl : Twitch.verifyUrl;
         String error = google ? Google.error : Twitch.error;
         String service = google ? "Google" : "Twitch";
-        int color = google ? 0xFF4285F4 : 0xFF9146FF;
+        int clr = google ? 0xFF4285F4 : 0xFF9146FF;
         List<String> notes = new ArrayList<>();
         if (signedIn) {
             roundRect(g, x, y, w, 16, 5, 0xFF1C1C22);
@@ -438,7 +433,7 @@ abstract class SettingsScreens extends ShareScreens {
             y += 19;
             if (google && Google.browserSignInOffered() && !Google.signedInWithBrowser()) {
                 if (Google.browserWaiting) {
-                    return this.drawBrowserWaiting(g, x, y, w, color);
+                    return this.drawBrowserWaiting(g, x, y, w, clr);
                 }
 
                 this.button(g, x, y, w, 12, "Sign in again for comments", 0xFF2C2C33, -1, Google::signInWithBrowser);
@@ -454,7 +449,7 @@ abstract class SettingsScreens extends ShareScreens {
             return y;
         } else {
             if (google && Google.browserWaiting) {
-                return this.drawBrowserWaiting(g, x, y, w, color);
+                return this.drawBrowserWaiting(g, x, y, w, clr);
             }
 
             if (waiting) {
@@ -465,8 +460,8 @@ abstract class SettingsScreens extends ShareScreens {
                 } else {
                     this.centeredScaled(g, "On your phone or computer, go to", x + w / 2, y + 4, 0.6F, 0xFF9A9AA4);
                     this.centeredScaled(g, this.ellipsize(url.replaceFirst("^https?://(www\\.)?", ""), (int)((w - 8) / 0.65F)), x + w / 2, y + 11, 0.65F, -1);
-                    this.centeredScaled(g, "§l" + code, x + w / 2, y + 20, 1.2F, color);
-                    this.button(g, x + 4, y + h - 15, w / 2 - 6, 12, "Open link", color, -1, () -> Compat.openUrl(url));
+                    this.centeredScaled(g, "§l" + code, x + w / 2, y + 20, 1.2F, clr);
+                    this.button(g, x + 4, y + h - 15, w / 2 - 6, 12, "Open link", clr, -1, () -> Compat.openUrl(url));
                 }
 
                 this.button(g, x + w / 2 + 2, y + h - 15, w / 2 - 6, 12, "Cancel", 0xFF2C2C33, 0xFF9A9AA4, google ? Google::cancelSignIn : Twitch::cancelSignIn);
@@ -479,7 +474,7 @@ abstract class SettingsScreens extends ShareScreens {
                             : "Sign-in needs the relay (no service)."
                     );
                 } else if (google && Google.browserSignInOffered()) {
-                    this.button(g, x, y, w, 14, "Sign in with Google", color, -1, Google::signInWithBrowser);
+                    this.button(g, x, y, w, 14, "Sign in with Google", clr, -1, Google::signInWithBrowser);
                     y += 17;
 
                     for (String l : this.wrap("Opens your web browser. Come back here when it says you're signed in.", (int)(w / 0.55F))) {
@@ -495,7 +490,7 @@ abstract class SettingsScreens extends ShareScreens {
                         y += 10;
                     }
                 } else {
-                    this.button(g, x, y, w, 14, "Sign in with " + service, color, -1, google ? Google::signIn : Twitch::signIn);
+                    this.button(g, x, y, w, 14, "Sign in with " + service, clr, -1, google ? Google::signIn : Twitch::signIn);
                     y += 17;
                 }
 
@@ -515,12 +510,12 @@ abstract class SettingsScreens extends ShareScreens {
         }
     }
 
-    private int drawBrowserWaiting(Gfx g, int x, int y, int w, int color) {
+    private int drawBrowserWaiting(Gfx g, int x, int y, int w, int clr) {
         int h = 40;
         roundRect(g, x, y, w, h, 6, 0xFF1C1C22);
         this.centeredScaled(g, "Finish signing in in your", x + w / 2, y + 5, 0.65F, -1);
         this.centeredScaled(g, "web browser, then come back", x + w / 2, y + 13, 0.65F, -1);
-        this.button(g, x + 4, y + h - 15, w / 2 - 6, 12, "Open again", color, -1, Google::openBrowserPageAgain);
+        this.button(g, x + 4, y + h - 15, w / 2 - 6, 12, "Open again", clr, -1, Google::openBrowserPageAgain);
         this.button(g, x + w / 2 + 2, y + h - 15, w / 2 - 6, 12, "Cancel", 0xFF2C2C33, 0xFF9A9AA4, Google::cancelBrowserSignIn);
         return y + h + 3;
     }
@@ -554,8 +549,8 @@ abstract class SettingsScreens extends ShareScreens {
         return this.toggle(g, y, "Online alerts", Config.onlineAlerts ? "On" : "Off", () -> Config.onlineAlerts = !Config.onlineAlerts);
     }
 
-    private int flagRow(Gfx g, int y, String label, String key, boolean def) {
-        return this.toggle(g, y, label, Config.flag(key, def) ? "On" : "Off", () -> Config.hold(key, !Config.flag(key, def)));
+    private int flagRow(Gfx g, int y, String lbl, String key, boolean def) {
+        return this.toggle(g, y, lbl, Config.flag(key, def) ? "On" : "Off", () -> Config.hold(key, !Config.flag(key, def)));
     }
 
     private int drawLockSettings(Gfx g, int y) {
@@ -626,10 +621,10 @@ abstract class SettingsScreens extends ShareScreens {
 
     void drawRingtones(Gfx g) {
         UUID who = this.ringtonesFor;
-        String title = who == null ? "Ringtone" : ThePhoneMod.data.nameOf(who);
-        int top = this.header(g, title, true);
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        String heading = who == null ? "Ringtone" : ThePhoneMod.data.nameOf(who);
+        int top = this.header(g, heading, true);
+        int yEnd = this.sy + this.sh - 10;
+        g.scissor(this.sx, top, this.sx + this.sw, yEnd);
         int firstHit = this.hits.size();
         int y = top + 5 - this.scroll;
         String current = who == null ? Config.ringtoneSound : Config.ringtoneFor.get(who);
@@ -683,9 +678,9 @@ abstract class SettingsScreens extends ShareScreens {
         });
         y += 18;
         g.endScissor();
-        int contentHeight = y + this.scroll - top + 4;
-        this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        int totalH = y + this.scroll - top + 4;
+        this.scroll = Math.min(this.scroll, Math.max(0, totalH - (yEnd - top)));
+        this.clipHits(firstHit, top, yEnd);
     }
 
     private int ringtoneRow(Gfx g, int y, String name, boolean on, Runnable pick) {
@@ -909,8 +904,8 @@ abstract class SettingsScreens extends ShareScreens {
                 );
             }
         );
-        int size = Capture.photoSize();
-        y = this.toggle(g, y, "Photo size", Capture.PHOTO_NAMES[size], () -> Config.hold("camera.size", (size + 1) % Capture.PHOTO_NAMES.length));
+        int sz = Capture.photoSize();
+        y = this.toggle(g, y, "Photo size", Capture.PHOTO_NAMES[sz], () -> Config.hold("camera.size", (sz + 1) % Capture.PHOTO_NAMES.length));
         int live = Config.num("camera.fps", 60);
         y = this.toggle(g, y, "Viewfinder FPS", String.valueOf(live), () -> Config.hold("camera.fps", live >= 60 ? 30 : 60));
         y = this.toggle(
@@ -1149,21 +1144,21 @@ abstract class SettingsScreens extends ShareScreens {
             }
 
             List<String> lines = this.wrapMax(s.step == Transfer.Step.READY || s.step == Transfer.Step.COPYING ? s.summary() : s.note, (int)((this.sw - 20) / 0.65F), 5);
-            boolean button = s.step != Transfer.Step.DONE;
-            int h = 14 + lines.size() * 7 + (button ? 18 : 2);
+            boolean btn = s.step != Transfer.Step.DONE;
+            int h = 14 + lines.size() * 7 + (btn ? 18 : 2);
             roundRect(g, this.sx + 5, y, this.sw - 10, h, 6, CARD);
             String kind = s.kind();
             float ks = 0.6F;
             int kw = Math.round(this.font().width(kind) * ks);
             this.fitText(g, s.place, this.sx + 10, y + 4, this.sw - 26 - kw, -1);
             g.textScaled(kind, this.sx + this.sw - 10 - kw, y + 5.5F, ks, s.pixel ? 0xFFFFB340 : 0xFF6AA6FF);
-            int color = s.step == Transfer.Step.DONE ? 0xFF34C759 : s.step == Transfer.Step.FAILED ? 0xFFFF6B60 : MUTED;
+            int clr = s.step == Transfer.Step.DONE ? 0xFF34C759 : s.step == Transfer.Step.FAILED ? 0xFFFF6B60 : MUTED;
 
             for (int i = 0; i < lines.size(); i++) {
-                g.textScaled(lines.get(i), this.sx + 10, y + 14 + i * 7, 0.65F, color);
+                g.textScaled(lines.get(i), this.sx + 10, y + 14 + i * 7, 0.65F, clr);
             }
 
-            if (button) {
+            if (btn) {
                 int by = y + h - 17;
                 if (s.step == Transfer.Step.COPYING) {
                     int part = s.of == 0 ? 0 : (this.sw - 18) * s.done / s.of;
@@ -1207,17 +1202,13 @@ abstract class SettingsScreens extends ShareScreens {
         this.scroll = 0;
     }
 
-    private int updateNote(Gfx g, String text, int y, int color) {
-        for (String l : this.wrap(text, (int)((this.sw - 14) / 0.65F))) {
-            g.textScaled(l, this.sx + 7, y, 0.65F, color);
+    private int updateNote(Gfx g, String txt, int y, int clr) {
+        for (String l : this.wrap(txt, (int)((this.sw - 14) / 0.65F))) {
+            g.textScaled(l, this.sx + 7, y, 0.65F, clr);
             y += 7;
         }
 
         return y + 4;
-    }
-
-    public void debugShowManualDownloads() {
-        this.manualDownloads = true;
     }
 
     private int creditPair(Gfx g, int y, String name, String what, String name2, String what2) {
@@ -1235,13 +1226,13 @@ abstract class SettingsScreens extends ShareScreens {
     }
 
     private int creditRow(Gfx g, int y, String name, String what, Runnable open) {
-        List<String> lines = this.wrapMax(what, (int)((this.sw - 20) / 0.65F), 3);
-        int h = 13 + lines.size() * 6 + 2;
+        List<String> lns = this.wrapMax(what, (int)((this.sw - 20) / 0.65F), 3);
+        int h = 13 + lns.size() * 6 + 2;
         roundRect(g, this.sx + 5, y, this.sw - 10, h, 5, 0xFF1C1C22);
         g.textScaled(name, this.sx + 10, y + 3.5F, 0.85F, -1);
 
-        for (int i = 0; i < lines.size(); i++) {
-            g.textScaled(lines.get(i), this.sx + 10, y + 12 + i * 6, 0.65F, 0xFF9A9AA4);
+        for (int i = 0; i < lns.size(); i++) {
+            g.textScaled(lns.get(i), this.sx + 10, y + 12 + i * 6, 0.65F, 0xFF9A9AA4);
         }
 
         if (open != null) {
@@ -1258,10 +1249,6 @@ abstract class SettingsScreens extends ShareScreens {
         this.openChannel(Compat.myId(), me.isEmpty() ? "You" : me);
     }
 
-    public void debugOpenMyChannel() {
-        this.openMyChannel();
-    }
-
     private void openDiscord() {
         this.openPopup(
             "The Phone Mod Discord",
@@ -1270,24 +1257,6 @@ abstract class SettingsScreens extends ShareScreens {
                 new PhoneUiBase.PopItem("Open in Safari", -1, () -> this.openInPhoneBrowser("https://discord.gg/4RVE5VGxd9"))
             )
         );
-    }
-
-    private void openUpdatePage(String url) {
-        Compat.openUrl(url);
-        this.toast("Opened in your browser");
-    }
-
-    public void debugOpenDiscord() {
-        this.openDiscord();
-    }
-
-    public void debugAbout() {
-        this.go(PhoneUiBase.App.SETTINGS);
-        this.openSettingsPage(SettingsPage.UPDATES);
-    }
-
-    public void debugOpenLarza() {
-        this.openLarza();
     }
 
     private void openLarza() {
@@ -1315,7 +1284,7 @@ abstract class SettingsScreens extends ShareScreens {
 
     private void drawMicPicker(Gfx g) {
         int top = this.header(g, "Microphone", true);
-        int bottom = this.sy + this.sh - 10;
+        int yEnd = this.sy + this.sh - 10;
         AudioIO.micTestKeepAlive();
         int y = top + 6;
         g.textScaled("MIC TEST", this.sx + 6, y, 0.75F, 0xFF9A9AA4);
@@ -1350,18 +1319,18 @@ abstract class SettingsScreens extends ShareScreens {
             options.add(Config.micDevice);
         }
 
-        int listTop = y;
-        g.scissor(this.sx, listTop, this.sx + this.sw, bottom);
+        int listY = y;
+        g.scissor(this.sx, listY, this.sx + this.sw, yEnd);
         int firstHit = this.hits.size();
         int rowH = 18;
-        y = listTop - this.scroll;
+        y = listY - this.scroll;
 
         for (String name : options) {
             boolean chosen = name.equals(Config.micDevice);
             roundRect(g, this.sx + 5, y, this.sw - 10, 16, 5, chosen ? 0xFF22324A : 0xFF1C1C22);
-            String label = name.isEmpty() ? "System default" : name;
+            String lbl = name.isEmpty() ? "System default" : name;
             boolean missing = !name.isEmpty() && AudioIO.chosenMicMissing() && chosen;
-            this.fitText(g, label + (missing ? " (unplugged)" : ""), this.sx + 10, y + 4, this.sw - 34, missing ? 0xFF9A9AA4 : -1);
+            this.fitText(g, lbl + (missing ? " (unplugged)" : ""), this.sx + 10, y + 4, this.sw - 34, missing ? 0xFF9A9AA4 : -1);
             if (chosen) {
                 Icons.centered(g, Icons.CHECK, this.sx + this.sw - 15, y + 8, 10.0F, 0xFF2F7CF6);
             }
@@ -1379,15 +1348,9 @@ abstract class SettingsScreens extends ShareScreens {
         }
 
         g.endScissor();
-        int contentHeight = y + this.scroll - listTop + 4;
-        this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (bottom - listTop)));
-        this.clipHits(firstHit, listTop, bottom);
-    }
-
-    public void debugMicPicker() {
-        this.go(PhoneUiBase.App.SETTINGS);
-        this.micPicker = true;
-        AudioIO.refreshMicrophones();
+        int contentH = y + this.scroll - listY + 4;
+        this.scroll = Math.min(this.scroll, Math.max(0, contentH - (yEnd - listY)));
+        this.clipHits(firstHit, listY, yEnd);
     }
 
     private int phoneSlider(Gfx g, int y) {
@@ -1415,7 +1378,7 @@ abstract class SettingsScreens extends ShareScreens {
         );
     }
 
-    int slider(Gfx g, int y, String id, String label, String valueText, float value, boolean mirrored, Consumer<Float> set, Runnable onStart, Runnable onEnd) {
+    int slider(Gfx g, int y, String id, String lbl, String valueText, float val, boolean mirrored, Consumer<Float> set, Runnable onStart, Runnable onEnd) {
         boolean drag = this.dragging.equals(id);
         if (drag) {
             if (!Minecraft.getInstance().mouseHandler.isLeftPressed()) {
@@ -1434,12 +1397,12 @@ abstract class SettingsScreens extends ShareScreens {
 
         roundRect(g, this.sx + 5, y, this.sw - 10, 26, 5, 0xFF1C1C22);
         int valueW = this.font().width(valueText);
-        this.fitText(g, label, this.sx + 10, y + 4, this.sw - 20 - valueW - 6, -1);
+        this.fitText(g, lbl, this.sx + 10, y + 4, this.sw - 20 - valueW - 6, -1);
         g.text(valueText, this.sx + this.sw - 10 - valueW, y + 4, 0xFF2F7CF6);
         int x1 = this.sx + 14;
         int x2 = this.sx + this.sw - 14;
         int ty = y + 18;
-        float frac = mirrored ? 1.0F - value : value;
+        float frac = mirrored ? 1.0F - val : val;
         int kx = Math.round(x1 + (x2 - x1) * frac);
         g.fill(x1, ty - 1, x2, ty + 1, 0xFF3A3D45);
         g.fill(mirrored ? kx : x1, ty - 1, mirrored ? x2 : kx, ty + 1, 0xFF2F7CF6);
@@ -1457,12 +1420,6 @@ abstract class SettingsScreens extends ShareScreens {
             }
         });
         return y + 29;
-    }
-
-    public void debugSettingsPage(String page) {
-        this.go(PhoneUiBase.App.SETTINGS);
-        this.settingsPage = page == null ? null : SettingsPage.valueOf(page);
-        this.scroll = 0;
     }
 
     enum SettingsPage {
@@ -1483,9 +1440,9 @@ abstract class SettingsScreens extends ShareScreens {
         final String[] icon;
         final int color;
 
-        SettingsPage(String title, String[] icon, int color) {
-            this.title = title;
-            this.icon = icon;
+        SettingsPage(String heading, String[] ico, int color) {
+            this.title = heading;
+            this.icon = ico;
             this.color = color;
         }
     }

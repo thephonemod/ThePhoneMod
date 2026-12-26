@@ -140,14 +140,14 @@ abstract class CatScreens extends AdminScreens {
         return this.catGrid;
     }
 
-    public void newCatGrid(CatGrid.Level level) {
-        this.catGrid = new CatGrid(level, System.nanoTime());
+    public void newCatGrid(CatGrid.Level lvl) {
+        this.catGrid = new CatGrid(lvl, System.nanoTime());
         this.catSel = -1;
         this.catNotes = false;
         this.catRewarded = false;
         this.catWrongCell = -1;
-        if (Config.gameInt("purrzle.level", 1) != level.ordinal()) {
-            Config.setGameInt("purrzle.level", level.ordinal());
+        if (Config.gameInt("purrzle.level", 1) != lvl.ordinal()) {
+            Config.setGameInt("purrzle.level", lvl.ordinal());
             Config.save();
         }
     }
@@ -177,8 +177,8 @@ abstract class CatScreens extends AdminScreens {
         }
 
         int iy = top + 16;
-        String time = SweeperScreens.sweeperTime(Math.round(p.seconds(now) * 10.0F));
-        g.textScaled(time, this.sx + 8, iy + 2, 0.7F, 0xFFFFD54F);
+        String tm = SweeperScreens.sweeperTime(Math.round(p.seconds(now) * 10.0F));
+        g.textScaled(tm, this.sx + 8, iy + 2, 0.7F, 0xFFFFD54F);
         String mis = p.mistakes == 0 ? "No mistakes" : p.mistakes + (p.mistakes == 1 ? " mistake" : " mistakes");
         this.centeredScaled(g, mis, this.sx + this.sw / 2, iy + 2, 0.6F, p.mistakes == 0 ? 0xFF9A9AA4 : 0xFFFF8A80);
         if (!p.solved()) {
@@ -405,34 +405,5 @@ abstract class CatScreens extends AdminScreens {
         } else {
             return false;
         }
-    }
-
-    public String debugCatSolve(int level) {
-        this.newCatGrid(CatGrid.Level.values()[level]);
-        this.go(PhoneUiBase.App.PURRZLE);
-        CatGrid p = this.catGrid;
-        int last = -1;
-
-        for (int i = 0; i < p.n * p.n; i++) {
-            if (!p.given[i]) {
-                if (last < 0) {
-                    last = i;
-                } else {
-                    p.place(i, p.solution[i]);
-                }
-            }
-        }
-
-        this.catSel = last;
-        int wrong = (p.solution[last] + 1) % p.n;
-        this.catPick(p, wrong);
-        boolean caught = p.wrong(last);
-        this.catPick(p, p.solution[last]);
-        return "solved=" + p.solved() + " caughtWrong=" + caught + " mistakes=" + p.mistakes + " best=" + catBest(p.level);
-    }
-
-    public void debugCatSelect(int cell, boolean notes) {
-        this.catSel = cell;
-        this.catNotes = notes;
     }
 }

@@ -58,7 +58,6 @@ public final class Tube {
         long at = System.currentTimeMillis();
     }
 
-    // search:words, shorts:words, or ch:ID:videos / ch:ID:shorts / ch:ID:streams. Loads in the background
     public static Feed feed(String key) {
         Feed f = feeds.get(key);
         if (f == null || !f.loading && System.currentTimeMillis() - f.at > FRESH) {
@@ -254,9 +253,9 @@ public final class Tube {
         }
     }
 
-    private static BlockCast.Video make(String id, String title, String channel, String channelId, String views, String when, String length) {
+    private static BlockCast.Video make(String id, String heading, String ch, String channelId, String views, String when, String len) {
         return new BlockCast.Video(
-            id, title, channel, channelId, instant(when), "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", number(views), length, ""
+            id, heading, ch, channelId, instant(when), "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", number(views), len, ""
         );
     }
 
@@ -308,8 +307,8 @@ public final class Tube {
         }
 
         JsonObject meta = find(r, "overlayMetadata");
-        String title = str(find(meta, "primaryText"), "content");
-        return make(id, title.isEmpty() ? "Short" : title, owner, ownerId, str(find(meta, "secondaryText"), "content"), "", "SHORT");
+        String ttl = str(find(meta, "primaryText"), "content");
+        return make(id, ttl.isEmpty() ? "Short" : ttl, owner, ownerId, str(find(meta, "secondaryText"), "content"), "", "SHORT");
     }
 
     private static BlockCast.Video reel(JsonObject r, String owner, String ownerId) {
@@ -318,25 +317,25 @@ public final class Tube {
             return null;
         }
 
-        String title = text(r.get("headline"));
-        return make(id, title.isEmpty() ? "Short" : title, owner, ownerId, text(r.get("viewCountText")), "", "SHORT");
+        String heading = text(r.get("headline"));
+        return make(id, heading.isEmpty() ? "Short" : heading, owner, ownerId, text(r.get("viewCountText")), "", "SHORT");
     }
 
     private static BlockCast.Video video(JsonObject r) {
         String id = str(r, "videoId");
-        String title = text(r.get("title"));
-        if (id.isEmpty() || title.isEmpty()) {
+        String ttl = text(r.get("title"));
+        if (id.isEmpty() || ttl.isEmpty()) {
             return null;
         }
 
-        String length = text(r.get("lengthText"));
-        if (length.isEmpty() && r.toString().contains("BADGE_STYLE_TYPE_LIVE_NOW")) {
-            length = "LIVE";
+        String len = text(r.get("lengthText"));
+        if (len.isEmpty() && r.toString().contains("BADGE_STYLE_TYPE_LIVE_NOW")) {
+            len = "LIVE";
         }
 
         return make(
-            id, title, text(r.get("ownerText")), str(find(r.get("ownerText"), "browseEndpoint"), "browseId"), text(r.get("viewCountText")),
-            text(r.get("publishedTimeText")), length
+            id, ttl, text(r.get("ownerText")), str(find(r.get("ownerText"), "browseEndpoint"), "browseId"), text(r.get("viewCountText")),
+            text(r.get("publishedTimeText")), len
         );
     }
 
@@ -347,18 +346,18 @@ public final class Tube {
 
         String id = str(r, "contentId");
         JsonObject meta = find(r, "lockupMetadataViewModel");
-        String title = str(find(meta, "title"), "content");
-        if (title.isEmpty() || !id.matches("[A-Za-z0-9_-]{11}")) {
+        String ttl = str(find(meta, "title"), "content");
+        if (ttl.isEmpty() || !id.matches("[A-Za-z0-9_-]{11}")) {
             return null;
         }
 
         List<String> parts = new ArrayList<>();
         collectParts(meta, parts);
         String json = r.toString();
-        String length = "";
+        String len = "";
         Matcher badge = Pattern.compile("\"text\":\"(\\d+(?::\\d\\d)+|LIVE)\"").matcher(json);
         if (badge.find()) {
-            length = badge.group(1);
+            len = badge.group(1);
         }
 
         String views = "";
@@ -380,7 +379,7 @@ public final class Tube {
             cid = m.find() ? m.group(1) : "";
         }
 
-        return make(id, title, channel, cid, views, when, length);
+        return make(id, ttl, channel, cid, views, when, len);
     }
 
     private static void collectParts(JsonElement e, List<String> out) {

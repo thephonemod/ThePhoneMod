@@ -9,8 +9,8 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 final class McefTexture extends AbstractTexture {
     private final Supplier<MCEFBrowser> browser;
 
-    McefTexture(Supplier<MCEFBrowser> browser) {
-        this.browser = browser;
+    McefTexture(Supplier<MCEFBrowser> br) {
+        this.browser = br;
         this.sampler = Gpu.smooth();
     }
 

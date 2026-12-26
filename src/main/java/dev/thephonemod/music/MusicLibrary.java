@@ -18,7 +18,6 @@ public final class MusicLibrary {
     private static final int MAX_SEARCHES = 8;
     private static final int MAX_ITEMS = 500;
     private static Saved saved;
-    private static boolean memoryOnly;
 
     private MusicLibrary() {
     }
@@ -33,10 +32,6 @@ public final class MusicLibrary {
         }
 
         saved = new Saved();
-        if (memoryOnly) {
-            return saved;
-        }
-
         try {
             Path f = file();
             if (Files.exists(f)) {
@@ -89,13 +84,11 @@ public final class MusicLibrary {
     }
 
     private static void save() {
-        if (!memoryOnly) {
-            try {
-                Files.createDirectories(file().getParent());
-                Files.writeString(file(), GSON.toJson(saved()), StandardCharsets.UTF_8);
-            } catch (Exception e) {
-                ThePhoneMod.LOG.warn("The Phone Mod: couldn't save music.json", e);
-            }
+        try {
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), GSON.toJson(saved()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            ThePhoneMod.LOG.warn("The Phone Mod: couldn't save music.json", e);
         }
     }
 
@@ -231,17 +224,17 @@ public final class MusicLibrary {
         return true;
     }
 
-    public static void remove(Playlist p, int index) {
-        if (index >= 0 && index < p.items.size()) {
-            p.items.remove(index);
+    public static void remove(Playlist p, int i) {
+        if (i >= 0 && i < p.items.size()) {
+            p.items.remove(i);
             save();
         }
     }
 
-    public static void move(Playlist p, int index, int by) {
-        int to = index + by;
-        if (index >= 0 && index < p.items.size() && to >= 0 && to < p.items.size()) {
-            p.items.add(to, p.items.remove(index));
+    public static void move(Playlist p, int i, int by) {
+        int to = i + by;
+        if (i >= 0 && i < p.items.size() && to >= 0 && to < p.items.size()) {
+            p.items.add(to, p.items.remove(i));
             save();
         }
     }
@@ -256,18 +249,6 @@ public final class MusicLibrary {
     public static void delete(Playlist p) {
         saved().playlists.remove(p);
         save();
-    }
-
-    public static void debugMemoryOnly() {
-        if (System.getProperty("thephonemod.selftest") != null) {
-            memoryOnly = true;
-            saved = new Saved();
-        }
-    }
-
-    public static void debugRestore() {
-        memoryOnly = false;
-        saved = null;
     }
 
     public record Item(String kind, String id, String title, String artist, String thumb) {

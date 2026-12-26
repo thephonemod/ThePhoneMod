@@ -17,15 +17,6 @@ abstract class ShareScreens extends CameraScreens {
     private UUID confirmJoin;
     private long confirmJoinUntil;
 
-    public void debugShare(int tab, UUID friend) {
-        this.shareTab = tab;
-        this.go(PhoneUiBase.App.SHARE);
-        if (friend != null) {
-            this.shareFriend = friend;
-            this.go(PhoneUiBase.App.SHARE_FRIEND);
-        }
-    }
-
     void drawShare(Gfx g) {
         int top = this.header(g, "Share", true);
         int tw = (this.sw - 12) / 2;
@@ -43,18 +34,18 @@ abstract class ShareScreens extends CameraScreens {
         top += 21;
         int bottom = this.sy + this.sh - 10;
         g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int hit0 = this.hits.size();
         int y = this.shareTab == 0 ? this.drawShareFriends(g, top - this.scroll) : this.drawMySharing(g, top - this.scroll);
         g.endScissor();
         int contentHeight = y + this.scroll - top + 4;
         this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (bottom - top)));
         int listTop = top;
-        this.clipHits(firstHit, listTop, bottom);
+        this.clipHits(hit0, listTop, bottom);
     }
 
-    private void note(Gfx g, String text, int y, int color) {
+    private void note(Gfx g, String text, int y, int col) {
         for (String l : this.wrap(text, (int)((this.sw - 16) / 0.75F))) {
-            this.centeredScaled(g, l, this.sx + this.sw / 2, y, 0.75F, color);
+            this.centeredScaled(g, l, this.sx + this.sw / 2, y, 0.75F, col);
             y += 8;
         }
     }
@@ -95,12 +86,12 @@ abstract class ShareScreens extends CameraScreens {
             int ageW = Math.round(this.font().width(age) * 0.75F);
             this.fitText(g, PhoneData.nick(st.id, st.name), this.sx + 27, y + 3, this.sw - 36 - ageW, -1);
             g.textScaled(age, this.sx + this.sw - 6 - ageW, y + 4, 0.75F, fresh ? 0xFF34C759 : 0xFF9A9AA4);
-            int textW = (int)((this.sw - 33) / 0.75F);
+            int tw = (int)((this.sw - 33) / 0.75F);
             if (st.active) {
-                g.textScaled(this.ellipsize(st.activity, textW), this.sx + 27, y + 13, 0.75F, fresh ? 0xFFDADAE0 : 0xFF9A9AA4);
-                g.textScaled(this.ellipsize(Share.pretty(st.dimension) + " · " + coords(st), textW), this.sx + 27, y + 21, 0.75F, 0xFF9A9AA4);
+                g.textScaled(this.ellipsize(st.activity, tw), this.sx + 27, y + 13, 0.75F, fresh ? 0xFFDADAE0 : 0xFF9A9AA4);
+                g.textScaled(this.ellipsize(Share.pretty(st.dimension) + " · " + coords(st), tw), this.sx + 27, y + 21, 0.75F, 0xFF9A9AA4);
             } else {
-                g.textScaled(this.ellipsize("Not sharing right now", textW), this.sx + 27, y + 13, 0.75F, 0xFF9A9AA4);
+                g.textScaled(this.ellipsize("Not sharing right now", tw), this.sx + 27, y + 13, 0.75F, 0xFF9A9AA4);
             }
 
             g.fill(this.sx + 27, y + rowH - 1, this.sx + this.sw, y + rowH, 0xFF2A2A32);
@@ -296,10 +287,5 @@ abstract class ShareScreens extends CameraScreens {
 
     private static String fmt(float f) {
         return f == Math.floor(f) ? String.valueOf((int)f) : String.format(Locale.ROOT, "%.1f", f);
-    }
-
-    public void debugShareMine() {
-        this.go(PhoneUiBase.App.SHARE);
-        this.shareTab = 1;
     }
 }

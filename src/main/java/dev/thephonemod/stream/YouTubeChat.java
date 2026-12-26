@@ -178,11 +178,11 @@ public final class YouTubeChat {
     private static void onMessage(JsonObject m) {
         JsonObject sn = Web.obj(m, "snippet");
         JsonObject au = Web.obj(m, "authorDetails");
-        String type = Web.str(sn, "type", "");
+        String typ = Web.str(sn, "type", "");
         String text = Web.str(sn, "displayMessage", "");
         String name = Web.str(au, "displayName", "");
         if (!text.isEmpty()) {
-            if (type.equals("textMessageEvent")) {
+            if (typ.equals("textMessageEvent")) {
                 if (mine(au)) {
                     return;
                 }
@@ -196,7 +196,7 @@ public final class YouTubeChat {
                     );
                 StreamChat.add(new StreamChat.Line(StreamChat.Source.YOUTUBE, name, color, text, System.currentTimeMillis(), StreamChat.Kind.MESSAGE));
             } else {
-                String who = !type.equals("superChatEvent") && !type.equals("superStickerEvent") ? "" : name + ": ";
+                String who = !typ.equals("superChatEvent") && !typ.equals("superStickerEvent") ? "" : name + ": ";
                 StreamChat.add(new StreamChat.Line(StreamChat.Source.YOUTUBE, "", 0, who + text, System.currentTimeMillis(), StreamChat.Kind.EVENT));
             }
         }

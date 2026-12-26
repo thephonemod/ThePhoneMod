@@ -104,8 +104,8 @@ public final class Social {
         }
     }
 
-    public static void commentMine(long video, String text) {
-        commentMine(video, text, 0L);
+    public static void commentMine(long video, String txt) {
+        commentMine(video, txt, 0L);
     }
 
     public static boolean repliesOffered() {
@@ -123,26 +123,26 @@ public final class Social {
         }
     }
 
-    public static List<CommentThreads.Row<Comment>> mineRows(long video, Set<Long> expanded) {
-        List<Comment> list = mineComments.get(video);
+    public static List<CommentThreads.Row<Comment>> mineRows(long vid, Set<Long> expanded) {
+        List<Comment> list = mineComments.get(vid);
         return list == null ? List.of() : CommentThreads.rows(list, Comment::id, Comment::parent, expanded, 2);
     }
 
     public static void onMineReplied(Proto.Reader r) throws IOException {
-        long video = r.l();
+        long vid = r.l();
         UUID from = r.u();
         String name = r.s();
-        String text = r.s();
+        String txt = r.s();
         if (!ThePhoneMod.data.blocked.containsKey(from)) {
             String head = PhoneData.nick(from, name) + " replied to your comment";
-            lastReplyNotice = head + ": " + text;
-            ThePhoneMod.ui().notifications.post(Notifications.Kind.MINE, head, text, "minereply:" + video);
+            lastReplyNotice = head + ": " + txt;
+            ThePhoneMod.ui().notifications.post(Notifications.Kind.MINE, head, txt, "minereply:" + vid);
         }
     }
 
-    public static void deleteMineComment(long video, long comment) {
+    public static void deleteMineComment(long video, long cmt) {
         if (available()) {
-            ThePhoneMod.relay.send((byte)-7, Proto.w().l(video).l(comment).done());
+            ThePhoneMod.relay.send((byte)-7, Proto.w().l(video).l(cmt).done());
         }
     }
 
@@ -167,7 +167,7 @@ public final class Social {
     }
 
     public static void onMineComments(Proto.Reader r) throws IOException {
-        long video = r.l();
+        long vid = r.l();
         List<Comment> raw = new ArrayList<>();
 
         for (int n = r.i(); n > 0; n--) {
@@ -175,15 +175,15 @@ public final class Social {
         }
 
         Map<Long, Long> parents = CommentThreads.readParents(r);
-        List<Comment> list = new ArrayList<>();
+        List<Comment> all = new ArrayList<>();
 
         for (Comment c : raw) {
             if (!ThePhoneMod.data.blocked.containsKey(c.author())) {
-                list.add(new Comment(c.id(), c.author(), c.name(), c.time(), c.text(), parents.getOrDefault(c.id(), 0L)));
+                all.add(new Comment(c.id(), c.author(), c.name(), c.time(), c.text(), parents.getOrDefault(c.id(), 0L)));
             }
         }
 
-        mineComments.put(video, list);
+        mineComments.put(vid, all);
     }
 
     public static void onFollowed(UUID from, String name) {
@@ -198,10 +198,6 @@ public final class Social {
     public static void onRelayLost() {
         followingKnown = false;
         asked.clear();
-    }
-
-    public static void debugCard(Card c) {
-        cards.put(c.id(), c);
     }
 
     public record Card(

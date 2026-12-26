@@ -34,8 +34,8 @@ abstract class ArmAlphaMixin {
             target = "Lnet/minecraft/client/renderer/RenderType;entitySolid(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;"
         )
     )
-    private RenderType thephonemod$seeThrough(ResourceLocation skin, Operation<RenderType> original) {
-        return HandPhone.fadeArm() ? RenderType.entityTranslucent(skin) : original.call(skin);
+    private RenderType thephonemod$seeThrough(ResourceLocation skin, Operation<RenderType> orig) {
+        return HandPhone.fadeArm() ? RenderType.entityTranslucent(skin) : orig.call(skin);
     }
 
     @WrapOperation(
@@ -45,11 +45,11 @@ abstract class ArmAlphaMixin {
             target = "Lnet/minecraft/client/model/geom/ModelPart;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"
         )
     )
-    private void thephonemod$armAlpha(ModelPart part, PoseStack pose, VertexConsumer to, int light, int overlay, Operation<Void> original) {
+    private void thephonemod$armAlpha(ModelPart part, PoseStack pose, VertexConsumer to, int light, int overlay, Operation<Void> orig) {
         if (HandPhone.fadeArm()) {
             part.render(pose, to, light, overlay, HandPhone.armColor());
         } else {
-            original.call(part, pose, to, light, overlay);
+            orig.call(part, pose, to, light, overlay);
         }
     }
 }

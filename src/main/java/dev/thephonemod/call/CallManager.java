@@ -275,16 +275,6 @@ public final class CallManager {
         }
     }
 
-    public void debugActive(PhoneData.Contact c, boolean withVideo) {
-        this.reset(ThreadLocalRandom.current().nextLong(), null, withVideo);
-        this.ringPeer = c.id;
-        this.ringPeerName = c.shown();
-        this.title = c.shown();
-        this.outgoing = true;
-        this.state = State.ACTIVE;
-        this.activeSince = System.currentTimeMillis();
-    }
-
     public void callGroup(PhoneData.Group g, boolean withVideo) {
         if (g.activeCall != 0L) {
             this.joinGroupCall(g);
@@ -311,24 +301,24 @@ public final class CallManager {
         }
     }
 
-    public void onIncoming(long id, UUID from, String name, boolean withVideo, UUID group) {
+    public void onIncoming(long id, UUID from, String name, boolean withVideo, UUID grp) {
         if (ThePhoneMod.data.blocked.containsKey(from)) {
             ThePhoneMod.relay.send((byte)6, Proto.w().l(id).done());
         } else {
-            PhoneData.Group g = group == null ? null : ThePhoneMod.data.groups.get(group);
-            String label = g != null ? g.name : name;
+            PhoneData.Group g = grp == null ? null : ThePhoneMod.data.groups.get(grp);
+            String lab = g != null ? g.name : name;
             if (this.state != State.NONE) {
                 ThePhoneMod.relay.send((byte)6, Proto.w().l(id).done());
-                this.log(group != null ? group : from, label, false, withVideo, true, 0, group != null);
+                this.log(grp != null ? grp : from, lab, false, withVideo, true, 0, grp != null);
             } else {
-                if (group == null) {
+                if (grp == null) {
                     ThePhoneMod.data.remember(from, name);
                 }
 
-                this.reset(id, group, withVideo);
+                this.reset(id, grp, withVideo);
                 this.ringPeer = from;
-                this.ringPeerName = group == null ? ThePhoneMod.data.nameOf(from) : name;
-                this.title = group == null ? this.ringPeerName : label;
+                this.ringPeerName = grp == null ? ThePhoneMod.data.nameOf(from) : name;
+                this.title = grp == null ? this.ringPeerName : lab;
                 this.outgoing = false;
                 this.state = State.INCOMING;
                 ThePhoneMod.ui().onIncomingCall();
@@ -391,9 +381,9 @@ public final class CallManager {
         }
     }
 
-    public void onEnded(long id, String reason) {
+    public void onEnded(long id, String why) {
         if (this.state != State.NONE && id == this.callId) {
-            this.finish(this.state == State.INCOMING, reason);
+            this.finish(this.state == State.INCOMING, why);
         }
     }
 
@@ -401,21 +391,20 @@ public final class CallManager {
         return id != null && this.away.contains(id);
     }
 
-    // type: 0 share of our video that arrives, 1 someone dropped, 2 they reconnected, 3 delay in ms
-    public void onLink(long id, int kind, UUID who, int value) {
+    public void onLink(long id, int kind, UUID who, int val) {
         if (this.state != State.ACTIVE || id != this.callId) {
             return;
         }
 
         switch (kind) {
-            case 0 -> VideoPace.reaching(value / 100.0F);
+            case 0 -> VideoPace.reaching(val / 100.0F);
             case 1 -> {
                 if (this.participants.containsKey(who)) {
                     this.away.add(who);
                 }
             }
             case 2 -> this.away.remove(who);
-            case 3 -> VideoPace.late(value);
+            case 3 -> VideoPace.late(val);
             default -> {
             }
         }
@@ -472,14 +461,14 @@ public final class CallManager {
         }
     }
 
-    private void finish(boolean missed, String reason) {
-        ThePhoneMod.LOG.info("The Phone Mod: {} {} after {} s: {}", this.video ? "video call" : "call", this.state, this.seconds(), reason == null ? "ended here" : reason);
+    private void finish(boolean missed, String why) {
+        ThePhoneMod.LOG.info("The Phone Mod: {} {} after {} s: {}", this.video ? "video call" : "call", this.state, this.seconds(), why == null ? "ended here" : why);
         this.log(this.groupId != null ? this.groupId : this.ringPeer, this.title, this.outgoing, this.video, missed, this.seconds(), this.groupId != null);
         int talked = this.seconds();
         boolean was = this.state == State.ACTIVE;
         String line = was
-            ? (reason != null && (reason.equals("dropped") || reason.startsWith("lost")) ? "Connection lost" : "Call ended")
-            : reason != null && this.state == State.INCOMING ? "Missed call" : reason != null && !reason.equals("ended") ? Character.toUpperCase(reason.charAt(0)) + reason.substring(1) : missed ? "Declined" : "Cancelled";
+            ? (why != null && (why.equals("dropped") || why.startsWith("lost")) ? "Connection lost" : "Call ended")
+            : why != null && this.state == State.INCOMING ? "Missed call" : why != null && !why.equals("ended") ? Character.toUpperCase(why.charAt(0)) + why.substring(1) : missed ? "Declined" : "Cancelled";
         this.ended = new Ended(this.groupId != null ? this.groupId : this.ringPeer, this.title, this.groupId != null, line, talked, System.currentTimeMillis());
         if (talked >= 30) {
             Rewards.count("call_minutes", Math.max(1, Math.round(talked / 60.0F)));
@@ -501,7 +490,7 @@ public final class CallManager {
         this.views.clear();
         Capture.selfView.clear();
         if (!ThePhoneMod.ui().onCallScreen()) {
-            ThePhoneMod.ui().toast(reason != null && !reason.equals("ended") ? "Call " + reason : "Call ended");
+            ThePhoneMod.ui().toast(why != null && !why.equals("ended") ? "Call " + why : "Call ended");
         }
     }
 

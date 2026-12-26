@@ -47,7 +47,6 @@ public final class Share {
     private static int ticks;
     private static List<UUID> lastRecipients = List.of();
     private static String lastServer = "";
-    public static String debugServer;
     public static volatile int sentCount;
     private static long lastMoved = System.currentTimeMillis();
     private static double lastX;
@@ -61,10 +60,6 @@ public final class Share {
     }
 
     public static String currentServer() {
-        if (debugServer != null) {
-            return debugServer;
-        }
-
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return "";
@@ -89,12 +84,12 @@ public final class Share {
         }
     }
 
-    public static String label(String server) {
-        return server.startsWith("singleplayer: ") ? "Singleplayer · " + server.substring("singleplayer: ".length()) : server;
+    public static String label(String srv) {
+        return srv.startsWith("singleplayer: ") ? "Singleplayer · " + srv.substring("singleplayer: ".length()) : srv;
     }
 
-    public static String where(String server) {
-        return server.startsWith("singleplayer: ") ? "in " + server.substring("singleplayer: ".length()) : "on " + server;
+    public static String where(String srv) {
+        return srv.startsWith("singleplayer: ") ? "in " + srv.substring("singleplayer: ".length()) : "on " + srv;
     }
 
     public static List<UUID> recipients(String server) {
@@ -121,12 +116,12 @@ public final class Share {
         }
 
         if (++ticks % 60 == 0 && ThePhoneMod.relay.online()) {
-            String server = currentServer();
-            List<UUID> to = p == null ? List.of() : recipients(server);
+            String srv = currentServer();
+            List<UUID> to = p == null ? List.of() : recipients(srv);
             List<UUID> stopped = new ArrayList<>();
 
             for (UUID id : lastRecipients) {
-                if (!to.contains(id) || !server.equals(lastServer)) {
+                if (!to.contains(id) || !srv.equals(lastServer)) {
                     stopped.add(id);
                 }
             }
@@ -137,7 +132,7 @@ public final class Share {
 
             if (!to.isEmpty()) {
                 try {
-                    send(to, status(mc, p, server));
+                    send(to, status(mc, p, srv));
                     sentCount++;
                 } catch (RuntimeException e) {
                     ThePhoneMod.LOG.warn("The Phone Mod: couldn't read your status to share", e);
@@ -145,22 +140,22 @@ public final class Share {
             }
 
             lastRecipients = to;
-            lastServer = server;
+            lastServer = srv;
         }
     }
 
-    private static void send(List<UUID> to, byte[] status) {
+    private static void send(List<UUID> to, byte[] stat) {
         Proto.Writer w = Proto.w().i(to.size());
 
         for (UUID id : to) {
             w.u(id);
         }
 
-        ThePhoneMod.relay.send((byte)26, w.b(status).done());
+        ThePhoneMod.relay.send((byte)26, w.b(stat).done());
     }
 
-    private static byte[] status(Minecraft mc, LocalPlayer p, String server) {
-        Proto.Writer w = Proto.w().i(1).z(true).s(server);
+    private static byte[] status(Minecraft mc, LocalPlayer p, String srv) {
+        Proto.Writer w = Proto.w().i(1).z(true).s(srv);
         w.s(keyName(String.valueOf(p.level().dimension())));
         String biome = p.level().getBiome(p.blockPosition()).unwrapKey().map(k -> keyName(String.valueOf(k))).orElse("");
         w.s(biome);
@@ -317,10 +312,10 @@ public final class Share {
         }
     }
 
-    public static void onShare(UUID from, String name, byte[] payload) throws IOException {
+    public static void onShare(UUID from, String name, byte[] pl) throws IOException {
         PhoneData.Contact c = ThePhoneMod.data.contacts.get(from);
         if (c != null && c.mutual()) {
-            Proto.Reader r = new Proto.Frame((byte)0, payload).reader();
+            Proto.Reader r = new Proto.Frame((byte)0, pl).reader();
             if (r.i() == 1) {
                 Status s = new Status();
                 s.id = from;
@@ -347,9 +342,9 @@ public final class Share {
                     for (int i = 0; i < n; i++) {
                         int slot = r.i();
                         String id = r.s();
-                        int count = r.i();
+                        int cnt = r.i();
                         if (slot >= 0 && slot < 64 && id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-                            s.slots.put(slot, new Slot(id, Math.max(0, Math.min(count, 99))));
+                            s.slots.put(slot, new Slot(id, Math.max(0, Math.min(cnt, 99))));
                         }
                     }
                 } else {

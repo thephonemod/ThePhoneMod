@@ -8,20 +8,18 @@ import java.util.function.Consumer;
 public interface Engine {
     void start(File dir, File cache, Consumer<String> log) throws Exception;
 
-    // Waits until it has closed, or a few seconds
     void stop() throws InterruptedException;
 
-    Page open(String url, String referrer, int width, int height, FrameSink frames);
+    Page open(String url, String referrer, int w, int hgt, FrameSink frms);
 
-    Tab tab(int width, int height, double scale, boolean secret, FrameSink frames, Events events);
+    Tab tab(int width, int height, double scale, boolean secret, FrameSink frms, Events events);
 
     void forgetSecrets();
 
     String debug();
 
     interface FrameSink {
-        // The array is used again for the next picture
-        void frame(int[] argb, int width, int height);
+        void frame(int[] argb, int w, int hgt);
     }
 
     interface Page {
@@ -71,7 +69,7 @@ public interface Engine {
             return null;
         }
 
-        default void resize(int width, int height) {
+        default void resize(int w, int h) {
         }
 
         default void focus(boolean on) {
@@ -86,7 +84,7 @@ public interface Engine {
         default void preload(String js) {
         }
 
-        default void zoom(double level) {
+        default void zoom(double lvl) {
         }
 
         default void press(int x, int y) {
@@ -100,9 +98,9 @@ public interface Engine {
     }
 
     interface Tab extends Page {
-        void view(int width, int height, double scale);
+        void view(int width, int h, double scale);
 
-        void call(String method, String params, Consumer<String> then);
+        void call(String method, String args, Consumer<String> then);
 
         boolean menuAt(int x, int y);
     }
@@ -110,7 +108,7 @@ public interface Engine {
     interface Events {
         void ready();
 
-        void message(String text);
+        void message(String str);
 
         void started(String url);
 
@@ -118,20 +116,19 @@ public interface Engine {
 
         void popup(String url, boolean asked);
 
-        // kind: 0 a message, 1 a yes or no question, 2 a question with an answer to type
-        void dialog(int kind, String from, String message, String preset, BiConsumer<Boolean, String> answer);
+        void dialog(int kind, String from, String msg, String preset, BiConsumer<Boolean, String> ans);
 
         void dialogGone();
 
         void fullscreen(boolean on);
 
-        void download(String url, String name, String type, long size, Consumer<String> answer);
+        void download(String url, String name, String typ, long sz, Consumer<String> resp);
 
-        void downloading(int id, String url, String path, long done, long size, int state);
+        void downloading(int id, String url, String where, long done, long sz, int st);
 
         void files(boolean many, List<String> kinds, Consumer<List<String>> answer);
 
-        void signIn(String host, String realm, BiConsumer<String, String> answer);
+        void signIn(String host, String realm, BiConsumer<String, String> resp);
 
         void crashed();
     }

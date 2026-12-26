@@ -33,7 +33,6 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 public final class Proto {
-    // The phonelink names in here are part of the protocol, phones and relays already out there need them as they are
     public static final int VERSION = 10;
     public static final String VERSION_NAME = "1.10.0";
     public static final int DEFAULT_PORT = 25590;
@@ -437,8 +436,8 @@ public final class Proto {
         return sb == null ? s : sb.toString();
     }
 
-    public static Reader read(byte[] payload) {
-        return new Reader(payload);
+    public static Reader read(byte[] pl) {
+        return new Reader(pl);
     }
 
     public static byte[] loginKeyPayload(String serverId, UUID id) {
@@ -798,13 +797,13 @@ public final class Proto {
             }
 
             Reader r = challenge.reader();
-            int version = r.i();
-            if (version < 7 || !otherVersions) {
-                if (version < 10) {
+            int ver = r.i();
+            if (ver < 7 || !otherVersions) {
+                if (ver < 10) {
                     throw new IOException("the relay needs updating");
                 }
 
-                if (version > 10) {
+                if (ver > 10) {
                     throw new IOException("update The Phone Mod to use this relay");
                 }
             }
@@ -823,7 +822,7 @@ public final class Proto {
                     byte[] mine = eph.getPublic().getEncoded();
                     Proto.writeFrame(out, (byte)22, Proto.w().b(mine).done());
                     return new Secure.Client(
-                        channel(in, out, eph.getPrivate(), serverEph, transcript(identity, serverEph, mine, nonce), false), onlineMode, fp, version
+                        channel(in, out, eph.getPrivate(), serverEph, transcript(identity, serverEph, mine, nonce), false), onlineMode, fp, ver
                     );
                 } catch (GeneralSecurityException e) {
                     throw new IOException("key exchange failed", e);

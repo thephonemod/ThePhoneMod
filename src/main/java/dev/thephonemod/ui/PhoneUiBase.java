@@ -134,9 +134,9 @@ abstract class PhoneUiBase {
         return this.videoFull && (this.app == App.VIDEO || this.app == App.MITCH_WATCH) && Compat.phoneOpen();
     }
 
-    void openPopup(String title, List<PopItem> items) {
-        this.popupTitle = title;
-        this.popup = items;
+    void openPopup(String ttl, List<PopItem> itms) {
+        this.popupTitle = ttl;
+        this.popup = itms;
         this.popupReacts = null;
         this.popupReact = null;
         this.popupMine = null;
@@ -153,9 +153,9 @@ abstract class PhoneUiBase {
         this.go(App.REPORT);
     }
 
-    static String clean(String text) {
+    static String clean(String str) {
         List<String> f = Config.filterEntries();
-        return f.isEmpty() ? text : ChatFilter.maskAny(text, f);
+        return f.isEmpty() ? str : ChatFilter.maskAny(str, f);
     }
 
     public void toast(String s) {
@@ -390,7 +390,7 @@ abstract class PhoneUiBase {
     void openInPhoneBrowser(String url) {
     }
 
-    void openYouTubeChannel(String id, String title) {
+    void openYouTubeChannel(String id, String heading) {
     }
 
     Font font() {
@@ -401,26 +401,11 @@ abstract class PhoneUiBase {
         this.hits.add(new Hit(x1, y1, x2, y2, -1, r));
     }
 
-    public boolean debugTap(double x, double y) {
-        this.clickX = x;
-        this.clickY = y;
-
-        for (int i = this.hits.size() - 1; i >= 0; i--) {
-            Hit h = this.hits.get(i);
-            if (x >= h.x1() && x < h.x2() && y >= h.y1() && y < h.y2() && h.button() <= 0) {
-                h.action().run();
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    void clipHits(int from, int top, int bottom) {
+    void clipHits(int from, int top, int yEnd) {
         for (int i = this.hits.size() - 1; i >= from; i--) {
             Hit h = this.hits.get(i);
             int y1 = Math.max(h.y1(), top);
-            int y2 = Math.min(h.y2(), bottom);
+            int y2 = Math.min(h.y2(), yEnd);
             if (y2 <= y1) {
                 this.hits.remove(i);
             } else if (y1 != h.y1() || y2 != h.y2()) {
@@ -429,31 +414,31 @@ abstract class PhoneUiBase {
         }
     }
 
-    void hitButton(int x1, int y1, int x2, int y2, int button, Runnable r) {
-        this.hits.add(new Hit(x1, y1, x2, y2, button, r));
+    void hitButton(int x1, int y1, int x2, int y2, int btn, Runnable r) {
+        this.hits.add(new Hit(x1, y1, x2, y2, btn, r));
     }
 
-    static void roundRect(Gfx g, int x, int y, int w, int h, int r, int color) {
+    static void roundRect(Gfx g, int x, int y, int w, int h, int r, int col) {
         r = Math.min(r, Math.min(w, h) / 2);
         if (r <= 0) {
-            g.fill(x, y, x + w, y + h, color);
+            g.fill(x, y, x + w, y + h, col);
         } else {
-            g.fill(x, y + r, x + w, y + h - r, color);
+            g.fill(x, y + r, x + w, y + h - r, col);
 
             for (int i = 0; i < r; i++) {
                 double dy = r - i - 0.5;
                 int inset = (int)Math.round(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
-                g.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
-                g.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
+                g.fill(x + inset, y + i, x + w - inset, y + i + 1, col);
+                g.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, col);
             }
         }
     }
 
-    static void circle(Gfx g, int cx, int cy, int r, int color) {
+    static void circle(Gfx g, int cx, int cy, int r, int clr) {
         for (int i = -r; i < r; i++) {
             double dy = i + 0.5;
             int half = (int)Math.round(Math.sqrt(Math.max(0.0, r * r - dy * dy)));
-            g.fill(cx - half, cy + i, cx + half, cy + i + 1, color);
+            g.fill(cx - half, cy + i, cx + half, cy + i + 1, clr);
         }
     }
 
@@ -461,8 +446,8 @@ abstract class PhoneUiBase {
         g.text(s, cx - this.font().width(s) / 2, y, color);
     }
 
-    void centeredScaled(Gfx g, String s, int cx, int y, float scale, int color) {
-        g.textScaled(s, cx - this.font().width(s) * scale / 2.0F, y, scale, color);
+    void centeredScaled(Gfx g, String s, int cx, int y, float scale, int clr) {
+        g.textScaled(s, cx - this.font().width(s) * scale / 2.0F, y, scale, clr);
     }
 
     String ellipsize(String s, int maxW) {
@@ -500,7 +485,7 @@ abstract class PhoneUiBase {
     }
 
     List<String> wrap(String s, int maxW) {
-        List<String> lines = new ArrayList<>();
+        List<String> lns = new ArrayList<>();
         StringBuilder line = new StringBuilder();
 
         for (String word : s.split(" ")) {
@@ -510,7 +495,7 @@ abstract class PhoneUiBase {
                 line.append(trial);
             } else {
                 if (!line.isEmpty()) {
-                    lines.add(line.toString());
+                    lns.add(line.toString());
                 }
 
                 line.setLength(0);
@@ -522,7 +507,7 @@ abstract class PhoneUiBase {
                         n++;
                     }
 
-                    lines.add(word.substring(0, n));
+                    lns.add(word.substring(0, n));
                     word = word.substring(n);
                 }
 
@@ -530,11 +515,11 @@ abstract class PhoneUiBase {
             }
         }
 
-        if (!line.isEmpty() || lines.isEmpty()) {
-            lines.add(line.toString());
+        if (!line.isEmpty() || lns.isEmpty()) {
+            lns.add(line.toString());
         }
 
-        return lines;
+        return lns;
     }
 
     static int avatarColor(UUID id) {
@@ -566,9 +551,9 @@ abstract class PhoneUiBase {
         }
     }
 
-    void fitScaled(Gfx g, String s, float x, float y, float maxW, float scale, int color) {
+    void fitScaled(Gfx g, String s, float x, float y, float maxW, float scale, int clr) {
         float sc = Math.max(scale * 0.62F, Math.min(scale, maxW / Math.max(1, this.font().width(s))));
-        g.textScaled(this.ellipsize(s, (int)(maxW / sc)), x, y + (scale - sc) * 4.0F, sc, color);
+        g.textScaled(this.ellipsize(s, (int)(maxW / sc)), x, y + (scale - sc) * 4.0F, sc, clr);
     }
 
     void fitText(Gfx g, String s, int x, int y, int maxW, int color) {
@@ -581,29 +566,29 @@ abstract class PhoneUiBase {
         }
     }
 
-    void button(Gfx g, int x, int y, int w, int h, String label, int bg, int fg, Runnable r) {
+    void button(Gfx g, int x, int y, int w, int h, String lbl, int bg, int fg, Runnable r) {
         roundRect(g, x, y, w, h, Math.min(6, h / 2), bg);
-        int tw = this.font().width(label);
+        int tw = this.font().width(lbl);
         if (tw <= w - 4) {
-            this.centered(g, label, x + w / 2, y + (h - 8) / 2, fg);
+            this.centered(g, lbl, x + w / 2, y + (h - 8) / 2, fg);
         } else {
             float s = Math.max(0.6F, (float)(w - 6) / tw);
-            this.centeredScaled(g, this.ellipsize(label, (int)((w - 6) / s)), x + w / 2, y + Math.round((h - 8.0F * s) / 2.0F), s, fg);
+            this.centeredScaled(g, this.ellipsize(lbl, (int)((w - 6) / s)), x + w / 2, y + Math.round((h - 8.0F * s) / 2.0F), s, fg);
         }
 
         this.hit(x, y, x + w, y + h, r);
     }
 
-    void roundButton(Gfx g, int cx, int cy, int r, String[] icon, int bg, int fg, Runnable action) {
+    void roundButton(Gfx g, int cx, int cy, int r, String[] icon, int bg, int fg, Runnable act) {
         circle(g, cx, cy, r, bg);
         Icons.centered(g, icon, cx, cy, r * 1.15F, fg);
-        this.hit(cx - r, cy - r, cx + r, cy + r, action);
+        this.hit(cx - r, cy - r, cx + r, cy + r, act);
     }
 
-    void iconButton(Gfx g, String[] icon, int cx, int cy, int size, int color, Runnable action) {
-        Icons.centered(g, icon, cx, cy, size, color);
-        int pad = Math.max(size / 2 + 2, 7);
-        this.hit(cx - pad, cy - pad, cx + pad, cy + pad, action);
+    void iconButton(Gfx g, String[] icon, int cx, int cy, int sz, int color, Runnable act) {
+        Icons.centered(g, icon, cx, cy, sz, color);
+        int pad = Math.max(sz / 2 + 2, 7);
+        this.hit(cx - pad, cy - pad, cx + pad, cy + pad, act);
     }
 
     void callButton(Gfx g, int cx, int cy, int r, String[] icon, int bg, int fg, String caption, Runnable action) {
@@ -612,13 +597,13 @@ abstract class PhoneUiBase {
         this.centeredScaled(g, caption, cx, cy + r + 3, Math.max(0.5F, scale), -1);
     }
 
-    void iconLabelButton(Gfx g, int x, int y, int w, int h, String[] icon, String label, int bg, Runnable r) {
+    void iconLabelButton(Gfx g, int x, int y, int w, int h, String[] icon, String lab, int bg, Runnable r) {
         roundRect(g, x, y, w, h, Math.min(6, h / 2), bg);
         int iconSize = h - 6;
-        int total = iconSize + 3 + this.font().width(label);
-        int ix = x + (w - total) / 2;
+        int tot = iconSize + 3 + this.font().width(lab);
+        int ix = x + (w - tot) / 2;
         Icons.draw(g, icon, ix, y + 3, iconSize, -1);
-        g.text(label, ix + iconSize + 3, y + (h - 8) / 2, -1);
+        g.text(lab, ix + iconSize + 3, y + (h - 8) / 2, -1);
         this.hit(x, y, x + w, y + h, r);
     }
 
@@ -641,8 +626,8 @@ abstract class PhoneUiBase {
         this.hit(x, y, x + w, y + h, () -> this.focused = f);
     }
 
-    int header(Gfx g, String title, boolean showBack) {
-        return this.header(g, title, showBack, 0);
+    int header(Gfx g, String heading, boolean showBack) {
+        return this.header(g, heading, showBack, 0);
     }
 
     int header(Gfx g, String title, boolean showBack, int right) {
@@ -675,8 +660,8 @@ abstract class PhoneUiBase {
         }
     }
 
-    static String duration(int seconds) {
-        return String.format("%d:%02d", seconds / 60, seconds % 60);
+    static String duration(int secs) {
+        return String.format("%d:%02d", secs / 60, secs % 60);
     }
 
     boolean fullPhoto() {
@@ -705,18 +690,18 @@ abstract class PhoneUiBase {
         return 0xFF000000 | r << 16 | gg << 8 | bl;
     }
 
-    int infoRow(Gfx g, int y, String label, String value) {
-        if (value != null && !value.isEmpty()) {
-            g.textScaled(label, this.sx + 6, y + 1, 0.75F, 0xFF9A9AA4);
-            this.fitText(g, value, this.sx + 42, y, this.sw - 48, -1);
+    int infoRow(Gfx g, int y, String lab, String val) {
+        if (val != null && !val.isEmpty()) {
+            g.textScaled(lab, this.sx + 6, y + 1, 0.75F, 0xFF9A9AA4);
+            this.fitText(g, val, this.sx + 42, y, this.sw - 48, -1);
             return y + 10;
         } else {
             return y;
         }
     }
 
-    int slotRow(Gfx g, Share.Status st, int x, int y, int cell, int first, int count) {
-        for (int i = 0; i < count; i++) {
+    int slotRow(Gfx g, Share.Status st, int x, int y, int cell, int first, int num) {
+        for (int i = 0; i < num; i++) {
             this.slot(g, st, x + i * cell, y, cell, first + i);
         }
 
@@ -727,19 +712,19 @@ abstract class PhoneUiBase {
         g.fill(x, y, x + cell - 1, y + cell - 1, 0xFF1C1C22);
         Share.Slot s = st.slots.get(index);
         if (s != null) {
-            Object stack = Compat.itemStack(s.id(), s.count());
+            Object stk = Compat.itemStack(s.id(), s.count());
             g.push(x + 0.5F, y + 0.5F, (cell - 2) / 16.0F);
-            g.item(stack, 0, 0);
+            g.item(stk, 0, 0);
             g.pop();
             this.hit(x, y, x + cell - 1, y + cell - 1, () -> this.toast(s.count() + " × " + Share.pretty(s.id())));
         }
     }
 
-    int toggle(Gfx g, int y, String label, String value, Runnable onClick) {
+    int toggle(Gfx g, int y, String label, String val, Runnable onClick) {
         roundRect(g, this.sx + 5, y, this.sw - 10, 16, 5, 0xFF1C1C22);
-        int valueW = this.font().width(value);
+        int valueW = this.font().width(val);
         this.fitText(g, label, this.sx + 10, y + 4, this.sw - 20 - valueW - 6, -1);
-        g.text(value, this.sx + this.sw - 10 - valueW, y + 4, 0xFF2F7CF6);
+        g.text(val, this.sx + this.sw - 10 - valueW, y + 4, 0xFF2F7CF6);
         this.hit(this.sx + 5, y, this.sx + this.sw - 5, y + 16, () -> {
             onClick.run();
             Config.save();
@@ -768,12 +753,12 @@ abstract class PhoneUiBase {
             }
         }
 
-        int width = w;
+        int wid = w;
         String k = key.toString();
         if (!SpriteCache.has(k) && !SpriteCache.worthCaching(System.identityHashCode(rows))
             || !SpriteCache.draw(g, k, w, rows.length, x, y, w * px, rows.length * px, 0L, (cxx, cy) -> {
                 String rowx = rows[cy];
-                int cx = flip ? width - 1 - cxx : cxx;
+                int cx = flip ? wid - 1 - cxx : cxx;
                 if (cx >= 0 && cx < rowx.length()) {
                     Integer colx = colors.get(rowx.charAt(cx));
                     return colx == null ? 0 : colx;
@@ -795,9 +780,9 @@ abstract class PhoneUiBase {
         }
     }
 
-    void arrowButton(Gfx g, String[] icon, int cx, int cy, int size, int quarterTurns, Runnable r) {
+    void arrowButton(Gfx g, String[] ico, int cx, int cy, int size, int quarterTurns, Runnable r) {
         circle(g, cx, cy, size / 2, 0xFF2C2C33);
-        String[] glyph = icon;
+        String[] glyph = ico;
 
         for (int t = 0; t < quarterTurns; t++) {
             glyph = rotateGlyph(glyph);

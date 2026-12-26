@@ -63,10 +63,10 @@ abstract class VideoScreens extends StreamScreens {
     private int playerH;
 
     void drawVideos(Gfx g) {
-        boolean list = this.app == PhoneUiBase.App.VIDEO_CHANNEL;
-        String key = list ? this.listFeed : this.videoFeed;
-        int top = this.header(g, list ? this.listTitle : "", true);
-        if (!list) {
+        boolean all = this.app == PhoneUiBase.App.VIDEO_CHANNEL;
+        String key = all ? this.listFeed : this.videoFeed;
+        int top = this.header(g, all ? this.listTitle : "", true);
+        if (!all) {
             int left = this.sx + 16;
             int right = this.sx + this.sw - 16;
             String title = "§lBlockCast";
@@ -89,8 +89,8 @@ abstract class VideoScreens extends StreamScreens {
 
         int bottom = this.sy + this.sh - 10;
         int y0 = top;
-        boolean twitchSide = !list && BlockCast.isTwitchFeed(key);
-        if (!list) {
+        boolean twitchSide = !all && BlockCast.isTwitchFeed(key);
+        if (!all) {
             this.loadCastSide();
             this.drawSideSwitch(g, top + 3);
             int goW = 22;
@@ -123,19 +123,19 @@ abstract class VideoScreens extends StreamScreens {
                 g.scissor(this.sx, y0, this.sx + this.sw, bottom);
                 int firstHit = this.hits.size();
                 int y = y0 + 3 - this.scroll;
-                if (!list && Google.canBrowse()) {
+                if (!all && Google.canBrowse()) {
                     y = this.drawTabs(g, y);
                 }
 
-                if (!list && (key.startsWith("search:") || key.startsWith("chsearch:"))) {
+                if (!all && (key.startsWith("search:") || key.startsWith("chsearch:"))) {
                     y = this.drawSearchKinds(g, y, key);
                 }
 
-                if (list && key.startsWith("channel:")) {
+                if (all && key.startsWith("channel:")) {
                     y = this.drawChannelHeader(g, key.substring(8), y);
                 }
 
-                if (list && key.equals("history") && !YouTube.history().isEmpty()) {
+                if (all && key.equals("history") && !YouTube.history().isEmpty()) {
                     this.button(g, this.sx + this.sw - 45, y, 40, 11, "Clear", 0xFF2C2C33, -1, () -> {
                         YouTube.clearHistory();
                         BlockCast.forget("history");
@@ -407,15 +407,15 @@ abstract class VideoScreens extends StreamScreens {
     private int drawTwitchConnect(Gfx g, int y) {
         int x = this.sx + 5;
         int w = this.sw - 10;
-        List<String> lines = this.wrap(
+        List<String> lns = this.wrap(
             "Connect your Twitch account to see who you follow that's live, the top streams, categories and search.", (int)((w - 10) / 0.62F)
         );
-        int h = 12 + lines.size() * 8 + 20;
+        int h = 12 + lns.size() * 8 + 20;
         roundRect(g, x, y, w, h, 6, 0xFF241B33);
         this.centeredScaled(g, "§lTwitch", this.sx + this.sw / 2, y + 4, 0.75F, 0xFFBF94FF);
         int ty = y + 14;
 
-        for (String l : lines) {
+        for (String l : lns) {
             this.centeredScaled(g, l, this.sx + this.sw / 2, ty, 0.62F, 0xFFD8CCEB);
             ty += 8;
         }
@@ -602,30 +602,17 @@ abstract class VideoScreens extends StreamScreens {
         boolean on = picked != null;
         roundRect(g, x, y, moreW, 10, 4, on ? -1 : 0xFF2A2A32);
         g.textScaled(moreLabel, x + 3, y + 3, s, on ? 0xFF111111 : 0xFFE0E0E6);
-        List<PhoneUiBase.PopItem> items = new ArrayList<>();
+        List<PhoneUiBase.PopItem> itms = new ArrayList<>();
 
         for (BlockCast.Tab t : more) {
             String key = t.key();
-            items.add(new PhoneUiBase.PopItem(t.label(), this.videoFeed.equals(key) ? 0xFF14A38B : -1, () -> this.pickTab(key)));
+            itms.add(new PhoneUiBase.PopItem(t.label(), this.videoFeed.equals(key) ? 0xFF14A38B : -1, () -> this.pickTab(key)));
         }
 
-        this.lastTopics = items;
+        this.lastTopics = itms;
         this.lastShownTabs = shown.stream().map(BlockCast.Tab::label).toList();
-        this.hit(x, y, x + moreW, y + 10, () -> this.openPopup("Topics", items));
+        this.hit(x, y, x + moreW, y + 10, () -> this.openPopup("Topics", itms));
         return y + 15;
-    }
-
-    public void debugBlockCastTab(String key) {
-        this.popup = null;
-        this.setTwitchSide(false);
-        this.videoFeed = key;
-        this.scroll = 0;
-        this.go(PhoneUiBase.App.VIDEOS);
-    }
-
-    public String debugOpenTopics() {
-        this.openPopup("Topics", this.lastTopics);
-        return "row=" + this.lastShownTabs + " more=" + this.lastTopics.stream().map(PhoneUiBase.PopItem::label).toList();
     }
 
     private void pickTab(String key) {
@@ -977,7 +964,7 @@ abstract class VideoScreens extends StreamScreens {
         }
 
         g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int hit0 = this.hits.size();
         int y = top + 5 - this.scroll;
         int textW = this.sw - 12;
 
@@ -1078,20 +1065,20 @@ abstract class VideoScreens extends StreamScreens {
         g.endScissor();
         int content = y + this.scroll - top;
         this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.clipHits(hit0, top, bottom);
     }
 
-    private int pill(Gfx g, int x, int y, String[] icon, String label, boolean on, Runnable r) {
+    private int pill(Gfx g, int x, int y, String[] ico, String label, boolean on, Runnable r) {
         float s = 0.55F;
-        int w = (icon != null ? 12 : 4) + (label.isEmpty() ? 1 : (int)(this.font().width(label) * s) + 4);
+        int w = (ico != null ? 12 : 4) + (label.isEmpty() ? 1 : (int)(this.font().width(label) * s) + 4);
         roundRect(g, x, y, w, 12, 6, on ? -1 : 0xFF2A2A32);
         int c = on ? 0xFF111111 : -1;
-        if (icon != null) {
-            Icons.centered(g, icon, x + 7, y + 6, 8.0F, c);
+        if (ico != null) {
+            Icons.centered(g, ico, x + 7, y + 6, 8.0F, c);
         }
 
         if (!label.isEmpty()) {
-            g.textScaled(label, x + (icon != null ? 12 : 4), y + 4, s, c);
+            g.textScaled(label, x + (ico != null ? 12 : 4), y + 4, s, c);
         }
 
         this.hit(x, y, x + w, y + 12, r);
@@ -1121,8 +1108,8 @@ abstract class VideoScreens extends StreamScreens {
 
         YouTube.Info info = YouTube.info(videoId);
         YouTube.Comments cs = YouTube.comments("video:" + videoId);
-        String count = info != null && info.comments() >= 0L ? "  " + YouTube.count(info.comments()) : "";
-        g.text("§lComments§r§7" + count, this.sx + 6, top + 4, -1);
+        String cnt = info != null && info.comments() >= 0L ? "  " + YouTube.count(info.comments()) : "";
+        g.text("§lComments§r§7" + cnt, this.sx + 6, top + 4, -1);
         this.iconButton(g, Icons.CLOSE, this.sx + this.sw - 9, top + 7, 7, 0xFF9A9AA4, this::closeComments);
         int listTop = top + 14;
         g.fill(this.sx, listTop - 1, this.sx + this.sw, listTop, 0xFF2A2A32);
@@ -1827,152 +1814,5 @@ abstract class VideoScreens extends StreamScreens {
             WebView.stop();
             this.shortsComments = false;
         }
-    }
-
-    void onLeaveVideo() {
-        WebView.stop();
-        if (this.twitchChatFor != null) {
-            Twitch.watching.disconnect();
-            this.twitchChatFor = null;
-        }
-
-        this.stopYouTubeChat();
-    }
-
-    public boolean debugTapSide(boolean twitch) {
-        return this.switchW == 0 ? false : this.debugTap(this.switchX + (twitch ? this.switchW * 3 / 4 : this.switchW / 4), this.switchY + 5);
-    }
-
-    public String videoFeedKey() {
-        return this.videoFeed;
-    }
-
-    public void debugReloadCastSide() {
-        this.castSideLoaded = false;
-        this.videoFeed = "trending";
-        this.youtubeFeed = "trending";
-        this.twitchFeed = "";
-    }
-
-    public void debugOpenVideos() {
-        this.go(PhoneUiBase.App.VIDEOS);
-    }
-
-    public void debugTwitchSearch(String q) {
-        this.videoSearchField.set(q);
-        this.searchVideos();
-    }
-
-    public void debugVideoFeed(String key) {
-        this.videoFeed = key;
-        this.scroll = 0;
-        this.go(PhoneUiBase.App.VIDEOS);
-    }
-
-    public void debugPlayTap() {
-        if (this.watching != null) {
-            this.play(this.watching);
-        }
-    }
-
-    public void debugPlayerCenterTap() {
-        int pw = this.sw - 4;
-        int ph = pw * 9 / 16;
-        int px = this.sx + 2;
-        int py = this.sy + 31 + 2;
-        WebView.click(px, py, pw, ph, px + pw / 2.0, py + ph / 2.0);
-    }
-
-    public boolean debugTapSignInAgain() {
-        int[] at = this.signInAgainAt;
-        this.signInAgainAt = null;
-        return at != null && this.debugTap(at[0], at[1]);
-    }
-
-    public boolean debugTapSideways() {
-        return this.watching != null && WebView.playing(this.watching.id())
-            ? this.debugTap(this.playerX + this.playerW - 22, this.playerY + this.playerH - 8)
-            : this.debugTap(this.playerX + this.playerW - 8, this.playerY + this.playerH - 8);
-    }
-
-    public boolean debugTapUpright() {
-        return this.debugTap(this.sx + this.sw - 8, this.sy + this.sh - 8);
-    }
-
-    public String watchingId() {
-        return this.watching == null ? null : this.watching.id();
-    }
-
-    public void debugWatch(BlockCast.Video v) {
-        this.watch(v);
-    }
-
-    public void debugOpenList(String key, String title) {
-        this.openList(key, title);
-    }
-
-    public void debugLibrary() {
-        this.go(PhoneUiBase.App.VIDEO_LIBRARY);
-    }
-
-    public void debugShorts(String key) {
-        this.openShorts(key);
-    }
-
-    public void debugShortsStep(int by) {
-        this.shortsStep(by);
-    }
-
-    public int debugShortIndex() {
-        return this.shortIndex;
-    }
-
-    public void debugShortsComments(boolean open) {
-        this.shortsComments = open;
-        this.scroll = 0;
-    }
-
-    public void debugVideoPanel(int panel) {
-        this.videoPanel = panel;
-        this.scroll = 0;
-    }
-
-    public void debugRate(String rating) {
-        if (this.watching != null) {
-            this.rateVideo(this.watching.id(), rating);
-        }
-    }
-
-    public void debugComment(String text, String replyToId) {
-        this.replyTo = null;
-
-        for (YouTube.Comment c : YouTube.comments("video:" + this.commentsFor).list) {
-            if (c.id().equals(replyToId)) {
-                this.replyTo = c;
-            }
-        }
-
-        this.commentField.set(text);
-        this.sendComment();
-    }
-
-    public void debugOpenReplies(String commentId) {
-        this.openReplies.add(commentId);
-    }
-
-    public String debugCommentNote() {
-        return this.commentNote;
-    }
-
-    public void debugSearch(String q, boolean channels) {
-        this.videoFeed = (channels ? "chsearch:" : "search:") + q;
-        this.scroll = 0;
-        this.go(PhoneUiBase.App.VIDEOS);
-    }
-
-    public void debugNewPlaylist(String name, BlockCast.Video v) {
-        this.startNewPlaylist(v);
-        this.playlistNameField.set(name);
-        this.createPlaylist();
     }
 }

@@ -392,10 +392,10 @@ abstract class ToolScreens extends GameScreens {
         g.endScissor();
     }
 
-    private void roundButtonText(Gfx g, int cx, int cy, int r, String label, int bg, int fg, Runnable action) {
+    private void roundButtonText(Gfx g, int cx, int cy, int r, String label, int bg, int fg, Runnable act) {
         circle(g, cx, cy, r, bg);
         this.centeredScaled(g, label, cx, cy - 3, 0.8F, fg);
-        this.hit(cx - r, cy - r, cx + r, cy + r, action);
+        this.hit(cx - r, cy - r, cx + r, cy + r, act);
     }
 
     void openAlarm(Alarms.Alarm a) {
@@ -600,21 +600,5 @@ abstract class ToolScreens extends GameScreens {
         } else {
             return false;
         }
-    }
-
-    public void debugOpenNote(Notes.Note n) {
-        this.openNote(n);
-    }
-
-    public void debugOpenAlarm(Alarms.Alarm a) {
-        this.openAlarm(a);
-    }
-
-    public Calc debugCalc() {
-        return this.calc;
-    }
-
-    public void debugClockTab(int tab) {
-        this.clockTab = tab;
     }
 }

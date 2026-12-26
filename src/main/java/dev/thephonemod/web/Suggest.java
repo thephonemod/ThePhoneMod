@@ -37,8 +37,8 @@ public final class Suggest {
         return Config.flag("safari.suggest", true);
     }
 
-    public static List<String> searches(String text) {
-        String t = text.strip();
+    public static List<String> searches(String str) {
+        String t = str.strip();
         if (t.isEmpty() || !on() || t.length() > 80 || Address.web(t)) {
             return List.of();
         }
@@ -72,8 +72,8 @@ public final class Suggest {
             HTTP.sendAsync(r, BodyHandlers.ofByteArray()).thenAccept(res -> {
                 List<String> out = new ArrayList<>();
                 if (res.statusCode() == 200) {
-                    String type = res.headers().firstValue("Content-Type").orElse("");
-                    Charset c = type.toLowerCase(Locale.ROOT).contains("8859-1") ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8;
+                    String typ = res.headers().firstValue("Content-Type").orElse("");
+                    Charset c = typ.toLowerCase(Locale.ROOT).contains("8859-1") ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8;
                     JsonElement e = JsonParser.parseString(new String(res.body(), c));
                     if (e.isJsonArray() && e.getAsJsonArray().size() > 1 && e.getAsJsonArray().get(1).isJsonArray()) {
                         JsonArray a = e.getAsJsonArray().get(1).getAsJsonArray();
@@ -103,8 +103,8 @@ public final class Suggest {
     public record Page(WebStore.Entry entry, boolean kept) {
     }
 
-    public static List<Page> pages(String text, int max) {
-        String t = text.strip().toLowerCase(Locale.ROOT);
+    public static List<Page> pages(String str, int max) {
+        String t = str.strip().toLowerCase(Locale.ROOT);
         if (t.isEmpty()) {
             return List.of();
         }
@@ -131,14 +131,14 @@ public final class Suggest {
 
     private static void score(Map<String, Object[]> found, WebStore.Entry e, String[] words, String typed, double worth, boolean kept) {
         String url = Address.plain(e.url()).toLowerCase(Locale.ROOT);
-        String title = e.name().toLowerCase(Locale.ROOT);
+        String ttl = e.name().toLowerCase(Locale.ROOT);
         double s = 0.0;
 
         for (String w : words) {
-            int i = title.indexOf(w);
+            int i = ttl.indexOf(w);
             if (url.startsWith(w)) {
                 s += 40.0;
-            } else if (i == 0 || i > 0 && !Character.isLetterOrDigit(title.charAt(i - 1))) {
+            } else if (i == 0 || i > 0 && !Character.isLetterOrDigit(ttl.charAt(i - 1))) {
                 s += 14.0;
             } else if (w.length() > 1 && (url.contains(w) || i > 0)) {
                 s += 4.0;

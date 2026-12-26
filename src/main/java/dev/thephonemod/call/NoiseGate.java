@@ -49,8 +49,8 @@ public final class NoiseGate {
             open = false;
         }
 
-        float target = open ? 1.0F : 0.0F;
-        if (this.gain == target) {
+        float tgt = open ? 1.0F : 0.0F;
+        if (this.gain == tgt) {
             if (!open) {
                 return false;
             }
@@ -58,11 +58,11 @@ public final class NoiseGate {
             float start = this.gain;
 
             for (int i = 0; i < pcm.length; i++) {
-                float g = start + (target - start) * (i + 1) / pcm.length;
+                float g = start + (tgt - start) * (i + 1) / pcm.length;
                 pcm[i] = (short)Math.round(pcm[i] * g);
             }
 
-            this.gain = target;
+            this.gain = tgt;
         }
 
         return true;

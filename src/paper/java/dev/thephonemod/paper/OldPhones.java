@@ -20,7 +20,6 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 final class OldPhones {
-    // PixelPhone shop prices, refunded as coins
     private static final Map<String, Integer> PAID = Map.ofEntries(
         Map.entry("case_mint", 150), Map.entry("case_bubblegum", 150), Map.entry("case_sunset", 200), Map.entry("case_ocean", 200),
         Map.entry("case_lavender", 250), Map.entry("case_obsidian", 400), Map.entry("case_lava", 450), Map.entry("case_gold", 800),
@@ -57,12 +56,12 @@ final class OldPhones {
         Map<UUID, String> names = new LinkedHashMap<>();
 
         if (Files.isDirectory(saves)) {
-            List<Path> files;
+            List<Path> fileList;
             try (Stream<Path> all = Files.list(saves)) {
-                files = all.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList();
+                fileList = all.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList();
             }
 
-            for (Path f : files) {
+            for (Path f : fileList) {
                 try {
                     String n = f.getFileName().toString();
                     UUID id = UUID.fromString(n.substring(0, n.length() - 5));
@@ -124,7 +123,6 @@ final class OldPhones {
             }
         }
 
-        // Contacts who never had a phone here get added once they sign in
         Set<UUID> here = new LinkedHashSet<>(phones.keySet());
         for (JsonElement e : posts) {
             try {

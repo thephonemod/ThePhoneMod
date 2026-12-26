@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// Close enough to the player to reuse the visible chunks
 @Mixin(LevelRenderer.class)
 public abstract class SelfieCullMixin {
     @Shadow
@@ -28,17 +27,16 @@ public abstract class SelfieCullMixin {
     }
 
     @Inject(method = "cullTerrain", at = @At("HEAD"), cancellable = true)
-    private void thephonemod$keepChunks(Camera camera, Frustum frustum, boolean spectator, CallbackInfo ci) {
+    private void thephonemod$keepChunks(Camera cam, Frustum frustum, boolean spectator, CallbackInfo ci) {
         if (Capture.selfiePass && !RenderQuirks.ownChunkRenderer()) {
             ci.cancel();
             this.applyFrustum(offsetFrustum(frustum));
-            // what your own eyes see has to be picked again afterwards
             this.prevCamRotX = Double.NaN;
         }
     }
 
     @Inject(method = "scheduleTranslucentSectionResort", at = @At("HEAD"), cancellable = true)
-    private void thephonemod$keepSorted(Vec3 camera, CallbackInfo ci) {
+    private void thephonemod$keepSorted(Vec3 cam, CallbackInfo ci) {
         if (Capture.selfiePass) {
             ci.cancel();
         }

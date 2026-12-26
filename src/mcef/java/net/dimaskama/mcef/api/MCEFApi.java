@@ -2,7 +2,6 @@ package net.dimaskama.mcef.api;
 
 import java.util.concurrent.CompletableFuture;
 
-// Compile-only stub of the MCEF API
 public interface MCEFApi {
     static Initialization initialize() {
         throw new UnsupportedOperationException();

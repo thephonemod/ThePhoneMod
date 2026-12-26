@@ -28,21 +28,21 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(g, mouseX, mouseY, partialTick);
-        GfxImpl.draw(g, out -> ThePhoneMod.ui().render(out, mouseX, mouseY));
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        this.renderBackground(g, mx, my, pt);
+        GfxImpl.draw(g, out -> ThePhoneMod.ui().render(out, mx, my));
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         if (Minecraft.getInstance().level == null) {
-            super.renderBackground(g, mouseX, mouseY, partialTick);
+            super.renderBackground(g, mx, my, pt);
         }
     }
 
     @Override
-    public void onFilesDrop(List<Path> files) {
-        ThePhoneMod.ui().onFilesDropped(files);
+    public void onFilesDrop(List<Path> fileList) {
+        ThePhoneMod.ui().onFilesDropped(fileList);
     }
 
     @Override
@@ -51,8 +51,8 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(double x, double y, int button) {
-        return ThePhoneMod.ui().mouseReleased(x, y, button) || super.mouseReleased(x, y, button);
+    public boolean mouseReleased(double x, double y, int btn) {
+        return ThePhoneMod.ui().mouseReleased(x, y, btn) || super.mouseReleased(x, y, btn);
     }
 
     @Override
@@ -61,8 +61,8 @@ final class PhoneScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
-        return ThePhoneMod.ui().mouseClicked(x, y, button) || super.mouseClicked(x, y, button);
+    public boolean mouseClicked(double x, double y, int btn) {
+        return ThePhoneMod.ui().mouseClicked(x, y, btn) || super.mouseClicked(x, y, btn);
     }
 
     @Override
@@ -86,7 +86,6 @@ final class PhoneScreen extends Screen {
         return super.keyReleased(key, scancode, mods);
     }
 
-    // Emoji arrive in two halves
     @Override
     public boolean charTyped(char c, int mods) {
         if (Character.isHighSurrogate(c)) {

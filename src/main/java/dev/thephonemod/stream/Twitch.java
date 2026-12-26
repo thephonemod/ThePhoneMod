@@ -204,8 +204,8 @@ public final class Twitch {
         stream.onLine(line, anonymous);
     }
 
-    static String send(String text) {
-        return stream.send(text);
+    static String send(String str) {
+        return stream.send(str);
     }
 
     static String unescape(String v) {

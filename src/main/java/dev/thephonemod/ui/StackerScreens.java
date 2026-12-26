@@ -136,8 +136,8 @@ abstract class StackerScreens extends SafariScreens {
 
     void drawStackerKeys(Gfx g) {
         int top = this.header(g, "Controls", true);
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        int bot = this.sy + this.sh - 10;
+        g.scissor(this.sx, top, this.sx + this.sw, bot);
         int firstHit = this.hits.size();
         int y = top + 4 - this.scroll;
         String hint = this.bindingAction >= 0 ? "Press a key - Backspace clears, Esc cancels" : "Tap a key to change it";
@@ -201,10 +201,10 @@ abstract class StackerScreens extends SafariScreens {
         });
         y += 22;
         g.endScissor();
-        int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
+        int cont = y + this.scroll - top;
+        this.scroll = Math.min(this.scroll, Math.max(0, cont - (bot - top)));
         int bt = top;
-        this.clipHits(firstHit, bt, bottom);
+        this.clipHits(firstHit, bt, bot);
     }
 
     static String shortKeyName(int key) {
@@ -226,7 +226,7 @@ abstract class StackerScreens extends SafariScreens {
 
     void drawStackerBattle(Gfx g) {
         int top = this.header(g, "Battle", true);
-        int bottom = this.sy + this.sh - 10;
+        int btm = this.sy + this.sh - 10;
         int y = top + 5;
         int bx = this.sx + 6;
         int bw = this.sw - 12;
@@ -261,7 +261,7 @@ abstract class StackerScreens extends SafariScreens {
                 y += 10;
 
                 for (PhoneData.Contact c : ThePhoneMod.data.sortedContacts()) {
-                    if (c.online && !Battle.members.containsKey(c.id) && y <= bottom - 18) {
+                    if (c.online && !Battle.members.containsKey(c.id) && y <= btm - 18) {
                         this.avatar(g, c.id, c.shown(), bx + 8, y + 8, 7);
                         this.fitText(g, c.shown(), bx + 20, y + 4, bw - 62, 0xFFCFCFD6);
                         this.button(g, bx + bw - 38, y + 1, 38, 14, "Invite", 0xFF2F7CF6, -1, () -> {
@@ -276,7 +276,7 @@ abstract class StackerScreens extends SafariScreens {
                 y += 14;
             }
 
-            this.button(g, bx, Math.min(y + 4, bottom - 18), bw, 14, "Leave", 0xFF3A3A42, 0xFFFF6961, () -> {
+            this.button(g, bx, Math.min(y + 4, btm - 18), bw, 14, "Leave", 0xFF3A3A42, 0xFFFF6961, () -> {
                 Battle.leave();
                 this.goBack();
             });
@@ -303,7 +303,7 @@ abstract class StackerScreens extends SafariScreens {
 
             for (PhoneData.Contact c : ThePhoneMod.data.sortedContacts()) {
                 if (c.online) {
-                    if (y > bottom - 40) {
+                    if (y > btm - 40) {
                         break;
                     }
 
@@ -334,7 +334,7 @@ abstract class StackerScreens extends SafariScreens {
                 return c == null || !c.online;
             });
             if (!this.battlePicks.isEmpty()) {
-                this.button(g, bx, bottom - 18, bw, 16, "Invite " + this.battlePicks.size() + " to battle", 0xFFFF375F, -1, () -> {
+                this.button(g, bx, btm - 18, bw, 16, "Invite " + this.battlePicks.size() + " to battle", 0xFFFF375F, -1, () -> {
                     Battle.create(new ArrayList<>(this.battlePicks));
                     this.battlePicks.clear();
                 });
@@ -532,13 +532,13 @@ abstract class StackerScreens extends SafariScreens {
                 }
 
                 float lock = game.lockProgress();
-                int color = lock > 0.0F ? lerpColor(STACKER_COLORS[k], -1, lock * 0.5F) : STACKER_COLORS[k];
+                int col = lock > 0.0F ? lerpColor(STACKER_COLORS[k], -1, lock * 0.5F) : STACKER_COLORS[k];
 
                 for (int[] c : cs) {
                     int cx = game.px() + c[0];
                     int cy = game.py() + c[1];
                     if (cy < 20) {
-                        this.stackerSquare(g, bx + cx * cell, by + (19 - cy) * cell, cell, color);
+                        this.stackerSquare(g, bx + cx * cell, by + (19 - cy) * cell, cell, col);
                     }
                 }
             }
@@ -735,15 +735,15 @@ abstract class StackerScreens extends SafariScreens {
         }
     }
 
-    private void stackerSquare(Gfx g, int x, int y, int s, int color) {
-        g.fill(x, y, x + s, y + s, color);
+    private void stackerSquare(Gfx g, int x, int y, int s, int col) {
+        g.fill(x, y, x + s, y + s, col);
         if (s >= 5) {
-            g.fill(x, y, x + s, y + 1, lerpColor(color, -1, 0.35F));
-            g.fill(x, y + s - 1, x + s, y + s, lerpColor(color, 0xFF000000, 0.35F));
+            g.fill(x, y, x + s, y + 1, lerpColor(col, -1, 0.35F));
+            g.fill(x, y + s - 1, x + s, y + s, lerpColor(col, 0xFF000000, 0.35F));
         }
     }
 
-    private void miniPiece(Gfx g, int kind, int x, int y, int s, int color) {
+    private void miniPiece(Gfx g, int kind, int x, int y, int s, int clr) {
         int[][] cs = StackerGame.cells(kind, 0);
         int minX = 9;
         int maxY = -9;
@@ -756,21 +756,7 @@ abstract class StackerScreens extends SafariScreens {
         for (int[] c : cs) {
             int px = x + (c[0] - minX) * s;
             int py = y + (maxY - c[1]) * s;
-            g.fill(px, py, px + s - (s > 2 ? 1 : 0), py + s - (s > 2 ? 1 : 0), color);
+            g.fill(px, py, px + s - (s > 2 ? 1 : 0), py + s - (s > 2 ? 1 : 0), clr);
         }
-    }
-
-    public StackerGame debugStacker() {
-        return this.currentStacker();
-    }
-
-    public void debugStackerStart(String mode, long seed) {
-        this.startSolo(StackerGame.Mode.valueOf(mode));
-        this.stacker = new StackerGame(this.stackerMode, seed);
-        this.stackerCountdown = 0L;
-    }
-
-    public void debugBind(int slot) {
-        this.bindingAction = slot;
     }
 }

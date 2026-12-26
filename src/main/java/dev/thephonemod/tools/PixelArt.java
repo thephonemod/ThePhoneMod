@@ -47,11 +47,11 @@ public final class PixelArt {
     });
     private static final AtomicReference<Runnable> PENDING = new AtomicReference<>();
 
-    public PixelArt(int size) {
+    public PixelArt(int sz) {
         this.version = ++versions;
-        this.size = size;
+        this.size = sz;
         this.layers.add(new Layer("Layer 1"));
-        this.frames.add(new int[][]{new int[size * size]});
+        this.frames.add(new int[][]{new int[sz * sz]});
     }
 
     private void changed() {
@@ -68,10 +68,6 @@ public final class PixelArt {
 
     public int shown(int x, int y) {
         return x >= 0 && y >= 0 && x < this.size && y < this.size ? this.composite(this.frame)[y * this.size + x] : 0;
-    }
-
-    public int layerPixel(int l, int x, int y) {
-        return x >= 0 && y >= 0 && x < this.size && y < this.size && l >= 0 && l < this.layers.size() ? this.cel(this.frame, l)[y * this.size + x] : 0;
     }
 
     public int[] cel(int f, int l) {
@@ -203,34 +199,34 @@ public final class PixelArt {
 
     public void fill(int x, int y, int argb) {
         if (x >= 0 && y >= 0 && x < this.size && y < this.size) {
-            int target = this.get(x, y);
-            if (target != argb) {
+            int dest = this.get(x, y);
+            if (dest != argb) {
                 int[] px = this.current();
-                int[] stack = new int[this.size * this.size];
+                int[] stk = new int[this.size * this.size];
                 boolean[] seen = new boolean[this.size * this.size];
                 int sp = 0;
-                stack[sp++] = y * this.size + x;
+                stk[sp++] = y * this.size + x;
                 seen[y * this.size + x] = true;
 
                 while (sp > 0) {
-                    int i = stack[--sp];
+                    int i = stk[--sp];
                     px[i] = argb;
                     int cx = i % this.size;
                     int cy = i / this.size;
                     if (cx > 0) {
-                        sp = push(px, stack, seen, sp, i - 1, target);
+                        sp = push(px, stk, seen, sp, i - 1, dest);
                     }
 
                     if (cx < this.size - 1) {
-                        sp = push(px, stack, seen, sp, i + 1, target);
+                        sp = push(px, stk, seen, sp, i + 1, dest);
                     }
 
                     if (cy > 0) {
-                        sp = push(px, stack, seen, sp, i - this.size, target);
+                        sp = push(px, stk, seen, sp, i - this.size, dest);
                     }
 
                     if (cy < this.size - 1) {
-                        sp = push(px, stack, seen, sp, i + this.size, target);
+                        sp = push(px, stk, seen, sp, i + this.size, dest);
                     }
                 }
 
@@ -239,10 +235,10 @@ public final class PixelArt {
         }
     }
 
-    private static int push(int[] px, int[] stack, boolean[] seen, int sp, int j, int target) {
-        if (!seen[j] && px[j] == target) {
+    private static int push(int[] px, int[] stk, boolean[] seen, int sp, int j, int dest) {
+        if (!seen[j] && px[j] == dest) {
             seen[j] = true;
-            stack[sp++] = j;
+            stk[sp++] = j;
         }
 
         return sp;
@@ -302,13 +298,6 @@ public final class PixelArt {
         this.changed();
     }
 
-    public void clearFrame() {
-        this.commitSelection();
-        this.checkpoint();
-        Arrays.fill(this.current(), 0);
-        this.changed();
-    }
-
     public void setFrame(int f) {
         f = Math.max(0, Math.min(this.frames.size() - 1, f));
         if (f != this.frame) {
@@ -345,16 +334,6 @@ public final class PixelArt {
             for (int[] px : this.frames.get(0)) {
                 Arrays.fill(px, 0);
             }
-        }
-    }
-
-    public void moveFrame(int by) {
-        int to = this.frame + by;
-        if (to >= 0 && to < this.frames.size()) {
-            this.structural();
-            int[][] f = this.frames.remove(this.frame);
-            this.frames.add(to, f);
-            this.frame = to;
         }
     }
 
@@ -692,10 +671,10 @@ public final class PixelArt {
 
         int perFrame = Math.max(1, Math.round(12.0F / this.fps));
         int loop = perFrame * pics.size();
-        int total = Math.min(240, Math.max(loop, 48));
+        int sum = Math.min(240, Math.max(loop, 48));
         List<int[]> out = new ArrayList<>();
 
-        for (int i = 0; i < total; i++) {
+        for (int i = 0; i < sum; i++) {
             out.add(pics.get(i / perFrame % pics.size()));
         }
 
@@ -778,14 +757,6 @@ public final class PixelArt {
         Path tmp = dir.resolve(name + ".tmp");
         ImageIO.write(img, "png", tmp.toFile());
         Files.move(tmp, dir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-    }
-
-    public static void flushSaves() {
-        try {
-            SAVER.submit(() -> {}).get(10L, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            ThePhoneMod.LOG.info("The Phone Mod: waiting for the drawing to save: {}", e.toString());
-        }
     }
 
     public static PixelArt load() {

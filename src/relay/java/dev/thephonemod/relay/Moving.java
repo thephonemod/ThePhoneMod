@@ -25,10 +25,8 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 import org.jcodec.api.awt.AWTSequenceEncoder;
 
-// Imports players from PixelPhone's relay (see OLD) and from phones that used another relay before
 final class Moving {
     static final byte BRING = -21;
-    // To a phone: 1 come in (with what PixelPhone kept for you), 2 what came along
     static final byte WELCOME = -82;
     static final String OLD = "old-phones.txt";
     private static final byte[] OLD_ISSUER = Proto.Secure.unhex(Proto.COSMETICS_KEY);
@@ -37,7 +35,6 @@ final class Moving {
     private static final int MOST_MEMBERS = 16;
     private final RelayCore relay;
     private final Map<UUID, Map<UUID, String>> waiting = new HashMap<>();
-    // Who each member listed for a moved group. Only listed players can rejoin.
     private final Map<UUID, Map<UUID, Set<UUID>>> claims = new HashMap<>();
     private final Map<UUID, String[]> phones = new HashMap<>();
 
@@ -98,10 +95,10 @@ final class Moving {
         }
     }
 
-    private static Set<UUID> ids(String list) {
+    private static Set<UUID> ids(String lst) {
         Set<UUID> out = new LinkedHashSet<>();
 
-        for (String s : list.split(",")) {
+        for (String s : lst.split(",")) {
             if (!s.isBlank()) {
                 out.add(UUID.fromString(s.strip()));
             }
@@ -136,7 +133,7 @@ final class Moving {
         }
     }
 
-    private void bringOld(List<String> lines) {
+    private void bringOld(List<String> lns) {
         int people = 0;
         int contacts = 0;
         int blocks = 0;
@@ -144,7 +141,7 @@ final class Moving {
         Map<Long, List<String[]>> comments = new LinkedHashMap<>();
         List<String[]> posts = new ArrayList<>();
 
-        for (String line : lines) {
+        for (String line : lns) {
             String[] p = line.split("\t", -1);
 
             try {
@@ -231,10 +228,9 @@ final class Moving {
         return n.isEmpty() ? "Group" : n.length() > 32 ? n.substring(0, 32) : n;
     }
 
-    // PixelPhone posts are images and Mine only takes video, so they get encoded as short clips
-    private int bringPosts(List<String[]> posts, Map<Long, List<String[]>> comments) {
+    private int bringPosts(List<String[]> posts, Map<Long, List<String[]>> cmts) {
         Path dir = this.file("phonelink-mine");
-        Path index = dir.resolve("index.txt");
+        Path idx = dir.resolve("index.txt");
         Path social = this.file("phonelink-social.dat");
         StringBuilder b = new StringBuilder();
         Map<Long, List<String[]>> kept = new LinkedHashMap<>();
@@ -248,16 +244,16 @@ final class Moving {
                     continue;
                 }
 
-                BufferedImage picture = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(p[6])));
-                if (picture == null) {
+                BufferedImage pic = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(p[6])));
+                if (pic == null) {
                     throw new IOException("not a picture");
                 }
 
                 Files.createDirectories(dir);
-                this.video(picture, dir, id);
-                String caption = this.relay instanceof RelaySocial s ? s.filtered(RelaySocial.clean(text(p[4]), 150, false)) : "";
-                b.append(id).append('\t').append(author).append('\t').append(id).append("\t0\t").append(list(ids(p[5]))).append('\t').append(b64(caption)).append('\n');
-                List<String[]> said = comments.get(Long.parseLong(p[1]));
+                this.video(pic, dir, id);
+                String cap = this.relay instanceof RelaySocial s ? s.filtered(RelaySocial.clean(text(p[4]), 150, false)) : "";
+                b.append(id).append('\t').append(author).append('\t').append(id).append("\t0\t").append(list(ids(p[5]))).append('\t').append(b64(cap)).append('\n');
+                List<String[]> said = cmts.get(Long.parseLong(p[1]));
                 if (said != null) {
                     kept.put(id, said);
                 }
@@ -270,8 +266,8 @@ final class Moving {
 
         try {
             if (n > 0) {
-                String had = Files.exists(index) ? Files.readString(index, StandardCharsets.UTF_8) : "";
-                Files.writeString(index, had + b, StandardCharsets.UTF_8);
+                String had = Files.exists(idx) ? Files.readString(idx, StandardCharsets.UTF_8) : "";
+                Files.writeString(idx, had + b, StandardCharsets.UTF_8);
             }
 
             if (!kept.isEmpty() && !Files.exists(social)) {
@@ -284,22 +280,22 @@ final class Moving {
         return n;
     }
 
-    private void video(BufferedImage picture, Path dir, long id) throws IOException {
+    private void video(BufferedImage pic, Path dir, long id) throws IOException {
         int w = 288;
         int h = 512;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_3BYTE_BGR);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        double fill = Math.max((double)w / picture.getWidth(), (double)h / picture.getHeight());
-        int fw = (int)Math.ceil(picture.getWidth() * fill);
-        int fh = (int)Math.ceil(picture.getHeight() * fill);
-        g.drawImage(picture, (w - fw) / 2, (h - fh) / 2, fw, fh, null);
+        double fill = Math.max((double)w / pic.getWidth(), (double)h / pic.getHeight());
+        int fw = (int)Math.ceil(pic.getWidth() * fill);
+        int fh = (int)Math.ceil(pic.getHeight() * fill);
+        g.drawImage(pic, (w - fw) / 2, (h - fh) / 2, fw, fh, null);
         g.setColor(new Color(0, 0, 0, 170));
         g.fillRect(0, 0, w, h);
-        double fit = Math.min((double)w / picture.getWidth(), (double)h / picture.getHeight());
-        int pw = (int)Math.round(picture.getWidth() * fit);
-        int ph = (int)Math.round(picture.getHeight() * fit);
-        g.drawImage(picture, (w - pw) / 2, (h - ph) / 2, pw, ph, null);
+        double fit = Math.min((double)w / pic.getWidth(), (double)h / pic.getHeight());
+        int pw = (int)Math.round(pic.getWidth() * fit);
+        int ph = (int)Math.round(pic.getHeight() * fit);
+        g.drawImage(pic, (w - pw) / 2, (h - ph) / 2, pw, ph, null);
         g.dispose();
         Path tmp = dir.resolve(id + ".tmp.mp4");
 
@@ -332,12 +328,12 @@ final class Moving {
 
                 for (String[] c : e.getValue()) {
                     UUID who = UUID.fromString(c[2]);
-                    long time = Long.parseLong(c[3]);
-                    last = Math.max(last + 1L, time);
+                    long tm = Long.parseLong(c[3]);
+                    last = Math.max(last + 1L, tm);
                     out.writeLong(last);
                     out.writeLong(who.getMostSignificantBits());
                     out.writeLong(who.getLeastSignificantBits());
-                    out.writeLong(time);
+                    out.writeLong(tm);
                     out.writeUTF(this.relay instanceof RelaySocial s ? s.filtered(RelaySocial.clean(text(c[4]), 150, false)) : "");
                 }
             }
@@ -461,11 +457,11 @@ final class Moving {
             this.tellGroup(g);
         }
 
-        int items = this.items(s, grant, sig);
+        int itms = this.items(s, grant, sig);
         if (!contacts.isEmpty() || !blocks.isEmpty() || !groups.isEmpty()) {
             RelayCore.log(
                 s.name + " moved in with " + changed.size() + " contacts (" + late + " more when they get here), " + blocks.size() + " blocks, " + joined.size() + " groups"
-                    + (items > 0 ? " and " + items + " special items" : "")
+                    + (itms > 0 ? " and " + itms + " special items" : "")
             );
         }
 
@@ -496,7 +492,6 @@ final class Moving {
         return b != null && b.contains(whom);
     }
 
-    // Someone already in the group must have listed them, the group id alone isn't enough
     private RelayCore.Group group(UUID me, UUID id, String name, UUID owner, Set<UUID> members) {
         if (!members.contains(me) || members.size() > 64) {
             return null;
@@ -590,16 +585,15 @@ final class Moving {
     private void tellGroup(RelayCore.Group g) {
         if (this.relay instanceof RelaySocial social) {
             synchronized (this.relay) {
-                byte[] frame = social.groupFrame(g);
+                byte[] frm = social.groupFrame(g);
 
                 for (UUID m : g.members) {
-                    this.relay.sendTo(m, (byte)77, frame);
+                    this.relay.sendTo(m, (byte)77, frm);
                 }
             }
         }
     }
 
-    // Items given out by another relay, accepted if the old relay's signature matches
     private int items(RelayCore.Session s, byte[] grant, byte[] sig) {
         if (grant.length == 0 || grant.length > 4096 || !Proto.Secure.verifyCosmetics(OLD_ISSUER, grant, sig) || !(this.relay instanceof RelayServer server)) {
             return 0;

@@ -12,7 +12,6 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
     public static final int W = 14;
     public static final int H = 26;
     public static final int MAX_STICKERS = 4;
-    // A picture from the Pixel app is sent along with the case, so only one fits
     public static final int MAX_DRAWINGS = 1;
 
     public enum Shape {
@@ -48,12 +47,11 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
 
         public final String title;
 
-        Mix(String title) {
-            this.title = title;
+        Mix(String ttl) {
+            this.title = ttl;
         }
     }
 
-    // x and y are the middle of the sticker in half voxels from the top left of the back; size is 0, 1 or 2
     public record Sticker(String art, int x, int y, int size) {
         public Sticker {
             x = clamp(x, 0, 2 * W);
@@ -141,24 +139,24 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
         return b.toString();
     }
 
-    public static CaseDesign decode(String text) {
+    public static CaseDesign decode(String txt) {
         try {
-            String[] p = text.split(";", -1);
-            if (text.length() > 2200 || p.length < 9 || !p[0].equals("1")) {
+            String[] p = txt.split(";", -1);
+            if (txt.length() > 2200 || p.length < 9 || !p[0].equals("1")) {
                 return null;
             }
 
-            List<Sticker> list = new ArrayList<>();
+            List<Sticker> lst = new ArrayList<>();
             int drawings = 0;
 
             for (String s : p[8].split("\\|")) {
                 String[] q = s.split("~");
-                if (q.length == 4 && list.size() < MAX_STICKERS && Stickers.known(q[0]) && (!q[0].startsWith("d:") || ++drawings <= MAX_DRAWINGS)) {
-                    list.add(new Sticker(q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3])));
+                if (q.length == 4 && lst.size() < MAX_STICKERS && Stickers.known(q[0]) && (!q[0].startsWith("d:") || ++drawings <= MAX_DRAWINGS)) {
+                    lst.add(new Sticker(q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3])));
                 }
             }
 
-            return new CaseDesign(p[1], p[2], p[3], Mix.valueOf(p[4]), Shape.valueOf(p[5]), p[6], p[7].equals("1"), list);
+            return new CaseDesign(p[1], p[2], p[3], Mix.valueOf(p[4]), Shape.valueOf(p[5]), p[6], p[7].equals("1"), lst);
         } catch (RuntimeException e) {
             return null;
         }
@@ -168,10 +166,9 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
         return moving(this.main) || this.mix != Mix.PLAIN && moving(this.second) || !this.trim.isEmpty() && moving(this.trim);
     }
 
-    // "fx:id" or "fx:id,rrggbb,rrggbb,direction"
-    public static String fxId(String material) {
-        int c = material.indexOf(',');
-        return material.substring(3, c < 0 ? material.length() : c);
+    public static String fxId(String mat) {
+        int c = mat.indexOf(',');
+        return mat.substring(3, c < 0 ? mat.length() : c);
     }
 
     public static Cosmetics.Item fx(String material) {
@@ -192,8 +189,8 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
         return i;
     }
 
-    public static int fade(String material) {
-        String[] p = material.split(",");
+    public static int fade(String mat) {
+        String[] p = mat.split(",");
         return p.length >= 4 && p[3].length() == 1 ? Math.floorMod(p[3].charAt(0) - '0', 3) : 0;
     }
 
@@ -201,13 +198,13 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
         return "fx:" + id + String.format(",%06x,%06x,%d", a & 0xFFFFFF, b & 0xFFFFFF, fade);
     }
 
-    static boolean moving(String material) {
-        if (material.startsWith("fx:")) {
-            Cosmetics.Item i = fx(material);
+    static boolean moving(String mat) {
+        if (mat.startsWith("fx:")) {
+            Cosmetics.Item i = fx(mat);
             return i != null && Cosmetics.animated(i);
         }
 
-        return BlockArt.block(material).moving();
+        return BlockArt.block(mat).moving();
     }
 
     public int color(int x, int y, long ms) {
@@ -218,15 +215,15 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
         return this.trim.isEmpty() ? Cosmetics.shade(pixel(this.mix == Mix.PLAIN ? this.main : this.second, x, y, ms), 0.82F) : pixel(this.trim, x, y, ms);
     }
 
-    public static int pixel(String material, int x, int y, long ms) {
-        if (material.startsWith("fx:")) {
-            Cosmetics.Item i = fx(material);
+    public static int pixel(String mat, int x, int y, long ms) {
+        if (mat.startsWith("fx:")) {
+            Cosmetics.Item i = fx(mat);
             return i == null
                 ? 0xFF4F5560
-                : Cosmetics.caseColor(i, (x + 0.5F) * 6.0F / W, (y + 0.5F) * 12.0F / H, ms % 1_000_000L / 1000.0F, fade(material)) | 0xFF000000;
+                : Cosmetics.caseColor(i, (x + 0.5F) * 6.0F / W, (y + 0.5F) * 12.0F / H, ms % 1_000_000L / 1000.0F, fade(mat)) | 0xFF000000;
         }
 
-        Tex t = BlockArt.block(material);
+        Tex t = BlockArt.block(mat);
         return t.at(x + 1, y + 3, ms);
     }
 
@@ -261,7 +258,6 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
         };
     }
 
-    // What older phones see in place of a case they can't draw
     public String oldId() {
         return this.main.startsWith("fx:") && Cosmetics.inOldVersions(fxId(this.main))
             ? fxId(this.main)
@@ -369,7 +365,6 @@ public record CaseDesign(String name, String main, String second, Mix mix, Shape
             };
         }
 
-        // Packs a 16 x 16 picture into text: up to 15 colours and one nibble per pixel
         public static String pack(int[] px) {
             List<Integer> colors = new ArrayList<>();
             byte[] idx = new byte[256];

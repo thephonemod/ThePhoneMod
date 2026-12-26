@@ -26,7 +26,6 @@ import org.cef.callback.CefCommandLine;
 import org.cef.callback.CefContextMenuParams;
 import org.cef.callback.CefDownloadItem;
 import org.cef.callback.CefDownloadItemCallback;
-import org.cef.callback.CefFileDialogCallback;
 import org.cef.callback.CefJSDialogCallback;
 import org.cef.callback.CefMenuModel;
 import org.cef.handler.CefAppHandlerAdapter;
@@ -122,9 +121,9 @@ public final class CefEngine implements Engine {
         settings.locale = "en-US";
         CefApp.addAppHandler(new CefAppHandlerAdapter(argv) {
             @Override
-            public void onBeforeCommandLineProcessing(String process, CefCommandLine line) {
-                super.onBeforeCommandLineProcessing(process, line);
-                line.appendSwitchWithValue("autoplay-policy", "no-user-gesture-required");
+            public void onBeforeCommandLineProcessing(String process, CefCommandLine ln) {
+                super.onBeforeCommandLineProcessing(process, ln);
+                ln.appendSwitchWithValue("autoplay-policy", "no-user-gesture-required");
             }
         });
         CefApp app = CefApp.getInstance(argv, settings);
@@ -164,7 +163,6 @@ public final class CefEngine implements Engine {
         }
     }
 
-    // CEF never asks for HTTP auth here, it only fails the load. Passing the login in the URL works.
     private void askToSignIn(CefBrowser browser, PageImpl p, String url) {
         int at = url.indexOf("//") + 2;
         String host = url.substring(at).replaceFirst("[/?#].*", "");
@@ -184,9 +182,9 @@ public final class CefEngine implements Engine {
         this.client.addRequestHandler(new CefRequestHandlerAdapter() {
             @Override
             public CefResourceRequestHandler getResourceRequestHandler(
-                CefBrowser browser, CefFrame frame, CefRequest request, boolean navigation, boolean download, String initiator, BoolRef disableDefault
+                CefBrowser br, CefFrame fr, CefRequest req, boolean navigation, boolean download, String initiator, BoolRef disableDefault
             ) {
-                PageImpl p = navigation && frame != null && frame.isMain() ? CefEngine.this.pages.get(browser) : null;
+                PageImpl p = navigation && fr != null && fr.isMain() ? CefEngine.this.pages.get(br) : null;
                 String referrer = p == null ? null : p.referrer;
                 return referrer == null ? null : new CefResourceRequestHandlerAdapter() {
                     @Override
@@ -209,7 +207,7 @@ public final class CefEngine implements Engine {
             }
 
             @Override
-            public void onRenderProcessTerminated(CefBrowser browser, TerminationStatus status, int code, String text) {
+            public void onRenderProcessTerminated(CefBrowser browser, TerminationStatus stat, int code, String txt) {
                 CefEngine.this.tell(browser, Engine.Events::crashed);
             }
         });
@@ -228,7 +226,7 @@ public final class CefEngine implements Engine {
             }
 
             @Override
-            public boolean onBeforePopup(CefBrowser browser, CefFrame frame, String target, String name) {
+            public boolean onBeforePopup(CefBrowser browser, CefFrame frm, String target, String name) {
                 if (target != null && !target.isEmpty() && CefEngine.this.events(browser) == null) {
                     browser.loadURL(target);
                 }
@@ -248,7 +246,7 @@ public final class CefEngine implements Engine {
             }
 
             @Override
-            public void onLoadStart(CefBrowser browser, CefFrame frame, TransitionType type) {
+            public void onLoadStart(CefBrowser browser, CefFrame frame, TransitionType typ) {
                 PageImpl p = CefEngine.this.pages.get(browser);
                 if (p != null && frame != null && frame.isMain()) {
                     p.error = null;
@@ -286,7 +284,7 @@ public final class CefEngine implements Engine {
         this.client.addJSDialogHandler(new CefJSDialogHandlerAdapter() {
             @Override
             public boolean onJSDialog(
-                CefBrowser browser, String origin, JSDialogType type, String message, String preset, CefJSDialogCallback callback, BoolRef suppress
+                CefBrowser browser, String origin, JSDialogType type, String msg, String preset, CefJSDialogCallback callback, BoolRef suppress
             ) {
                 if (CefEngine.this.events(browser) == null) {
                     suppress.set(true);
@@ -295,7 +293,7 @@ public final class CefEngine implements Engine {
 
                 int kind = type == JSDialogType.JSDIALOGTYPE_ALERT ? 0 : type == JSDialogType.JSDIALOGTYPE_CONFIRM ? 1 : 2;
                 AtomicBoolean once = new AtomicBoolean();
-                CefEngine.this.tell(browser, e -> e.dialog(kind, origin, message, preset, (ok, text) -> {
+                CefEngine.this.tell(browser, e -> e.dialog(kind, origin, msg, preset, (ok, text) -> {
                     if (once.compareAndSet(false, true)) {
                         callback.Continue(ok, text == null ? "" : text);
                     }
@@ -321,18 +319,18 @@ public final class CefEngine implements Engine {
         });
         this.client.addDisplayHandler(new CefDisplayHandlerAdapter() {
             @Override
-            public boolean onConsoleMessage(CefBrowser browser, LogSeverity level, String message, String source, int line) {
+            public boolean onConsoleMessage(CefBrowser browser, LogSeverity level, String message, String source, int ln) {
                 if (message == null || !message.startsWith(PREFIX)) {
                     return CefEngine.this.events(browser) != null;
                 }
 
                 PageImpl p = CefEngine.this.pages.get(browser);
-                String text = message.substring(PREFIX.length());
+                String str = message.substring(PREFIX.length());
                 if (p != null) {
-                    p.report = text;
+                    p.report = str;
                 }
 
-                CefEngine.this.tell(browser, e -> e.message(text));
+                CefEngine.this.tell(browser, e -> e.message(str));
                 return true;
             }
 
@@ -360,7 +358,7 @@ public final class CefEngine implements Engine {
         });
         this.client.addContextMenuHandler(new CefContextMenuHandlerAdapter() {
             @Override
-            public void onBeforeContextMenu(CefBrowser browser, CefFrame frame, CefContextMenuParams params, CefMenuModel menu) {
+            public void onBeforeContextMenu(CefBrowser browser, CefFrame frame, CefContextMenuParams args, CefMenuModel menu) {
                 menu.clear();
             }
         });
@@ -378,12 +376,12 @@ public final class CefEngine implements Engine {
 
             List<String> kinds = filters == null ? List.of() : new ArrayList<>(filters);
             AtomicBoolean once = new AtomicBoolean();
-            CefEngine.this.tell(browser, e -> e.files(mode == FileDialogMode.FILE_DIALOG_OPEN_MULTIPLE, kinds, files -> {
+            CefEngine.this.tell(browser, e -> e.files(mode == FileDialogMode.FILE_DIALOG_OPEN_MULTIPLE, kinds, fileList -> {
                 if (once.compareAndSet(false, true)) {
-                    if (files == null || files.isEmpty()) {
+                    if (fileList == null || fileList.isEmpty()) {
                         callback.Cancel();
                     } else {
-                        callback.Continue(new Vector<>(files));
+                        callback.Continue(new Vector<>(fileList));
                     }
                 }
             }));
@@ -396,9 +394,9 @@ public final class CefEngine implements Engine {
                 String type = item.getMimeType();
                 long size = item.getTotalBytes();
                 AtomicBoolean once = new AtomicBoolean();
-                CefEngine.this.tell(browser, e -> e.download(url, name, type, size, path -> {
-                    if (path != null && once.compareAndSet(false, true)) {
-                        callback.Continue(path, false);
+                CefEngine.this.tell(browser, e -> e.download(url, name, type, size, pth -> {
+                    if (pth != null && once.compareAndSet(false, true)) {
+                        callback.Continue(pth, false);
                     }
                 }));
                 return true;
@@ -407,13 +405,13 @@ public final class CefEngine implements Engine {
             @Override
             public void onDownloadUpdated(CefBrowser browser, CefDownloadItem item, CefDownloadItemCallback callback) {
                 if (item.isValid()) {
-                    int state = item.isComplete() ? DOWNLOAD_DONE : item.isCanceled() || !item.isInProgress() ? DOWNLOAD_STOPPED : DOWNLOAD_RUNNING;
+                    int st = item.isComplete() ? DOWNLOAD_DONE : item.isCanceled() || !item.isInProgress() ? DOWNLOAD_STOPPED : DOWNLOAD_RUNNING;
                     int id = item.getId();
                     String url = item.getURL();
-                    String path = item.getFullPath();
+                    String where = item.getFullPath();
                     long done = item.getReceivedBytes();
-                    long size = item.getTotalBytes();
-                    CefEngine.this.tell(browser, e -> e.downloading(id, url, path, done, size, state));
+                    long sz = item.getTotalBytes();
+                    CefEngine.this.tell(browser, e -> e.downloading(id, url, where, done, sz, st));
                 }
             }
         });
@@ -458,14 +456,14 @@ public final class CefEngine implements Engine {
     }
 
     @Override
-    public synchronized Engine.Tab tab(int width, int height, double scale, boolean secret, FrameSink frames, Engine.Events events) {
+    public synchronized Engine.Tab tab(int w, int hgt, double scale, boolean secret, FrameSink frames, Engine.Events events) {
         if (secret && this.secrets == null) {
             this.secrets = CefRequestContext.createContext(null);
         }
 
         PageImpl p = new PageImpl(events);
-        p.start(new PhoneBrowser(this.client, "about:blank", width, height, scale, 60, secret ? this.secrets : null, frames::frame));
-        p.b.resize(width, height);
+        p.start(new PhoneBrowser(this.client, "about:blank", w, hgt, scale, 60, secret ? this.secrets : null, frames::frame));
+        p.b.resize(w, hgt);
         return p;
     }
 
@@ -568,11 +566,11 @@ public final class CefEngine implements Engine {
         }
 
         @Override
-        public void call(String method, String params, Consumer<String> then) {
+        public void call(String method, String args, Consumer<String> then) {
             try {
-                this.b.getDevToolsClient().executeDevToolsMethod(method, params).whenComplete((answer, problem) -> {
+                this.b.getDevToolsClient().executeDevToolsMethod(method, args).whenComplete((resp, problem) -> {
                     if (then != null) {
-                        then.accept(problem == null ? answer : null);
+                        then.accept(problem == null ? resp : null);
                     }
                 });
             } catch (RuntimeException e) {
@@ -583,8 +581,8 @@ public final class CefEngine implements Engine {
         }
 
         @Override
-        public void view(int width, int height, double scale) {
-            this.b.resize(width, height, scale);
+        public void view(int w, int height, double scale) {
+            this.b.resize(w, height, scale);
         }
 
         @Override
@@ -689,8 +687,8 @@ public final class CefEngine implements Engine {
         }
 
         @Override
-        public void zoom(double level) {
-            this.b.setZoomLevel(level);
+        public void zoom(double lvl) {
+            this.b.setZoomLevel(lvl);
         }
 
         @Override

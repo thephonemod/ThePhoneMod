@@ -264,7 +264,7 @@ abstract class AdminScreens extends PartyScreens {
             );
             this.smallButton(g, this.sx + this.sw - 31, y, 26, 13, "Refresh", 0xFF2C2C33, -1, this::refreshReports);
             y += 17;
-            int bottom = this.sy + this.sh - 6;
+            int btm = this.sy + this.sh - 6;
             List<Admin.Report> shown = new ArrayList<>();
 
             for (Admin.Report r : Admin.reports) {
@@ -278,29 +278,29 @@ abstract class AdminScreens extends PartyScreens {
             } else if (shown.isEmpty()) {
                 this.centeredScaled(g, this.reportsShowAll ? "No reports yet" : "No open reports. Nice!", this.sx + this.sw / 2, y + 20, 0.75F, 0xFF9A9AA4);
             } else {
-                g.scissor(this.sx + 4, y, this.sx + this.sw - 4, bottom);
+                g.scissor(this.sx + 4, y, this.sx + this.sw - 4, btm);
                 int cy = y - this.scroll;
-                int textW = (int)((this.sw - 20) / 0.6F);
+                int txtW = (int)((this.sw - 20) / 0.6F);
 
                 for (Admin.Report r : shown) {
                     List<String> body = new ArrayList<>();
 
-                    for (String l : this.wrap("“" + r.content() + "”", textW)) {
+                    for (String l : this.wrap("“" + r.content() + "”", txtW)) {
                         if (body.size() == 3) {
-                            body.set(2, this.ellipsize(body.get(2), textW - 10));
+                            body.set(2, this.ellipsize(body.get(2), txtW - 10));
                             break;
                         }
 
                         body.add(l);
                     }
 
-                    List<String> reason = this.wrap("Reason: " + (r.reason().isBlank() ? "none given" : r.reason()), textW);
+                    List<String> reason = this.wrap("Reason: " + (r.reason().isBlank() ? "none given" : r.reason()), txtW);
                     if (reason.size() > 2) {
                         reason = reason.subList(0, 2);
                     }
 
                     int h = 30 + body.size() * 7 + reason.size() * 7 + 16;
-                    if (cy + h > y && cy < bottom) {
+                    if (cy + h > y && cy < btm) {
                         roundRect(g, this.sx + 5, cy, this.sw - 10, h, 5, r.handled() ? 0xFF17171C : 0xFF1C1C22);
                         String kind = r.kind().substring(0, 1).toUpperCase(Locale.ROOT) + r.kind().substring(1);
                         g.textScaled(kind, this.sx + 10, cy + 4, 0.7F, r.handled() ? 0xFF9A9AA4 : 0xFFE8A33D);
@@ -314,7 +314,7 @@ abstract class AdminScreens extends PartyScreens {
                             0.55F,
                             r.handled() ? 0xFF5FBF6A : 0xFF5E5E68
                         );
-                        g.textScaled(this.ellipsize("About " + r.about() + "  ·  by " + r.reporter(), textW), this.sx + 10, cy + 14, 0.6F, -1);
+                        g.textScaled(this.ellipsize("About " + r.about() + "  ·  by " + r.reporter(), txtW), this.sx + 10, cy + 14, 0.6F, -1);
                         int ly = cy + 23;
 
                         for (String l : reason) {
@@ -387,15 +387,10 @@ abstract class AdminScreens extends PartyScreens {
                 }
 
                 g.endScissor();
-                int content = cy + this.scroll - y;
-                this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - y)));
+                int cont = cy + this.scroll - y;
+                this.scroll = Math.max(0, Math.min(this.scroll, cont - (btm - y)));
             }
         }
-    }
-
-    public void debugReports(boolean all) {
-        this.reportsShowAll = all;
-        this.openReports();
     }
 
     void smallButton(Gfx g, int x, int y, int w, int h, String label, int bg, int fg, Runnable r) {
@@ -403,13 +398,5 @@ abstract class AdminScreens extends PartyScreens {
         float sc = Math.min(0.7F, (float)(w - 4) / Math.max(1, this.font().width(label)));
         this.centeredScaled(g, label, x + w / 2, y + h / 2 - Math.round(4.0F * sc), sc, fg);
         this.hit(x, y, x + w, y + h, r);
-    }
-
-    public void debugAdmin(String typed, boolean run) {
-        this.go(PhoneUiBase.App.ADMIN);
-        this.adminField.set(typed);
-        if (run) {
-            this.runAdmin();
-        }
     }
 }

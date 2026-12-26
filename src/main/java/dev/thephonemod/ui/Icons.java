@@ -1265,11 +1265,11 @@ final class Icons {
     private Icons() {
     }
 
-    static void draw(Gfx g, String[] icon, float x, float y, float size, int color) {
-        g.push(x, y, size / 16.0F);
+    static void draw(Gfx g, String[] ico, float x, float y, float sz, int clr) {
+        g.push(x, y, sz / 16.0F);
 
-        for (int row = 0; row < icon.length; row++) {
-            String line = icon[row];
+        for (int row = 0; row < ico.length; row++) {
+            String line = ico[row];
             int start = -1;
 
             for (int col = 0; col <= line.length(); col++) {
@@ -1279,7 +1279,7 @@ final class Icons {
                 }
 
                 if (!on && start >= 0) {
-                    g.fill(start, row, col, row + 1, color);
+                    g.fill(start, row, col, row + 1, clr);
                     start = -1;
                 }
             }
@@ -1288,7 +1288,7 @@ final class Icons {
         g.pop();
     }
 
-    static void centered(Gfx g, String[] icon, float cx, float cy, float size, int color) {
-        draw(g, icon, cx - size / 2.0F, cy - size / 2.0F, size, color);
+    static void centered(Gfx g, String[] icon, float cx, float cy, float sz, int color) {
+        draw(g, icon, cx - sz / 2.0F, cy - sz / 2.0F, sz, color);
     }
 }

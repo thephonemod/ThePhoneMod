@@ -20,10 +20,6 @@ abstract class CameraScreens extends ChatScreens {
     private Photos.Filter galleryFilter = Photos.Filter.ALL;
     private boolean recordingOpen;
 
-    public void debugGalleryFilter(String filter) {
-        this.galleryFilter = Photos.Filter.valueOf(filter);
-    }
-
     void drawCamera(Gfx g) {
         g.fill(this.sx, this.sy + 12, this.sx + this.sw, this.sy + 26, 1711276032);
         boolean selfie = Capture.selfie();
@@ -156,15 +152,7 @@ abstract class CameraScreens extends ChatScreens {
         return this.cameraVideo && this.app == PhoneUiBase.App.CAMERA;
     }
 
-    public void debugCameraVideo(boolean on) {
-        this.cameraVideo = on;
-    }
-
-    public void debugToggleRecording() {
-        this.toggleRecording();
-    }
-
-    void toggleRecording() {
+    public void toggleRecording() {
         if (Recorder.recording()) {
             Clip c = Recorder.stop();
             this.recordingOpen = false;
@@ -241,17 +229,17 @@ abstract class CameraScreens extends ChatScreens {
 
         top += 19;
         List<String> roll = Photos.roll(this.galleryFilter);
-        int bottom = this.sy + this.sh - 10;
+        int bot = this.sy + this.sh - 10;
         if (!roll.isEmpty()) {
             int cell = (this.sw - 4) / 3;
             int rows = (roll.size() + 2) / 3;
-            this.scroll = Math.min(this.scroll, Math.max(0, rows * (cell + 1) - (bottom - top)));
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
+            this.scroll = Math.min(this.scroll, Math.max(0, rows * (cell + 1) - (bot - top)));
+            g.scissor(this.sx, top, this.sx + this.sw, bot);
 
             for (int i = 0; i < roll.size(); i++) {
                 int x = this.sx + 1 + i % 3 * (cell + 1);
                 int y = top + 1 + i / 3 * (cell + 1) - this.scroll;
-                if (y + cell >= top && y <= bottom) {
+                if (y + cell >= top && y <= bot) {
                     g.fill(x, y, x + cell, y + cell, 0xFF26262C);
                     String rel = roll.get(i);
                     boolean video = ChatVideos.isVideoFile(rel);
@@ -270,7 +258,7 @@ abstract class CameraScreens extends ChatScreens {
                         g.fill(x + cell - 8, y + cell - 6, x + cell - 3, y + cell - 3, 0xFFDDDDDD);
                     }
 
-                    this.hit(x, Math.max(y, top), x + cell, Math.min(y + cell, bottom), () -> this.pickGalleryPhoto(rel));
+                    this.hit(x, Math.max(y, top), x + cell, Math.min(y + cell, bot), () -> this.pickGalleryPhoto(rel));
                 }
             }
 
@@ -332,8 +320,8 @@ abstract class CameraScreens extends ChatScreens {
 
         ChatVideos.Player p = this.galleryVideo;
         int top = this.header(g, "Video", true);
-        int bottom = this.sy + this.sh - 32;
-        int vh = bottom - top - 4;
+        int btm = this.sy + this.sh - 32;
+        int vh = btm - top - 4;
         int vw = vh * p.w / p.h;
         if (vw > this.sw - 8) {
             vw = this.sw - 8;
@@ -341,7 +329,7 @@ abstract class CameraScreens extends ChatScreens {
         }
 
         int vx = this.sx + (this.sw - vw) / 2;
-        int vy = top + 2 + (bottom - top - 4 - vh) / 2;
+        int vy = top + 2 + (btm - top - 4 - vh) / 2;
         if (p.prepare(false)) {
             g.image(p.texture.id, vx, vy, vw, vh, 0, 0, p.w, p.h, p.w, p.h);
         } else {
@@ -397,23 +385,23 @@ abstract class CameraScreens extends ChatScreens {
         this.header(g, "", true);
         if (this.viewing != null) {
             int top = this.sy + 32;
-            int bottom = this.sy + this.sh - 34;
+            int bot = this.sy + this.sh - 34;
             Images.LiveTexture t = Photos.texture(this.viewing, 512);
             if (t != null) {
-                float s = Math.min((float)this.sw / t.width, (float)(bottom - top) / t.height);
+                float s = Math.min((float)this.sw / t.width, (float)(bot - top) / t.height);
                 int w = Math.round(t.width * s);
                 int h = Math.round(t.height * s);
-                g.image(t.id, this.sx + (this.sw - w) / 2, top + (bottom - top - h) / 2, w, h, 0, 0, t.width, t.height, t.width, t.height);
+                g.image(t.id, this.sx + (this.sw - w) / 2, top + (bot - top - h) / 2, w, h, 0, 0, t.width, t.height, t.width, t.height);
             } else {
-                this.centered(g, Photos.waiting(this.viewing), this.sx + this.sw / 2, (top + bottom) / 2, 0xFF9A9AA4);
+                this.centered(g, Photos.waiting(this.viewing), this.sx + this.sw / 2, (top + bot) / 2, 0xFF9A9AA4);
             }
 
             int bw = (this.sw - 15) / 2;
             String photo = this.viewing;
             if (t != null) {
-                int iw = Math.round(t.width * Math.min((float)this.sw / t.width, (float)(bottom - top) / t.height));
-                int ih = Math.round(t.height * Math.min((float)this.sw / t.width, (float)(bottom - top) / t.height));
-                this.hit(this.sx + (this.sw - iw) / 2, top + (bottom - top - ih) / 2, this.sx + (this.sw + iw) / 2, top + (bottom + ih - top) / 2, () -> {
+                int iw = Math.round(t.width * Math.min((float)this.sw / t.width, (float)(bot - top) / t.height));
+                int ih = Math.round(t.height * Math.min((float)this.sw / t.width, (float)(bot - top) / t.height));
+                this.hit(this.sx + (this.sw - iw) / 2, top + (bot - top - ih) / 2, this.sx + (this.sw + iw) / 2, top + (bot + ih - top) / 2, () -> {
                     this.photoFull = true;
                     this.closeFullReturns = false;
                 });
@@ -532,11 +520,5 @@ abstract class CameraScreens extends ChatScreens {
             this.closeFullReturns = false;
             this.goBack();
         }
-    }
-
-    public void debugFullPhoto(String photo) {
-        this.viewing = photo;
-        this.go(PhoneUiBase.App.PHOTO);
-        this.photoFull = true;
     }
 }

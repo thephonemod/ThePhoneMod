@@ -2,7 +2,6 @@ package dev.thephonemod.ui;
 
 import dev.thephonemod.Config;
 import dev.thephonemod.games.Sweeper;
-import java.util.List;
 
 abstract class SweeperScreens extends MineScreens {
     static final int SWEEPER_COLOR = 0xFF3E9B3A;
@@ -178,30 +177,5 @@ abstract class SweeperScreens extends MineScreens {
         g.fill(x + Math.round(4.0F * p), y + Math.round(2.0F * p), x + Math.round(5.0F * p) + 1, y + Math.round(8.0F * p), 0xFF5D4037);
         g.fill(x + Math.round(5.0F * p), y + Math.round(2.0F * p), x + Math.round(8.0F * p), y + Math.round(5.0F * p), 0xFFE53935);
         g.fill(x + Math.round(3.0F * p), y + Math.round(8.0F * p), x + Math.round(7.0F * p), y + Math.round(9.0F * p), 0xFF3E2723);
-    }
-
-    public double[] debugSweeperCell(int i) {
-        Sweeper s = this.sweeper;
-        return s == null
-            ? null
-            : new double[]{this.boardX + i % s.cols * this.boardCell + this.boardCell / 2.0, this.boardY + i / s.cols * this.boardCell + this.boardCell / 2.0};
-    }
-
-    public Sweeper debugSweeper(int level, long seed) {
-        this.sweeper = new Sweeper(Sweeper.Level.values()[level], seed);
-        this.sweeperRewarded = false;
-        return this.sweeper;
-    }
-
-    public void debugSweepAfter() {
-        this.afterSweep(this.sweeper);
-    }
-
-    public void debugSweeperFlagMode(boolean on) {
-        this.sweeperFlagMode = on;
-    }
-
-    static List<String> sweeperHelp() {
-        return List.of("Tap to dig. Numbers count the creepers next to a tile.", "Right-click or use Flag to mark a creeper.");
     }
 }

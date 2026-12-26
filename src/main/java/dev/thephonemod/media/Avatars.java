@@ -296,8 +296,4 @@ public final class Avatars {
         askedRelay.clear();
         sendMine();
     }
-
-    public static boolean debugLoaded(UUID id) {
-        return textures.containsKey(id);
-    }
 }

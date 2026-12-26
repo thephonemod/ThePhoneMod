@@ -32,7 +32,6 @@ public final class WebView {
     private static boolean sharp;
     private static boolean userPaused;
 
-    // Restarts videos that YouTube dropped or that froze
     private static final class Watch {
         double lastPos;
         double resumeAt;
@@ -87,7 +86,6 @@ public final class WebView {
 
             if (state == 1 && pos > 0.5) {
                 if (!this.everPlayed) {
-                    // A page that starts by itself can come up muted, and then turns subtitles on
                     script("(function(){" + PLAYER + "try{if(p){p.unMute();p.unloadModule('captions');}}catch(e){}})();");
                     applyVolume();
                 }
@@ -350,20 +348,18 @@ public final class WebView {
 
     static String pageFor(String videoId) {
         if (videoId.startsWith("music:")) {
-            String list = videoId.substring(6);
-            String first = list.split(",")[0];
+            String lst = videoId.substring(6);
+            String first = lst.split(",")[0];
             return "https://www.youtube.com/embed/"
                 + first
                 + "?autoplay=1&playsinline=1&rel=0&playlist="
-                + list
-                + (list.contains(",") ? "" : "&loop=1")
+                + lst
+                + (lst.contains(",") ? "" : "&loop=1")
                 + "&origin=https://thephonemod.mod";
         } else if (videoId.startsWith("sc:")) {
             return "https://w.soundcloud.com/player/?url="
                 + URLEncoder.encode(videoId.substring(3), StandardCharsets.UTF_8)
                 + "&auto_play=true&visual=true&show_comments=false";
-        } else if (videoId.startsWith("testpage:") && System.getProperty("thephonemod.selftest") != null) {
-            return videoId.substring(9);
         } else if (videoId.startsWith("twitch:")) {
             return "https://player.twitch.tv/?channel=" + videoId.substring(7) + "&parent=thephonemod.mod&autoplay=true&muted=false";
         } else if (videoId.startsWith("short:")) {
@@ -383,23 +379,15 @@ public final class WebView {
         return watch.startAt > 0 ? "&start=" + watch.startAt : "";
     }
 
-    public static String debugTitle() {
-        return backend == null ? null : backend.title();
-    }
-
-    public static String debugPage() {
-        return current == null ? null : pageFor(current);
-    }
-
     public static void draw(Gfx g, int x, int y, int w, int h) {
         Backend b = backend();
         g.fill(x, y, x + w, y + h, 0xFF000000);
         if (b != null && current != null) {
             Object tex;
             try {
-                String status = b.status();
-                if (status != null) {
-                    ThePhoneMod.ui().notice(g, status, x, y, w, h);
+                String stat = b.status();
+                if (stat != null) {
+                    ThePhoneMod.ui().notice(g, stat, x, y, w, h);
                     return;
                 }
 
@@ -578,29 +566,6 @@ public final class WebView {
                 broken(t);
             }
         }
-    }
-
-    public static boolean debugHasPicture() {
-        try {
-            return backend != null && opened && backend.texture() != null;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    public static String debugStatus() {
-        if (backend == null) {
-            return "no MCEF (or it failed)";
-        }
-
-        String s;
-        try {
-            s = backend.status();
-        } catch (Throwable t) {
-            return "failed: " + t;
-        }
-
-        return s == null ? (opened ? "open, no picture yet" : "ready") : s;
     }
 
     public static void click(int x, int y, int w, int h, double mx, double my) {

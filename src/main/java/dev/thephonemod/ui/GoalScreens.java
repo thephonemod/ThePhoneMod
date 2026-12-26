@@ -35,12 +35,6 @@ abstract class GoalScreens extends CardScreens {
         };
     }
 
-    void openGoals(Rewards.Cat c) {
-        this.go(PhoneUiBase.App.GOALS);
-        this.goalCat = c;
-        this.scroll = 0;
-    }
-
     @Override
     void goBack() {
         if (this.app == PhoneUiBase.App.GOALS && this.goalCat != null) {
@@ -63,15 +57,15 @@ abstract class GoalScreens extends CardScreens {
         ThePhoneMod.data.contacts.size();
         Rewards.atLeast("contacts", ThePhoneMod.data.contacts.size());
         int top = this.header(g, this.goalCat == null ? "Goals" : this.goalCat.title, true);
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int btm = this.sy + this.sh - 10;
+        g.scissor(this.sx, top, this.sx + this.sw, btm);
+        int fh = this.hits.size();
         int y = top + 4 - this.scroll;
         y = this.goalCat == null ? this.goalOverview(g, y) : this.goalList(g, y);
         g.endScissor();
         int content = y + this.scroll - top + 4;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.scroll = Math.min(this.scroll, Math.max(0, content - (btm - top)));
+        this.clipHits(fh, top, btm);
     }
 
     private int goalOverview(Gfx g, int y) {
@@ -152,8 +146,8 @@ abstract class GoalScreens extends CardScreens {
                 boolean ok = Rewards.done(o.id());
                 if (o.cat() == this.goalCat && ok == (pass == 1)) {
                     boolean counted = !o.stat().isEmpty() && o.target() > 1 && !ok;
-                    List<String> text = this.wrapMax(o.detail(), (int)((this.sw - 34) / 0.6F), 2);
-                    int h = 14 + text.size() * 6 + (counted ? 7 : 0);
+                    List<String> str = this.wrapMax(o.detail(), (int)((this.sw - 34) / 0.6F), 2);
+                    int h = 14 + str.size() * 6 + (counted ? 7 : 0);
                     roundRect(g, this.sx + 5, y, this.sw - 10, h, 6, ok ? 0xFF1E2A1F : CARD);
                     Icons.draw(g, ok ? Icons.TROPHY : catIcon(o.cat()), this.sx + 9, y + 5, 10.0F, ok ? GOLD : DIM);
                     String pay = ok ? "Done" : "+" + o.coins();
@@ -162,7 +156,7 @@ abstract class GoalScreens extends CardScreens {
                     g.textScaled(pay, this.sx + this.sw - 9 - pw, y + 4, 0.65F, ok ? GREEN : GOLD);
                     int ty = y + 12;
 
-                    for (String l : text) {
+                    for (String l : str) {
                         g.textScaled(l, this.sx + 23, ty, 0.6F, MUTED);
                         ty += 6;
                     }

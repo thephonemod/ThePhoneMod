@@ -1,7 +1,6 @@
 package dev.thephonemod.games;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -680,36 +679,6 @@ public final class Chess {
         return n;
     }
 
-    public static Chess fromFen(String fen) {
-        Chess c = new Chess();
-        Arrays.fill(c.board, 0);
-        String[] parts = fen.split(" ");
-        int r = 7;
-        int f = 0;
-
-        for (char ch : parts[0].toCharArray()) {
-            if (ch == '/') {
-                r--;
-                f = 0;
-            } else if (Character.isDigit(ch)) {
-                f += ch - '0';
-            } else {
-                int t = "pnbrqk".indexOf(Character.toLowerCase(ch)) + 1;
-                c.board[r * 8 + f++] = Character.isUpperCase(ch) ? t : -t;
-            }
-        }
-
-        c.white = parts[1].equals("w");
-        String cs = parts[2];
-        c.wk = cs.contains("K");
-        c.wq = cs.contains("Q");
-        c.bk = cs.contains("k");
-        c.bq = cs.contains("q");
-        c.ep = parts[3].equals("-") ? -1 : parts[3].charAt(0) - 'a' + (parts[3].charAt(1) - '1') * 8;
-        c.seen.clear();
-        return c;
-    }
-
     public Result result() {
         if (this.legalMoves().isEmpty()) {
             return this.inCheck() ? (this.white ? Result.BLACK_MATES : Result.WHITE_MATES) : Result.STALEMATE;
@@ -774,13 +743,13 @@ public final class Chess {
         return this.white ? score : -score;
     }
 
-    public Move botMove(Level level, Random random) {
+    public Move botMove(Level lvl, Random random) {
         List<Move> moves = this.legalMoves();
         if (moves.isEmpty()) {
             return null;
         }
 
-        if (random.nextDouble() < level.randomness) {
+        if (random.nextDouble() < lvl.randomness) {
             return moves.get(random.nextInt(moves.size()));
         }
 
@@ -788,7 +757,7 @@ public final class Chess {
         Collections.shuffle(moves, random);
         Move best = null;
 
-        for (int depth = 1; depth <= level.depth; depth++) {
+        for (int depth = 1; depth <= lvl.depth; depth++) {
             Move found = null;
             int bestScore = -2147483647;
             this.order(moves);
@@ -800,7 +769,7 @@ public final class Chess {
 
             for (Move m : moves) {
                 Undo u = this.make(m);
-                int sc = -this.search(depth - 1, -2147483647, -bestScore, level.depth >= 3);
+                int sc = -this.search(depth - 1, -2147483647, -bestScore, lvl.depth >= 3);
                 this.unmake(m, u);
                 if (System.currentTimeMillis() > this.deadline && depth > 1) {
                     outOfTime = true;
@@ -922,8 +891,8 @@ public final class Chess {
         final int depth;
         final double randomness;
 
-        Level(String label, int depth, double randomness) {
-            this.label = label;
+        Level(String lab, int depth, double randomness) {
+            this.label = lab;
             this.depth = depth;
             this.randomness = randomness;
         }

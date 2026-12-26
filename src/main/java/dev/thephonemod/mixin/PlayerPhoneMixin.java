@@ -22,20 +22,20 @@ abstract class PlayerPhoneMixin {
         method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
         at = @At("TAIL")
     )
-    private void thephonemod$phoneOut(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+    private void thephonemod$phoneOut(Avatar avatar, AvatarRenderState st, float partialTick, CallbackInfo ci) {
         PhoneLooks.Look look = !avatar.isInvisible() && !avatar.isSpectator() ? PhoneLooks.lookFor(avatar.getUUID()) : null;
         HumanoidArm side = avatar.getMainArm().getOpposite();
-        ((PhoneLookHolder)state).thephonemod$setLook(look, side);
+        ((PhoneLookHolder)st).thephonemod$setLook(look, side);
         if (look != null) {
             ItemModelResolver resolver = ((LivingRendererAccessor)this).thephonemod$itemModelResolver();
             if (side == HumanoidArm.LEFT) {
-                resolver.updateForLiving(state.leftHandItemState, Compat.phoneStack(), ItemDisplayContext.NONE, avatar);
-                state.leftHandItemStack = Compat.phoneStack();
-                state.leftArmPose = ArmPose.ITEM;
+                resolver.updateForLiving(st.leftHandItemState, Compat.phoneStack(), ItemDisplayContext.NONE, avatar);
+                st.leftHandItemStack = Compat.phoneStack();
+                st.leftArmPose = ArmPose.ITEM;
             } else {
-                resolver.updateForLiving(state.rightHandItemState, Compat.phoneStack(), ItemDisplayContext.NONE, avatar);
-                state.rightHandItemStack = Compat.phoneStack();
-                state.rightArmPose = ArmPose.ITEM;
+                resolver.updateForLiving(st.rightHandItemState, Compat.phoneStack(), ItemDisplayContext.NONE, avatar);
+                st.rightHandItemStack = Compat.phoneStack();
+                st.rightArmPose = ArmPose.ITEM;
             }
 
             ThirdPersonPhone.seen(avatar.getUUID());

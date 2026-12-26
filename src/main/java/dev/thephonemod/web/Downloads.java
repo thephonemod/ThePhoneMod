@@ -14,7 +14,6 @@ public final class Downloads {
         int id = -1;
         public long done;
         public long size;
-        // 0 busy, 1 done, 2 stopped
         public int state;
         public final long at = System.currentTimeMillis();
 
@@ -53,7 +52,7 @@ public final class Downloads {
         return n.length() > 120 ? n.substring(0, 80) + n.substring(n.length() - 40) : n;
     }
 
-    static String start(String url, String name, long size) {
+    static String start(String url, String name, long sz) {
         Path dir = folder();
         Path to = dir.resolve(name);
         int dot = name.lastIndexOf('.');
@@ -64,17 +63,17 @@ public final class Downloads {
             to = dir.resolve(a + " (" + i + ")" + b);
         }
 
-        items.add(0, new Item(to.getFileName().toString(), to, url, size));
+        items.add(0, new Item(to.getFileName().toString(), to, url, sz));
         changedAt = System.currentTimeMillis();
         return to.toAbsolutePath().toString();
     }
 
-    static void progress(int id, String url, String path, long done, long size, int state) {
+    static void progress(int id, String url, String where, long done, long sz, int state) {
         for (Item i : items) {
-            if (i.id == id || i.id < 0 && (path != null && !path.isEmpty() ? i.path.toString().equals(path) : i.url.equals(url))) {
+            if (i.id == id || i.id < 0 && (where != null && !where.isEmpty() ? i.path.toString().equals(where) : i.url.equals(url))) {
                 i.id = id;
                 i.done = done;
-                i.size = size > 0L ? size : i.size;
+                i.size = sz > 0L ? sz : i.size;
                 if (i.state != state) {
                     changedAt = System.currentTimeMillis();
                 }
@@ -91,7 +90,6 @@ public final class Downloads {
         }
     }
 
-    // CEF ties a download to its browser, so the tab stays alive until it finishes
     static void closeAfter(Tab t, boolean now) {
         if (now) {
             Safari.close(t);
@@ -122,12 +120,12 @@ public final class Downloads {
         return s <= 0L ? 0.0F : (float)((double)d / s);
     }
 
-    public static String size(long bytes) {
-        if (bytes <= 0L) {
+    public static String size(long raw) {
+        if (raw <= 0L) {
             return "";
         }
 
-        double v = bytes;
+        double v = raw;
         String[] units = {"bytes", "KB", "MB", "GB"};
         int u = 0;
 
@@ -136,6 +134,6 @@ public final class Downloads {
             u++;
         }
 
-        return u == 0 ? bytes + " bytes" : String.format(Locale.ROOT, v < 10.0 ? "%.1f %s" : "%.0f %s", v, units[u]);
+        return u == 0 ? raw + " bytes" : String.format(Locale.ROOT, v < 10.0 ? "%.1f %s" : "%.0f %s", v, units[u]);
     }
 }

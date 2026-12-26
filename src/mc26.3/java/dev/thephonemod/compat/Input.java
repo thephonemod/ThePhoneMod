@@ -44,12 +44,12 @@ final class Input {
         return new KeyEvent(key, code, 0);
     }
 
-    static int button(int button) {
-        return switch (button) {
+    static int button(int btn) {
+        return switch (btn) {
             case 1 -> 0;
             case 2 -> 2;
             case 3 -> 1;
-            default -> button - 1;
+            default -> btn - 1;
         };
     }
 
@@ -73,28 +73,27 @@ final class Input {
         Blaze3D.openUri(URI.create(url));
     }
 
-    // Hands over the file's path, null when nothing was picked, or "" when there is no dialog. Not on the game's thread
-    static void openFile(String title, String kind, String endings, Consumer<String> then) {
+    static void openFile(String ttl, String kind, String endings, Consumer<String> then) {
         try {
             Buffer filters = SDL_DialogFileFilter.calloc(1);
             ByteBuffer name = MemoryUtil.memUTF8(kind);
             ByteBuffer pattern = MemoryUtil.memUTF8(endings);
             ((SDL_DialogFileFilter)filters.get(0)).name(name).pattern(pattern);
             SDL_DialogFileCallback[] cb = new SDL_DialogFileCallback[1];
-            cb[0] = SDL_DialogFileCallback.create((user, list, filter) -> {
-                String path;
-                if (list == 0L) {
-                    path = "";
+            cb[0] = SDL_DialogFileCallback.create((user, lst, filter) -> {
+                String where;
+                if (lst == 0L) {
+                    where = "";
                 } else {
-                    long first = MemoryUtil.memGetAddress(list);
-                    path = first == 0L ? null : MemoryUtil.memUTF8(first);
+                    long first = MemoryUtil.memGetAddress(lst);
+                    where = first == 0L ? null : MemoryUtil.memUTF8(first);
                 }
 
                 filters.free();
                 MemoryUtil.memFree(name);
                 MemoryUtil.memFree(pattern);
                 cb[0].free();
-                Thread t = new Thread(() -> then.accept(path), "The Phone Mod file picker");
+                Thread t = new Thread(() -> then.accept(where), "The Phone Mod file picker");
                 t.setDaemon(true);
                 t.start();
             });

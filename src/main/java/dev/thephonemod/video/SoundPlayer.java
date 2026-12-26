@@ -22,10 +22,6 @@ public final class SoundPlayer {
     private static volatile Thread thread;
     private static int lastEventMs = -1;
     private static Object eventOwner;
-    public static volatile long debugChunks;
-    public static volatile long debugJumps;
-    public static volatile long debugLeadSum;
-    public static volatile long debugMaxLead;
 
     private SoundPlayer() {
     }
@@ -111,11 +107,7 @@ public final class SoundPlayer {
                     if (cursor >= 0.0 && playingFor == owner) {
                         double lead = cursor - buffered - want;
                         lead -= Math.floor((lead + len / 2.0) / len) * len;
-                        debugChunks++;
-                        debugLeadSum += (long)lead;
-                        debugMaxLead = Math.max(debugMaxLead, (long)Math.abs(lead));
                         if (Math.abs(lead) > 12000.0) {
-                            debugJumps++;
                             cursor = (want + buffered) % len;
                         } else if (Math.abs(lead) > 960.0) {
                             step = lead > 0.0 ? 0.99 : 1.01;

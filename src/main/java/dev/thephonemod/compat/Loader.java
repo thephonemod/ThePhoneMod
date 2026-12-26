@@ -28,13 +28,11 @@ public final class Loader {
         return FabricLoader.getInstance().getModContainer(mod).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(otherwise);
     }
 
-    // Where this mod was loaded from
     public static List<Path> files() {
         ModContainer c = FabricLoader.getInstance().getModContainer("thephonemod").orElseThrow();
         return c.getOrigin().getKind() == Kind.PATH ? c.getOrigin().getPaths() : List.of();
     }
 
-    // The version of the browser library that can be used, if any
     public static String jcef() {
         return has("thephonemod-browser") ? version("me_friwi_jcef-api", null) : null;
     }

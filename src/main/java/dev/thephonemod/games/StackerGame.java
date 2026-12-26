@@ -127,7 +127,7 @@ public final class StackerGame {
 
     public static int[][] cells(int kind, int r) {
         int[][] base = SPAWN[kind];
-        int size = kind == 0 ? 4 : (kind == 1 ? 2 : 3);
+        int sz = kind == 0 ? 4 : (kind == 1 ? 2 : 3);
         int[][] out = new int[4][2];
 
         for (int i = 0; i < 4; i++) {
@@ -136,7 +136,7 @@ public final class StackerGame {
 
             for (int k = 0; k < (r & 3); k++) {
                 int nx = y;
-                int ny = size - 1 - x;
+                int ny = sz - 1 - x;
                 x = nx;
                 y = ny;
             }
@@ -582,11 +582,11 @@ public final class StackerGame {
         return n;
     }
 
-    private void end(String reason, boolean win) {
+    private void end(String why, boolean win) {
         if (!this.over) {
             this.over = true;
             this.won = win;
-            this.endReason = reason;
+            this.endReason = why;
         }
     }
 
@@ -718,19 +718,6 @@ public final class StackerGame {
         return rows;
     }
 
-    public void debugSet(int x, int y, int v) {
-        this.board[y][x] = v;
-    }
-
-    public void debugPiece(int k, int r, int x, int y) {
-        this.kind = k;
-        this.rot = r;
-        this.px = x;
-        this.py = y;
-        this.lastRotate = false;
-        this.lockStart = -1L;
-    }
-
     public record Clear(int lines, boolean tspin, boolean mini, boolean b2b, int combo, boolean perfect, int attack, long at) {
     }
 
@@ -743,8 +730,8 @@ public final class StackerGame {
         public final String title;
         public final String blurb;
 
-        Mode(String title, String blurb) {
-            this.title = title;
+        Mode(String heading, String blurb) {
+            this.title = heading;
             this.blurb = blurb;
         }
     }

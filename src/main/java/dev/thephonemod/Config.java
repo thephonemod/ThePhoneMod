@@ -34,7 +34,6 @@ public final class Config {
     public static boolean ringtone = true;
     public static int presence = 0;
     public static boolean steadyPhone = true;
-    // How the hand holding the phone looks: 0 fades when the phone is open, 1 always see-through, 2 always solid, 3 no hand
     public static int handArm;
     public static int screenFlip;
     public static boolean sidewaysMiddle;
@@ -176,8 +175,8 @@ public final class Config {
         return v == null ? def : parseIntSafe(v, def);
     }
 
-    public static void hold(String key, Object value) {
-        extra.put(key, String.valueOf(value));
+    public static void hold(String key, Object val) {
+        extra.put(key, String.valueOf(val));
     }
 
     public static void put(String key, Object value) {
@@ -185,8 +184,8 @@ public final class Config {
         save();
     }
 
-    public static void drop(String prefix) {
-        extra.keySet().removeIf(k -> k.startsWith(prefix));
+    public static void drop(String pre) {
+        extra.keySet().removeIf(k -> k.startsWith(pre));
     }
 
     public static List<String> filterEntries() {
@@ -323,15 +322,15 @@ public final class Config {
         return Folders.DATA;
     }
 
-    public static Set<UUID> shareTrust(String server) {
-        return shareTrust.getOrDefault(server, Set.of());
+    public static Set<UUID> shareTrust(String srv) {
+        return shareTrust.getOrDefault(srv, Set.of());
     }
 
-    public static void setShareTrust(String server, Set<UUID> ids) {
+    public static void setShareTrust(String srv, Set<UUID> ids) {
         if (ids.isEmpty()) {
-            shareTrust.remove(server);
+            shareTrust.remove(srv);
         } else {
-            shareTrust.put(server, Collections.unmodifiableSet(new LinkedHashSet<>(ids)));
+            shareTrust.put(srv, Collections.unmodifiableSet(new LinkedHashSet<>(ids)));
         }
     }
 
@@ -396,7 +395,6 @@ public final class Config {
     static void read(Properties p) {
         relay = p.getProperty("relay", relay).trim();
         if (relay.equals(Relays.BEFORE)) {
-            // The relay everyone used until 1.1.0 has moved
             relay = Relays.DEFAULT;
         }
 
@@ -1070,9 +1068,9 @@ public final class Config {
         public final int height;
         public final float jpegQuality;
 
-        VideoQuality(int width, int height, float jpegQuality) {
+        VideoQuality(int width, int hgt, float jpegQuality) {
             this.width = width;
-            this.height = height;
+            this.height = hgt;
             this.jpegQuality = jpegQuality;
         }
 

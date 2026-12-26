@@ -42,26 +42,14 @@ final class RichText {
         return out;
     }
 
-    static boolean hasEmoji(String s) {
-        Matcher m = TOKEN.matcher(s);
-
-        while (m.find()) {
-            if (isEmojiName(m.group(1))) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private static int w(String s) {
         return PhoneFonts.get().width(s);
     }
 
-    static int width(List<Piece> line) {
+    static int width(List<Piece> ln) {
         int x = 0;
 
-        for (Piece p : line) {
+        for (Piece p : ln) {
             x += p.isEmoji() ? 9 : w(p.text());
         }
 
@@ -128,18 +116,18 @@ final class RichText {
         return lines;
     }
 
-    static void draw(Gfx g, List<Piece> line, float x, float y, float scale, int color) {
+    static void draw(Gfx g, List<Piece> ln, float x, float y, float scale, int clr) {
         float cx = x;
 
-        for (Piece p : line) {
+        for (Piece p : ln) {
             if (p.isEmoji()) {
                 drawEmoji(g, p.emoji(), cx, y - 0.5F * scale, 8.0F * scale);
                 cx += 9.0F * scale;
             } else {
                 if (scale == 1.0F) {
-                    g.text(p.text(), Math.round(cx), Math.round(y), color);
+                    g.text(p.text(), Math.round(cx), Math.round(y), clr);
                 } else {
-                    g.textScaled(p.text(), cx, y, scale, color);
+                    g.textScaled(p.text(), cx, y, scale, clr);
                 }
 
                 cx += w(p.text()) * scale;
@@ -147,16 +135,16 @@ final class RichText {
         }
     }
 
-    static void drawEmoji(Gfx g, String name, float x, float y, float size) {
+    static void drawEmoji(Gfx g, String name, float x, float y, float sz) {
         if (name.startsWith("c") && name.length() == 13) {
             Images.LiveTexture t = CustomEmoji.texture(name.substring(1));
             if (t != null && t.prepare()) {
-                g.image(t.id, Math.round(x), Math.round(y), Math.round(size), Math.round(size), 0, 0, t.width, t.height, t.width, t.height);
+                g.image(t.id, Math.round(x), Math.round(y), Math.round(sz), Math.round(sz), 0, 0, t.width, t.height, t.width, t.height);
             } else {
-                g.fill(Math.round(x), Math.round(y), Math.round(x + size), Math.round(y + size), 872415231);
+                g.fill(Math.round(x), Math.round(y), Math.round(x + sz), Math.round(y + sz), 872415231);
             }
         } else {
-            Emoji.draw(g, name, x, y, size / 8.0F);
+            Emoji.draw(g, name, x, y, sz / 8.0F);
         }
     }
 

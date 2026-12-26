@@ -159,8 +159,8 @@ abstract class SiegeScreens extends StackerScreens {
             } else if (!game.over()) {
                 int speedW = 26;
                 int mainW = this.sw - 12 - speedW;
-                String label = game.waveRunning() ? "Wave " + game.wave() + " is on" : (game.wave() == 0 ? "Start wave 1" : "Send wave " + (game.wave() + 1));
-                this.smallButton(g, this.sx + 4, y, mainW, actionH, label, game.waveRunning() ? 0xFF3A3A42 : 0xFF2F7CF6, () -> this.siege.startWave());
+                String lbl = game.waveRunning() ? "Wave " + game.wave() + " is on" : (game.wave() == 0 ? "Start wave 1" : "Send wave " + (game.wave() + 1));
+                this.smallButton(g, this.sx + 4, y, mainW, actionH, lbl, game.waveRunning() ? 0xFF3A3A42 : 0xFF2F7CF6, () -> this.siege.startWave());
                 this.smallButton(
                     g, this.sx + 8 + mainW, y, speedW, actionH, game.fast() ? "2x" : "1x", game.fast() ? 0xFFB8860B : 0xFF3A3A42, () -> this.siege.toggleFast()
                 );
@@ -262,8 +262,8 @@ abstract class SiegeScreens extends StackerScreens {
                     star(g, x + w - 32 + s * 10, y + 13, s < Config.siegeStars[i] ? 0xFFFFD54F : 0xFF3A3A42);
                 }
 
-                int level = i;
-                this.hit(x, y, x + w, y + rowH - 3, () -> this.startSiege(level));
+                int lvl = i;
+                this.hit(x, y, x + w, y + rowH - 3, () -> this.startSiege(lvl));
             }
 
             y += rowH;
@@ -438,10 +438,10 @@ abstract class SiegeScreens extends StackerScreens {
     }
 
     private void drawMob(Gfx g, SiegeGame.Mob m, float px, float py, int t, float time) {
-        float size = m.type == SiegeGame.MobType.RAVAGER ? t * 1.1F : (m.type == SiegeGame.MobType.SPIDER ? t * 0.75F : t * 0.62F);
-        int x = Math.round(px - size / 2.0F);
-        int y = Math.round(py - size / 2.0F);
-        int s = Math.max(4, Math.round(size));
+        float sz = m.type == SiegeGame.MobType.RAVAGER ? t * 1.1F : (m.type == SiegeGame.MobType.SPIDER ? t * 0.75F : t * 0.62F);
+        int x = Math.round(px - sz / 2.0F);
+        int y = Math.round(py - sz / 2.0F);
+        int s = Math.max(4, Math.round(sz));
         int bob = (int)(time * 6.0F + m.maxHp) % 2;
         y -= bob;
         switch (m.type) {
@@ -591,22 +591,5 @@ abstract class SiegeScreens extends StackerScreens {
 
     private static void star(Gfx g, int x, int y, int color) {
         pixels(g, STAR, x, y, color);
-    }
-
-    public void debugSiege(int level) {
-        this.go(PhoneUiBase.App.SIEGE);
-        if (level < 0) {
-            this.siege = null;
-        } else {
-            this.startSiege(level);
-        }
-    }
-
-    public SiegeGame debugSiegeGame() {
-        return this.siege;
-    }
-
-    public void debugSiegeSelect(int col, int row) {
-        this.siegeSelected = this.siege == null ? null : this.siege.towerAt(col, row);
     }
 }

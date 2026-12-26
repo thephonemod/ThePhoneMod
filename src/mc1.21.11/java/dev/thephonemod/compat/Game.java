@@ -19,11 +19,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.gamerules.GameRules;
 
 final class Game {
     private Game() {
@@ -37,16 +32,16 @@ final class Game {
         HudElementRegistry.addLast(id, (g, ticks) -> draw.accept(new GfxImpl(g)));
     }
 
-    static void addToMenus(Predicate<Screen> where, String label, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
+    static void addToMenus(Predicate<Screen> where, String lbl, Runnable open, KeyMapping key, Consumer<Gfx> draw) {
         ScreenEvents.AFTER_INIT.register((AfterInit)(mc, screen, w, h) -> {
             if (where.test(screen)) {
-                Screens.getButtons(screen).add(Button.builder(Component.literal(label), b -> open.run()).bounds(4, 4, 50, 20).build());
-                ScreenKeyboardEvents.afterKeyPress(screen).register((AfterKeyPress)(s, event) -> {
-                    if (key.matches(event)) {
+                Screens.getButtons(screen).add(Button.builder(Component.literal(lbl), b -> open.run()).bounds(4, 4, 50, 20).build());
+                ScreenKeyboardEvents.afterKeyPress(screen).register((AfterKeyPress)(s, ev) -> {
+                    if (key.matches(ev)) {
                         open.run();
                     }
                 });
-                ScreenEvents.afterRender(screen).register((AfterRender)(s, g, mx, my, delta) -> draw.accept(new GfxImpl(g)));
+                ScreenEvents.afterRender(screen).register((AfterRender)(s, g, mx, my, dlt) -> draw.accept(new GfxImpl(g)));
             }
         });
     }
@@ -67,17 +62,10 @@ final class Game {
         return Minecraft.getInstance().options.hideGui;
     }
 
-    static long clock(ClientLevel level) {
-        return level.getDayTime();
+    static long clock(ClientLevel lvl) {
+        return lvl.getDayTime();
     }
 
-    static LevelSettings testLevel(String name) {
-        return new LevelSettings(
-            name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT
-        );
-    }
-
-    // Case codes store the newest version's names
     static String mobPicture(String path) {
         return switch (path) {
             case "pig/pig_temperate" -> "pig/temperate_pig";

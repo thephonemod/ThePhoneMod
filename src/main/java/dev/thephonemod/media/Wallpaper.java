@@ -85,14 +85,14 @@ public final class Wallpaper {
         loaded = false;
     }
 
-    public static void pickFile(String title, Consumer<BufferedImage> then) {
-        Compat.openPictureDialog(title, path -> {
-            if (path != null) {
-                if (path.isEmpty()) {
+    public static void pickFile(String ttl, Consumer<BufferedImage> then) {
+        Compat.openPictureDialog(ttl, pth -> {
+            if (pth != null) {
+                if (pth.isEmpty()) {
                     toast("Couldn't open a file picker here");
                 } else {
                     try {
-                        Path p = Path.of(path);
+                        Path p = Path.of(pth);
                         if (Files.size(p) > 33554432L) {
                             toast("That picture is too big");
                             return;

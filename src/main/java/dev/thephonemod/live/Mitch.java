@@ -45,7 +45,6 @@ public final class Mitch {
     public static volatile long lastFrameAt;
     public static int framesShown;
     private static final int MAX_CHAT = 120;
-    public static volatile byte[] debugLastSent;
     private static final Set<Long> seenInStreamApp = new HashSet<>();
 
     private Mitch() {
@@ -115,32 +114,31 @@ public final class Mitch {
         }
     }
 
-    public static void say(String text) {
-        if (channel != null && online() && !text.isBlank()) {
-            ThePhoneMod.relay.send((byte)53, Proto.w().u(channel).s(text.strip()).done());
+    public static void say(String txt) {
+        if (channel != null && online() && !txt.isBlank()) {
+            ThePhoneMod.relay.send((byte)53, Proto.w().u(channel).s(txt.strip()).done());
         }
     }
 
-    public static void sayOnMine(String text) {
-        if (live && online() && !text.isBlank()) {
-            ThePhoneMod.relay.send((byte)53, Proto.w().u(Compat.myId()).s(text.strip()).done());
+    public static void sayOnMine(String str) {
+        if (live && online() && !str.isBlank()) {
+            ThePhoneMod.relay.send((byte)53, Proto.w().u(Compat.myId()).s(str.strip()).done());
         }
     }
 
-    public static void mod(int op, UUID target, long message, String arg) {
+    public static void mod(int op, UUID target, long msg, String arg) {
         if (channel != null && online()) {
-            ThePhoneMod.relay.send((byte)54, Proto.w().u(channel).i(op).u(target == null ? Proto.NO_ONE : target).l(message).s(arg == null ? "" : arg).done());
+            ThePhoneMod.relay.send((byte)54, Proto.w().u(channel).i(op).u(target == null ? Proto.NO_ONE : target).l(msg).s(arg == null ? "" : arg).done());
         }
     }
 
-    public static void report(int kind, long id, UUID author, String authorName, String content, String reason) {
+    public static void report(int kind, long id, UUID who, String authorName, String stuff, String reason) {
         if (online()) {
-            ThePhoneMod.relay.send((byte)55, Proto.w().i(kind).l(id).u(author).s(authorName).s(content == null ? "" : content).s(reason).done());
+            ThePhoneMod.relay.send((byte)55, Proto.w().i(kind).l(id).u(who).s(authorName).s(stuff == null ? "" : stuff).s(reason).done());
         }
     }
 
     public static void sendFrame(byte[] jpeg) {
-        debugLastSent = jpeg;
         if (live && online()) {
             ThePhoneMod.relay.sendVideo((byte)49, Proto.w().b(jpeg).done());
         }
@@ -209,13 +207,13 @@ public final class Mitch {
         }
     }
 
-    public static void onEvent(UUID streamer, int kind, long id, UUID target, String text) {
+    public static void onEvent(UUID streamer, int kind, long id, UUID target, String txt) {
         if (kind == 1 && isMine(streamer)) {
             Minecraft.getInstance().execute(() -> StreamChat.removeMitch(id));
         }
 
         if (kind == 2 || kind == 4) {
-            toStreamApp(streamer, 0L, null, "", text, true);
+            toStreamApp(streamer, 0L, null, "", txt, true);
         }
 
         if (streamer.equals(channel)) {
@@ -224,15 +222,15 @@ public final class Mitch {
                     chat.removeIf(l -> !l.notice() && l.id() == id);
                     break;
                 case 2:
-                    add(new Line(0L, null, "", text, 0, System.currentTimeMillis(), true));
+                    add(new Line(0L, null, "", txt, 0, System.currentTimeMillis(), true));
                     break;
                 case 3:
-                    removedWhy = text;
+                    removedWhy = txt;
                     channelLive = false;
                     break;
                 case 4:
                     channelLive = false;
-                    add(new Line(0L, null, "", text, 0, System.currentTimeMillis(), true));
+                    add(new Line(0L, null, "", txt, 0, System.currentTimeMillis(), true));
             }
         }
     }
@@ -256,7 +254,7 @@ public final class Mitch {
         return live && streamer.equals(Compat.myId());
     }
 
-    private static void toStreamApp(UUID streamer, long id, UUID from, String name, String text, boolean notice) {
+    private static void toStreamApp(UUID streamer, long id, UUID from, String name, String txt, boolean notice) {
         if (isMine(streamer)) {
             boolean me = from != null && from.equals(Compat.myId());
             Minecraft.getInstance()
@@ -278,7 +276,7 @@ public final class Mitch {
                                 StreamChat.Source.MITCH,
                                 notice ? "" : name,
                                 notice ? 0 : 0xFF000000 | Twitch.colorFor(name) & 16777215,
-                                text,
+                                txt,
                                 System.currentTimeMillis(),
                                 notice ? StreamChat.Kind.EVENT : (me ? StreamChat.Kind.MINE : StreamChat.Kind.MESSAGE)
                             )
@@ -286,10 +284,6 @@ public final class Mitch {
                     }
                 );
         }
-    }
-
-    public static void debugOwnLine(long id, String name, String text) {
-        toStreamApp(Compat.myId(), id, UUID.randomUUID(), name, text, false);
     }
 
     public static void onRelayLost() {
@@ -307,10 +301,6 @@ public final class Mitch {
 
     public static boolean amMod() {
         return role != 0;
-    }
-
-    public static void debugLine(long id, UUID from, String name, String text, int r) {
-        add(new Line(id, from, name, text, r, System.currentTimeMillis(), false));
     }
 
     public record Ban(UUID id, String name, long until) {

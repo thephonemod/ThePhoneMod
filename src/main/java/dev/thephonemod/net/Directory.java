@@ -29,21 +29,21 @@ public final class Directory {
     public static void onPage(Proto.Reader r) throws IOException {
         String f = r.s();
         int total = r.i();
-        int offset = r.i();
+        int off = r.i();
         int n = r.i();
-        List<Player> page = new ArrayList<>();
+        List<Player> pg = new ArrayList<>();
 
         for (int i = 0; i < n; i++) {
-            page.add(new Player(r.u(), r.s()));
+            pg.add(new Player(r.u(), r.s()));
         }
 
         if (f.equals(filter)) {
-            if (offset == 0) {
+            if (off == 0) {
                 players.clear();
             }
 
-            if (offset == players.size()) {
-                players.addAll(page);
+            if (off == players.size()) {
+                players.addAll(pg);
             }
 
             matching = total;
@@ -64,11 +64,11 @@ public final class Directory {
         }
     }
 
-    private static void ask(int offset) {
+    private static void ask(int off) {
         if (supported && ThePhoneMod.relay.online()) {
             loading = true;
             askedAt = System.currentTimeMillis();
-            ThePhoneMod.relay.send((byte)-14, Proto.w().i(offset).s(filter).done());
+            ThePhoneMod.relay.send((byte)-14, Proto.w().i(off).s(filter).done());
         }
     }
 

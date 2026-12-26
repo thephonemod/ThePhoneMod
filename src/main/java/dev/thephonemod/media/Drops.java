@@ -83,23 +83,23 @@ public final class Drops {
                 }
 
                 Kind kind = sniff(Arrays.copyOf(head, n));
-                long size = at.size();
+                long sz = at.size();
                 switch (kind) {
                     case IMAGE:
-                        if (size > 26214400L) {
+                        if (sz > 26214400L) {
                             return new Refused(name, "pictures can be up to 25 MB");
                         }
 
                         BufferedImage img = Images.read(file);
                         return new Still(img, (head[0] & 255) == 137, name);
                     case GIF:
-                        if (size > 20971520L) {
+                        if (sz > 20971520L) {
                             return new Refused(name, "GIFs can be up to 20 MB");
                         }
 
                         return readGif(file, name);
                     case VIDEO:
-                        if (size > 209715200L) {
+                        if (sz > 209715200L) {
                             return new Refused(name, "videos can be up to 200 MB");
                         }
 
@@ -150,13 +150,13 @@ public final class Drops {
                 if (w > 0 && h > 0 && w <= 2048 && h <= 2048) {
                     BufferedImage canvas = new BufferedImage(w, h, 2);
                     Clip.Spec spec = Clip.offered();
-                    FrameStore frames = new FrameStore(spec.w(), spec.h());
+                    FrameStore frms = new FrameStore(spec.w(), spec.h());
                     BufferedImage first = null;
                     double t = 0.0;
                     double nextT = 0.0;
                     int count = 0;
 
-                    for (int i = 0; i < 600 && frames.size() < spec.maxFrames(); i++) {
+                    for (int i = 0; i < 600 && frms.size() < spec.maxFrames(); i++) {
                         IIOMetadata md;
                         BufferedImage f;
                         try {
@@ -191,11 +191,11 @@ public final class Drops {
                         int[] px = Clip.fit(shown, spec.w(), spec.h());
                         boolean firstCopy = true;
 
-                        while (nextT < t + dur && frames.size() < spec.maxFrames()) {
+                        while (nextT < t + dur && frms.size() < spec.maxFrames()) {
                             if (firstCopy) {
-                                frames.add(px);
+                                frms.add(px);
                             } else {
-                                frames.repeatLast();
+                                frms.repeatLast();
                             }
 
                             firstCopy = false;
@@ -221,13 +221,13 @@ public final class Drops {
                         return new Still(first, true, name);
                     }
 
-                    int loop = frames.size();
+                    int loop = frms.size();
 
-                    while (frames.size() < spec.fps() * 3 && loop > 0) {
-                        frames.repeat(frames.size() % loop);
+                    while (frms.size() < spec.fps() * 3 && loop > 0) {
+                        frms.repeat(frms.size() % loop);
                     }
 
-                    return new Moving(new Clip(frames, spec.w(), spec.h(), spec.fps()), name);
+                    return new Moving(new Clip(frms, spec.w(), spec.h(), spec.fps()), name);
                 } else {
                     throw new IOException("GIF too big (" + w + "x" + h + ")");
                 }

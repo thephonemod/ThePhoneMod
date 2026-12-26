@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// 32 voxels per block, screen is 12x24. +x is right of the screen, +z towards the camera.
 public final class PhoneMesh {
     public static final float P = 1.0F / 32.0F;
     public static final float HX = 7.0F * P;
@@ -32,7 +31,6 @@ public final class PhoneMesh {
     private PhoneMesh() {
     }
 
-    // lit quads shine at full brightness
     public record Mesh(List<Quad> quads, List<Quad> lit) {
         Mesh() {
             this(new ArrayList<>(), new ArrayList<>());
@@ -97,7 +95,6 @@ public final class PhoneMesh {
         long now = System.currentTimeMillis();
         boolean moves = c != null && c.animated() || BlockArt.block(finish).moving() || topper != null;
         String key = finish + "/" + (c == null ? "" : c.encode()) + "/" + (topper == null ? "" : topper.id() + topper.color() + topper.accent());
-        // Only the newest frame of something that moves is worth keeping
         String full = moves ? key + "#" : key;
         long slot = moves ? now / (topper != null && Cosmetics.animated(topper) ? 33L : 90L) : 0L;
         Mesh m = CACHE.get(full);
@@ -134,15 +131,15 @@ public final class PhoneMesh {
         return m;
     }
 
-    static int finish(String finish, int i, int j, long ms) {
-        return 0xFF000000 | BlockArt.block(finish).at(i + 1, j + 3, ms);
+    static int finish(String fin, int i, int j, long ms) {
+        return 0xFF000000 | BlockArt.block(fin).at(i + 1, j + 3, ms);
     }
 
     private static boolean cut(int i, int j, int w, int h) {
         return (i == 0 || i == w - 1) && (j == 0 || j == h - 1);
     }
 
-    private static void body(Mesh m, String finish, boolean covered, long ms) {
+    private static void body(Mesh m, String fin, boolean covered, long ms) {
         int w = CaseDesign.W;
         int h = CaseDesign.H;
         Grid g = new Grid(w, h);
@@ -164,14 +161,14 @@ public final class PhoneMesh {
 
         g.emit(
             (n, argb, face) -> m.quads().add(new Quad(face, n[0], n[1], n[2], argb)),
-            (i, j, k) -> finish(finish, i, j + k * 5, ms),
+            (i, j, k) -> finish(fin, i, j + k * 5, ms),
             (i, j) -> i > 0 && j > 0 && i < w - 1 && j < h - 1,
             covered
         );
         Cosmetics.face(m.quads(), null, 0xFF0B0B0F, 0.0F, 0.0F, 1.0F, -6.0F * P, -12.0F * P, GLASS, 6.0F * P, -12.0F * P, GLASS, 6.0F * P, 12.0F * P, GLASS, -6.0F * P, 12.0F * P, GLASS);
     }
 
-    private static void shell(Mesh m, String finish, CaseDesign c, long ms) {
+    private static void shell(Mesh m, String fin, CaseDesign c, long ms) {
         Shape s = c.shape();
         int w = CaseDesign.W + 4;
         int h = CaseDesign.H + 4;
@@ -218,7 +215,7 @@ public final class PhoneMesh {
                 col = Cosmetics.shade(col, 0.8F) | col & 0xFF000000;
             }
 
-            return over(finish(finish, x, y, ms), col);
+            return over(finish(fin, x, y, ms), col);
         }, (i, j) -> i >= 2 && j >= 2 && i < w - 2 && j < h - 2 && !cut(i - 2, j - 2, CaseDesign.W, CaseDesign.H), false);
     }
 
@@ -296,7 +293,6 @@ public final class PhoneMesh {
         }
     }
 
-    // The camera block, top left when you look at the back: x, y, width and height in voxels
     static final float[] PLATE = new float[]{1.0F, 1.0F, 5.0F, 6.5F};
     static final float[][] LENSES = new float[][]{{1.6F, 1.6F, 2.2F, 2.2F}, {1.6F, 4.6F, 2.2F, 2.2F}};
     static final float[] FLASH = new float[]{4.5F, 2.2F, 0.9F, 0.9F};
@@ -305,8 +301,8 @@ public final class PhoneMesh {
     static final int LENS_GLINT = 0xFF9DB6EC;
     static final int FLASH_COLOR = 0xFFFFF0C0;
 
-    static int plate(String finish, CaseDesign c, long ms) {
-        int col = c == null ? CaseDesign.average(finish) : CaseDesign.average(c.trim().isEmpty() ? c.mix() == Mix.PLAIN ? c.main() : c.second() : c.trim());
+    static int plate(String fin, CaseDesign c, long ms) {
+        int col = c == null ? CaseDesign.average(fin) : CaseDesign.average(c.trim().isEmpty() ? c.mix() == Mix.PLAIN ? c.main() : c.second() : c.trim());
         return Cosmetics.shade(col, 0.62F) | 0xFF000000;
     }
 
@@ -324,16 +320,16 @@ public final class PhoneMesh {
         part(m, FLASH, 0.0F, top - 0.12F * P, top, FLASH_COLOR);
     }
 
-    private static void part(Mesh m, float[] r, float inset, float z0, float z1, int color) {
+    private static void part(Mesh m, float[] r, float inset, float z0, float z1, int clr) {
         float x1 = HX - (r[0] + inset) * P;
         float x0 = HX - (r[0] + r[2] - inset) * P;
         float y1 = HY - (r[1] + inset) * P;
         float y0 = HY - (r[1] + r[3] - inset) * P;
-        Cosmetics.box(m.quads(), x0, y0, z0, x1, y1, z1, color, null);
+        Cosmetics.box(m.quads(), x0, y0, z0, x1, y1, z1, clr, null);
     }
 
-    private static void buttons(Mesh m, float x, String finish, CaseDesign c, long ms) {
-        int col = c == null ? Cosmetics.shade(CaseDesign.average(finish), 0.8F) | 0xFF000000 : plate(finish, c, ms);
+    private static void buttons(Mesh m, float x, String fin, CaseDesign c, long ms) {
+        int col = c == null ? Cosmetics.shade(CaseDesign.average(fin), 0.8F) | 0xFF000000 : plate(fin, c, ms);
         float d = 0.28F * P;
         float z0 = -0.75F * P;
         float z1 = 0.45F * P;
@@ -375,9 +371,9 @@ public final class PhoneMesh {
         return new float[]{p.width() * px / 2.0F, p.height() * px};
     }
 
-    public static Mesh charm(Cosmetics.Item i, int strap, boolean second) {
+    public static Mesh charm(Cosmetics.Item i, int strap, boolean sec) {
         boolean moves = Cosmetics.animated(i);
-        String key = "charm/" + i.id() + "/" + i.color() + "/" + i.accent() + "/" + strap + "/" + second;
+        String key = "charm/" + i.id() + "/" + i.color() + "/" + i.accent() + "/" + strap + "/" + sec;
         long slot = moves ? System.currentTimeMillis() / 40L : 0L;
         Mesh m = CACHE.get(key);
         if (m != null && (!moves || SLOTS.getOrDefault(key, -1L) == slot)) {
@@ -386,7 +382,7 @@ public final class PhoneMesh {
 
         m = new Mesh();
         List<Quad> q = m.quads();
-        int n = beads(second);
+        int n = beads(sec);
 
         for (int k = 0; k < n; k++) {
             float y = -k * STEP - 0.1F * P;
@@ -466,7 +462,6 @@ public final class PhoneMesh {
         boolean at(int i, int j);
     }
 
-    // Columns from z0 to z1, visible faces only. i runs left to right seen from behind.
     private static final class Grid {
         final int nx;
         final int ny;
@@ -489,7 +484,6 @@ public final class PhoneMesh {
             this.z1[j * this.nx + i] = front;
         }
 
-        // hideFront skips the front of the cells it names; noBack skips the whole back
         void emit(Sink out, Paint paint, Test hideFront, boolean noBack) {
             float[] front = new float[]{0.0F, 0.0F, 1.0F};
             float[] back = new float[]{0.0F, 0.0F, -1.0F};

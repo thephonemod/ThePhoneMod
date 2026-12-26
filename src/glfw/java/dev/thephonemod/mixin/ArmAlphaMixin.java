@@ -22,12 +22,12 @@ abstract class ArmAlphaMixin {
         )
     )
     private void thephonemod$armAlpha(
-        SubmitNodeCollector c, ModelPart part, PoseStack pose, RenderType type, int light, int overlay, TextureAtlasSprite sprite, Operation<Void> original
+        SubmitNodeCollector c, ModelPart part, PoseStack pose, RenderType typ, int light, int overlay, TextureAtlasSprite sprite, Operation<Void> orig
     ) {
         if (HandPhone.fadeArm()) {
-            c.order(1000).submitModelPart(part, pose, type, light, overlay, sprite, HandPhone.armColor(), null);
+            c.order(1000).submitModelPart(part, pose, typ, light, overlay, sprite, HandPhone.armColor(), null);
         } else {
-            original.call(new Object[]{c, part, pose, type, light, overlay, sprite});
+            orig.call(new Object[]{c, part, pose, typ, light, overlay, sprite});
         }
     }
 }

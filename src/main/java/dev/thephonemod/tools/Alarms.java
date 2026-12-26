@@ -110,10 +110,6 @@ public final class Alarms {
         }
     }
 
-    public static void debugRing(Alarm a) {
-        ring(a);
-    }
-
     private static void ring(Alarm a) {
         ringing = a;
         ringSince = System.currentTimeMillis();

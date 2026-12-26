@@ -80,10 +80,10 @@ public final class ChatVideos {
         return rel != null && rel.toLowerCase(Locale.ROOT).endsWith(".mp4");
     }
 
-    public static void saveMp4(List<int[]> frames, short[] pcm, Consumer<Path> done, Consumer<String> failed) {
+    public static void saveMp4(List<int[]> frms, short[] pcm, Consumer<Path> done, Consumer<String> failed) {
         work.execute(() -> {
             try {
-                byte[] mp4 = Mp4.withPcm(frames, pcm);
+                byte[] mp4 = Mp4.withPcm(frms, pcm);
                 Path f = writeSaved(mp4);
                 Minecraft.getInstance().execute(() -> done.accept(f));
             } catch (Throwable e) {
@@ -93,13 +93,13 @@ public final class ChatVideos {
         });
     }
 
-    public static void saveMp4(Clip clip, short[] pcm, IntConsumer progress, Consumer<Path> done, Consumer<String> failed) {
+    public static void saveMp4(Clip clip, short[] pcm, IntConsumer prog, Consumer<Path> done, Consumer<String> failed) {
         exports.execute(() -> {
             try {
                 long t0 = System.currentTimeMillis();
-                byte[] mp4 = Mp4.withPcm(clip, pcm, progress == null ? null : (d, t) -> {
+                byte[] mp4 = Mp4.withPcm(clip, pcm, prog == null ? null : (d, t) -> {
                     int pc = (int)(d * 100L / Math.max(1, t));
-                    Minecraft.getInstance().execute(() -> progress.accept(pc));
+                    Minecraft.getInstance().execute(() -> prog.accept(pc));
                     return true;
                 });
                 Path f = writeSaved(mp4);

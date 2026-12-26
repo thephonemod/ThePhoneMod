@@ -10,28 +10,16 @@ import dev.thephonemod.compat.Compat;
 import dev.thephonemod.compat.Loader;
 import dev.thephonemod.compat.PhoneSounds;
 import dev.thephonemod.games.Battle;
-import dev.thephonemod.games.CardsOnline;
-import dev.thephonemod.games.ChessOnline;
 import dev.thephonemod.games.Cosmetics;
-import dev.thephonemod.games.FourOnline;
-import dev.thephonemod.games.Sketch;
 import dev.thephonemod.live.Mitch;
 import dev.thephonemod.media.Capture;
-import dev.thephonemod.media.Images;
 import dev.thephonemod.media.Photos;
-import dev.thephonemod.media.Wallpaper;
 import dev.thephonemod.net.Presence;
 import dev.thephonemod.net.RelayClient;
 import dev.thephonemod.tools.Alarms;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.client.KeyMapping;
@@ -59,10 +47,6 @@ public final class PhoneUi extends HomeScreens {
     private double pressRawY;
     private PhoneUiBase.App pressApp;
     static final int SWIPE = 14;
-    public static int[] debugMouse;
-    public static float[] debugPhoneMouse;
-    public static volatile String debugTipDrawn;
-    public static volatile double debugDrawMs;
     static final EnumSet<PhoneUiBase.App> DARK_APPS = EnumSet.of(
         PhoneUiBase.App.CAMERA,
         PhoneUiBase.App.CALL,
@@ -118,7 +102,6 @@ public final class PhoneUi extends HomeScreens {
         new HomeApp("notes", "Notes", Icons.NOTE, 0xFFFFCC00, PhoneUiBase.App.NOTES),
         new HomeApp("clock", "Clock", Icons.CLOCK, 0xFF1C1C1E, PhoneUiBase.App.CLOCK)
     );
-    public boolean debugVolumeSheet;
 
     public void tick() {
         this.tickCovered();
@@ -246,7 +229,7 @@ public final class PhoneUi extends HomeScreens {
 
         if (ThePhoneMod.calls.state() != CallManager.State.NONE) {
             this.go(PhoneUiBase.App.CALL);
-        } else if (!Config.welcomeSeen && System.getProperty("thephonemod.selftest") == null) {
+        } else if (!Config.welcomeSeen) {
             this.app = PhoneUiBase.App.WELCOME;
             this.welcomeAt = System.currentTimeMillis();
         } else if (Alarms.ringing() != null) {
@@ -332,67 +315,6 @@ public final class PhoneUi extends HomeScreens {
 
     public boolean isViewingThread(UUID peer) {
         return Compat.phoneOpen() && this.app == PhoneUiBase.App.CHAT && peer.equals(this.chatPeer);
-    }
-
-    public void debugShow(String appName, UUID peer) {
-        this.skipLock();
-        if (peer != null) {
-            this.chatPeer = peer;
-        }
-
-        this.micPicker = false;
-        this.go(PhoneUiBase.App.valueOf(appName));
-    }
-
-    public static float[] debugHomeIcon(int i, int W, int H) {
-        int sw = W - 10;
-        int icon = Math.min(30, (sw - 40) / 3);
-        int gap = (sw - icon * 3) / 4;
-        int col = i % 3;
-        int row = i / 3;
-        return new float[]{5 + gap + col * (icon + gap) + icon / 2.0F, 71 + row * (icon + 17) + icon / 2.0F};
-    }
-
-    public void debugEmoji(boolean open) {
-        this.emojiOpen = open;
-    }
-
-    public int debugEmojiScroll() {
-        return this.emojiScroll;
-    }
-
-    public int[] debugEmojiPanel() {
-        return new int[]{this.emojiPanelY1, this.emojiPanelY2};
-    }
-
-    public void debugBackOut() {
-        this.keepOut = HandPhone.canHoldOut() && HandPhone.enabled();
-        Compat.closeScreen();
-    }
-
-    public void debugVideoModes(boolean sideways, boolean full) {
-        this.videoSideways = sideways;
-        this.videoFull = full;
-    }
-
-    public void debugShareInMessage(String rich, String label) {
-        this.shareInMessage(rich, label);
-    }
-
-    public void debugOpenChat(UUID peer) {
-        this.openChat(peer);
-    }
-
-    public void debugOpenAccounts() {
-        this.openAccounts();
-    }
-
-    public void debugBack() {
-        this.goBack();
-    }
-
-    public String debugApp() {
-        return this.app.name();
     }
 
     public boolean mouseClicked(double mx, double my, int button) {
@@ -499,18 +421,14 @@ public final class PhoneUi extends HomeScreens {
         }
     }
 
-    public void notice(Gfx g, String text, int x, int y, int w, int h) {
-        List<String> lines = this.wrapMax(text, (int)((w - 12) / 0.65F), 4);
+    public void notice(Gfx g, String str, int x, int y, int w, int h) {
+        List<String> lines = this.wrapMax(str, (int)((w - 12) / 0.65F), 4);
         float ty = y + (h - lines.size() * 8) / 2.0F;
 
         for (String l : lines) {
             this.centeredScaled(g, l, x + w / 2, Math.round(ty), 0.65F, 0xFFDDDDDD);
             ty += 8.0F;
         }
-    }
-
-    public void debugLook(double dx, double dy) {
-        look(dx, dy);
     }
 
     public boolean mouseReleased(double mx, double my, int button) {
@@ -563,7 +481,7 @@ public final class PhoneUi extends HomeScreens {
         }
     }
 
-    public boolean mouseDragged(double mx, double my, int button) {
+    public boolean mouseDragged(double mx, double my, int btn) {
         if (this.lookDrag) {
             if (this.app == PhoneUiBase.App.CAMERA) {
                 look(mx - this.lookX, my - this.lookY);
@@ -573,7 +491,7 @@ public final class PhoneUi extends HomeScreens {
             this.lookY = my;
             return true;
         } else {
-            if (button != 0) {
+            if (btn != 0) {
                 return this.pixelPanDrag(mx, my);
             }
 
@@ -592,33 +510,6 @@ public final class PhoneUi extends HomeScreens {
             this.sketchDrag();
             return this.app == PhoneUiBase.App.PIXEL || this.app == PhoneUiBase.App.SKETCH_PLAY;
         }
-    }
-
-    public void debugDrag(double x1, double y1, double x2, double y2) {
-        this.pressPending = true;
-        this.pressX = this.pressRawX = x1;
-        this.pressY = this.pressRawY = y1;
-        this.pressApp = this.app;
-        this.pressPending = false;
-        if (this.app != this.pressApp || !this.swipe(x2 - x1, y2 - y1)) {
-            this.clickAt(x1, y1, 0);
-        }
-    }
-
-    public int debugHomePage() {
-        return this.homePage;
-    }
-
-    public int debugMineAt() {
-        return this.mineAt;
-    }
-
-    public boolean debugMinePaused() {
-        return this.minePaused;
-    }
-
-    public int[] debugScreenRect() {
-        return new int[]{this.sx, this.sy, this.sw, this.sh};
     }
 
     private boolean overEmojiPanel() {
@@ -998,11 +889,6 @@ public final class PhoneUi extends HomeScreens {
     }
 
     public void render(Gfx g, int mouseX, int mouseY) {
-        if (debugMouse != null) {
-            mouseX = debugMouse[0];
-            mouseY = debugMouse[1];
-        }
-
         this.pollLook(mouseX, mouseY);
         int H = Math.min(Math.round((g.height() - 6) / 1.2F), 300);
         int W = Math.round(H * 0.5F);
@@ -1038,31 +924,11 @@ public final class PhoneUi extends HomeScreens {
     }
 
     private void drawTip(Gfx g, int mouseX, int mouseY) {
-        debugTipDrawn = null;
         if (this.tipText != null && Compat.phoneOpen()) {
             if (!HandPhone.handMode() || this.flatOverlay() || HandPhone.toPhone(mouseX, mouseY) != null) {
-                debugTipDrawn = this.tipText;
                 HoverTips.draw(g, this.tipText, mouseX, mouseY, this.font()::width, this::wrap);
             }
         }
-    }
-
-    public String debugHoverText() {
-        return this.tips.debugHovered();
-    }
-
-    public float[] debugTipSpot(String start) {
-        for (Object[] o : this.tips.spots) {
-            if (((String)o[0]).startsWith(start)) {
-                return new float[]{(Float)o[1], (Float)o[2]};
-            }
-        }
-
-        return null;
-    }
-
-    public String debugTipText() {
-        return this.tipText;
     }
 
     public static int[] phoneSize(int guiH) {
@@ -1076,19 +942,16 @@ public final class PhoneUi extends HomeScreens {
         } else {
             this.hits.clear();
             this.onPhone = true;
-            long t0 = System.nanoTime();
 
             try {
                 if (HandPhone.handMode()) {
-                    float[] m = debugPhoneMouse != null ? debugPhoneMouse : (Compat.phoneOpen() ? HandPhone.toPhone(this.lastMouseX, this.lastMouseY) : null);
+                    float[] m = Compat.phoneOpen() ? HandPhone.toPhone(this.lastMouseX, this.lastMouseY) : null;
                     HoverTips.Watch t = this.tips.begin(g, m == null ? Float.NaN : m[0], m == null ? Float.NaN : m[1], this.font()::width);
                     this.drawFrame(t, 0, 0, W, H);
                     this.tipText = this.tips.settle();
                 } else {
                     this.drawFrame(g, 0, 0, W, H);
                 }
-
-                debugDrawMs = debugDrawMs * 0.9 + (System.nanoTime() - t0) / 1000000.0 * 0.1;
             } finally {
                 this.onPhone = false;
             }
@@ -1143,13 +1006,6 @@ public final class PhoneUi extends HomeScreens {
             } else {
                 this.drawApp(page);
                 this.drawZoomOut(page);
-            }
-
-            if (this.debugVolumeSheet) {
-                Map<UUID, String> fake = new LinkedHashMap<>();
-                fake.put(new UUID(1L, 1L), "Alex");
-                fake.put(new UUID(1L, 2L), "Sam");
-                this.drawVolumePanel(g, fake, this.sy + this.sh - 60);
             }
 
             this.drawStatusBar(g);
@@ -1487,13 +1343,6 @@ public final class PhoneUi extends HomeScreens {
     }
 
     public void renderHud(Gfx g) {
-        if (HandPhone.debugMarker != null) {
-            int mx = Math.round(HandPhone.debugMarker[0]);
-            int my = Math.round(HandPhone.debugMarker[1]);
-            g.fill(mx - 4, my, mx + 5, my + 1, 0xFFFF2020);
-            g.fill(mx, my - 4, mx + 1, my + 5, 0xFFFF2020);
-        }
-
         boolean held = HandPhone.update() > 0.0F && HandPhone.visible() && ThePhoneMod.calls.state() != CallManager.State.NONE;
         if (HandPhone.visible()) {
             int[] size = phoneSize(g.height());
@@ -1588,8 +1437,8 @@ public final class PhoneUi extends HomeScreens {
                 int tw = this.font().width(t) + 14;
                 int tx = (w - tw) / 2;
                 if (HandPhone.holdingOut() && HandPhone.visible()) {
-                    int[] size = phoneSize(g.height());
-                    float[] edge = HandPhone.toScreen(HandPhone.side() == HumanoidArm.LEFT ? size[0] : 0.0F, size[1] * 0.75F);
+                    int[] sz = phoneSize(g.height());
+                    float[] edge = HandPhone.toScreen(HandPhone.side() == HumanoidArm.LEFT ? sz[0] : 0.0F, sz[1] * 0.75F);
                     if (edge != null) {
                         tx = HandPhone.side() == HumanoidArm.LEFT
                             ? Math.max(tx, Math.min(w - tw - 4, Math.round(edge[0]) + 8))

@@ -59,10 +59,6 @@ public final class FrameStore extends AbstractList<int[]> {
         this.raw = w * h <= 36864;
     }
 
-    public boolean compressed() {
-        return !this.raw;
-    }
-
     @Override
     public synchronized int size() {
         return this.items.size();
@@ -121,8 +117,8 @@ public final class FrameStore extends AbstractList<int[]> {
         }
     }
 
-    public synchronized void repeat(int index) {
-        this.items.add(this.items.get(index));
+    public synchronized void repeat(int i) {
+        this.items.add(this.items.get(i));
     }
 
     public synchronized long bytes() {

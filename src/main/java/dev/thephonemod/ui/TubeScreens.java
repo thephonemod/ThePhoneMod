@@ -1,6 +1,5 @@
 package dev.thephonemod.ui;
 
-import dev.thephonemod.Config;
 import dev.thephonemod.HandPhone;
 import dev.thephonemod.compat.Compat;
 import dev.thephonemod.games.Rewards;
@@ -85,11 +84,11 @@ abstract class TubeScreens extends GoalScreens {
         int firstHit = this.hits.size();
         int y = y0 + 3 - this.scroll;
         if (this.tubeTab == 2 || this.tubeTab == 3) {
-            List<BlockCast.Video> list = (this.tubeTab == 2 ? YouTube.later() : YouTube.history())
+            List<BlockCast.Video> lst = (this.tubeTab == 2 ? YouTube.later() : YouTube.history())
                 .stream()
                 .filter(v -> !BlockCast.isTwitch(v.id()))
                 .toList();
-            if (list.isEmpty()) {
+            if (lst.isEmpty()) {
                 y = this.message(g, y + 20, this.tubeTab == 2 ? "Videos you save show up here" : "Videos you watch show up here");
             } else {
                 if (this.tubeTab == 3) {
@@ -97,7 +96,7 @@ abstract class TubeScreens extends GoalScreens {
                     y += 13;
                 }
 
-                y = this.cards(g, list, y, y0, bottom);
+                y = this.cards(g, lst, y, y0, bottom);
             }
         } else {
             String key = this.searchKey(this.tubeTab == 1);
@@ -114,10 +113,10 @@ abstract class TubeScreens extends GoalScreens {
         this.endList(g, firstHit, y, y0, bottom);
     }
 
-    private void endList(Gfx g, int firstHit, int y, int y0, int bottom) {
+    private void endList(Gfx g, int fh, int y, int y0, int bot) {
         g.endScissor();
-        this.scroll = Math.max(0, Math.min(this.scroll, y + this.scroll - bottom + 4));
-        this.clipHits(firstHit, y0, bottom);
+        this.scroll = Math.max(0, Math.min(this.scroll, y + this.scroll - bot + 4));
+        this.clipHits(fh, y0, bot);
     }
 
     private int tabs(Gfx g, int y, String[] names, int on, Consumer<Integer> pick) {
@@ -144,8 +143,8 @@ abstract class TubeScreens extends GoalScreens {
         return y + 14;
     }
 
-    private int message(Gfx g, int y, String text) {
-        for (String l : this.wrap(text, (int)((this.sw - 16) / 0.7F))) {
+    private int message(Gfx g, int y, String str) {
+        for (String l : this.wrap(str, (int)((this.sw - 16) / 0.7F))) {
             this.centeredScaled(g, l, this.sx + this.sw / 2, y, 0.7F, GREY);
             y += 8;
         }
@@ -153,7 +152,7 @@ abstract class TubeScreens extends GoalScreens {
         return y;
     }
 
-    private int feed(Gfx g, Tube.Feed f, String key, int y, int y0, int bottom, boolean shorts) {
+    private int feed(Gfx g, Tube.Feed f, String key, int y, int y0, int yEnd, boolean shorts) {
         if (f.loading) {
             float glow = 0.5F + 0.5F * (float)Math.sin(System.nanoTime() / 2.4e8);
             int c = 0xFF000000 | (int)(0x22 + 0x12 * glow) * 0x010101;
@@ -175,27 +174,27 @@ abstract class TubeScreens extends GoalScreens {
             this.button(g, this.sx + this.sw / 2 - 24, y + 6, 48, 12, "Try again", PANEL, -1, () -> Tube.reload(key));
             return y + 22;
         } else {
-            return shorts ? this.shortGrid(g, f.videos, y, y0, bottom) : this.cards(g, f.videos, y, y0, bottom);
+            return shorts ? this.shortGrid(g, f.videos, y, y0, yEnd) : this.cards(g, f.videos, y, y0, yEnd);
         }
     }
 
-    private int cards(Gfx g, List<BlockCast.Video> list, int y, int y0, int bottom) {
+    private int cards(Gfx g, List<BlockCast.Video> lst, int y, int y0, int bot) {
         int w = this.sw - 10;
         int th = w * 9 / 16;
-        for (BlockCast.Video v : list) {
-            List<String> title = this.wrapMax(v.title(), (int)((w - 4) / 0.7F), 2);
-            int h = th + 4 + title.size() * 8 + 8;
-            if (y + h > y0 && y < bottom) {
+        for (BlockCast.Video v : lst) {
+            List<String> heading = this.wrapMax(v.title(), (int)((w - 4) / 0.7F), 2);
+            int h = th + 4 + heading.size() * 8 + 8;
+            if (y + h > y0 && y < bot) {
                 int x = this.sx + 5;
                 this.thumb(g, v, x, y, w, th);
                 int ty = y + th + 4;
-                for (String l : title) {
+                for (String l : heading) {
                     g.textScaled(l, x + 1, ty, 0.7F, -1);
                     ty += 8;
                 }
 
                 this.fitScaled(g, this.meta(v, true), x + 1, ty, w - 2, 0.6F, GREY);
-                this.hit(x, y, x + w, y + h, () -> this.openTube(v, list));
+                this.hit(x, y, x + w, y + h, () -> this.openTube(v, lst));
                 this.hits.add(new PhoneUiBase.Hit(x, y, x + w, y + h, 1, () -> this.tubeMenu(v)));
             }
 
@@ -227,15 +226,15 @@ abstract class TubeScreens extends GoalScreens {
         }
     }
 
-    private int shortGrid(Gfx g, List<BlockCast.Video> list, int y, int y0, int bottom) {
+    private int shortGrid(Gfx g, List<BlockCast.Video> all, int y, int y0, int btm) {
         int w = (this.sw - 13) / 2;
         int th = w * 16 / 9;
         int h = th + 19;
-        for (int i = 0; i < list.size(); i++) {
-            BlockCast.Video v = list.get(i);
+        for (int i = 0; i < all.size(); i++) {
+            BlockCast.Video v = all.get(i);
             int x = this.sx + 5 + i % 2 * (w + 3);
             int cy = y + i / 2 * h;
-            if (cy + h > y0 && cy < bottom) {
+            if (cy + h > y0 && cy < btm) {
                 this.drawThumb(g, v.thumb(), x, cy, w, th);
                 if (v.views() >= 0L) {
                     shade(g, x, cy + th - 14, x + w, cy + th, 0, 0xAA000000);
@@ -249,11 +248,11 @@ abstract class TubeScreens extends GoalScreens {
                 }
 
                 int at = i;
-                this.hit(x, cy, x + w, cy + h - 2, () -> this.openShort(list, at));
+                this.hit(x, cy, x + w, cy + h - 2, () -> this.openShort(all, at));
             }
         }
 
-        return y + (list.size() + 1) / 2 * h;
+        return y + (all.size() + 1) / 2 * h;
     }
 
     private void avatar(Gfx g, Tube.Channel c, int cx, int cy, int r) {
@@ -299,12 +298,12 @@ abstract class TubeScreens extends GoalScreens {
             this.channelTab = i;
             this.scroll = 0;
         });
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, y0, this.sx + this.sw, bottom);
+        int btm = this.sy + this.sh - 10;
+        g.scissor(this.sx, y0, this.sx + this.sw, btm);
         int firstHit = this.hits.size();
         String key = "ch:" + c.id() + ":" + (this.channelTab == 0 ? "videos" : this.channelTab == 1 ? "shorts" : "streams");
-        int y = this.feed(g, Tube.feed(key), key, y0 + 3 - this.scroll, y0, bottom, this.channelTab == 1);
-        this.endList(g, firstHit, y, y0, bottom);
+        int y = this.feed(g, Tube.feed(key), key, y0 + 3 - this.scroll, y0, btm, this.channelTab == 1);
+        this.endList(g, firstHit, y, y0, btm);
     }
 
     private void tubeMenu(BlockCast.Video v) {
@@ -405,7 +404,7 @@ abstract class TubeScreens extends GoalScreens {
         int top = this.header(g, "", true);
         this.logo(g, this.sx + 18, this.sy + 18);
         g.text("§lYouTube", this.sx + 34, this.sy + 18, -1);
-        int bottom = this.sy + this.sh - 10;
+        int bot = this.sy + this.sh - 10;
         int w = this.sw;
         int vh = w * 9 / 16;
         int vy = top;
@@ -444,7 +443,7 @@ abstract class TubeScreens extends GoalScreens {
         int voly = by + 16;
         this.volumeTrack(g, this.sx + 8, voly, w - 16);
         int listTop = voly + 8;
-        g.scissor(this.sx, listTop, this.sx + w, bottom);
+        g.scissor(this.sx, listTop, this.sx + w, bot);
         int firstHit = this.hits.size();
         int y = listTop + 2 - this.scroll;
         for (String l : this.wrapMax(v.title(), (int)((w - 12) / 0.75F), 3)) {
@@ -473,7 +472,7 @@ abstract class TubeScreens extends GoalScreens {
                 continue;
             }
 
-            if (y + 22 > listTop && y < bottom) {
+            if (y + 22 > listTop && y < bot) {
                 this.thumb(g, n, this.sx + 6, y, 37, 21);
                 int ty = y + 1;
                 for (String l : this.wrapMax(n.title(), (int)((w - 53) / 0.55F), 2)) {
@@ -488,7 +487,7 @@ abstract class TubeScreens extends GoalScreens {
             y += 25;
         }
 
-        this.endList(g, firstHit, y, listTop, bottom);
+        this.endList(g, firstHit, y, listTop, bot);
     }
 
     private void chip(Gfx g, int x, int y, int w, String label, boolean on, Runnable r) {
@@ -504,17 +503,17 @@ abstract class TubeScreens extends GoalScreens {
     }
 
     private void videoNote(Gfx g, int x, int y, int w, int h) {
-        String text = null;
+        String str = null;
         if (WebView.playerError()) {
-            text = "This video can't play here. Try On PC.";
+            str = "This video can't play here. Try On PC.";
         } else if (WebView.gaveUp()) {
-            text = "YouTube stopped the video. Tap to try again.";
+            str = "YouTube stopped the video. Tap to try again.";
         }
 
-        if (text != null) {
+        if (str != null) {
             g.fill(x, y, x + w, y + h, 0xD0000000);
             int ty = y + h / 2 - 6;
-            for (String l : this.wrapMax(text, (int)((w - 12) / 0.65F), 3)) {
+            for (String l : this.wrapMax(str, (int)((w - 12) / 0.65F), 3)) {
                 this.centeredScaled(g, l, x + w / 2, ty, 0.65F, -1);
                 ty += 8;
             }
@@ -544,7 +543,7 @@ abstract class TubeScreens extends GoalScreens {
         return p == null ? Float.NaN : this.turned ? p[1] - this.sy : p[0];
     }
 
-    private float slide(Gfx g, String id, int x, int y, int w, int thick, float value, int color, Consumer<Float> drop) {
+    private float slide(Gfx g, String id, int x, int y, int w, int thick, float val, int clr, Consumer<Float> drop) {
         String full = this.turned + id;
         if (this.track.equals(full)) {
             float px = this.pointerX();
@@ -552,26 +551,26 @@ abstract class TubeScreens extends GoalScreens {
                 this.trackValue = Math.max(0.0F, Math.min(1.0F, (px - x) / w));
             }
 
-            value = this.trackValue;
+            val = this.trackValue;
             this.controlsAt = System.currentTimeMillis();
             if (!Minecraft.getInstance().mouseHandler.isLeftPressed()) {
                 this.track = "";
                 this.sliderDrag = false;
-                drop.accept(value);
+                drop.accept(val);
             }
         }
 
         g.fill(x, y, x + w, y + thick, 0x66FFFFFF);
-        int kx = x + Math.round(w * Math.max(0.0F, Math.min(1.0F, value)));
-        g.fill(x, y, kx, y + thick, color);
-        circle(g, kx, y + thick / 2, thick + 1, color);
-        float shown = value;
+        int kx = x + Math.round(w * Math.max(0.0F, Math.min(1.0F, val)));
+        g.fill(x, y, kx, y + thick, clr);
+        circle(g, kx, y + thick / 2, thick + 1, clr);
+        float shown = val;
         this.area(x - 4, y - 5, x + w + 4, y + thick + 5, () -> {
             this.track = full;
             this.trackValue = shown;
             this.sliderDrag = true;
         });
-        return value;
+        return val;
     }
 
     private void timeline(Gfx g, int x, int y, int w, float scale, boolean below) {

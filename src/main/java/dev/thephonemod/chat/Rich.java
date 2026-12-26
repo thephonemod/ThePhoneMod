@@ -81,9 +81,9 @@ public final class Rich {
         }
     }
 
-    public static String reactionText(long target, String emoji) {
+    public static String reactionText(long tgt, String emoji) {
         String e = emoji.replace('\ue000', ' ').replace('\ue001', ' ');
-        return "\ue000x" + target + "\ue001" + e + "\ue000" + (e.isEmpty() ? "Removed a reaction" : "Reacted " + e);
+        return "\ue000x" + tgt + "\ue001" + e + "\ue000" + (e.isEmpty() ? "Removed a reaction" : "Reacted " + e);
     }
 
     public static String pinText(long target, boolean pin, String quoted) {
@@ -137,8 +137,8 @@ public final class Rich {
         return s.length() > max ? s.substring(0, max - 1) + "…" : s;
     }
 
-    public static Shared shared(String body) {
-        String r = rest(body);
+    public static Shared shared(String bdy) {
+        String r = rest(bdy);
         if (r != null && r.length() >= 6 && r.charAt(0) == '\ue000' && r.charAt(1) == 's' && r.charAt(r.length() - 1) == '\ue000') {
             char kind = r.charAt(2);
             String[] p = r.substring(4, r.length() - 1).split(String.valueOf('\ue001'), -1);
@@ -184,8 +184,8 @@ public final class Rich {
         return "\ue000v" + Math.max(0, Math.min(6000, Math.round(seconds * 10.0F))) + "\ue000Sent a video";
     }
 
-    public static Video video(String body) {
-        String r = rest(body);
+    public static Video video(String bdy) {
+        String r = rest(bdy);
         if (r != null && r.length() >= 4 && r.charAt(0) == '\ue000' && r.charAt(1) == 'v') {
             int end = r.indexOf('\uE000', 2);
             if (end >= 3 && end <= 8) {

@@ -1,7 +1,6 @@
 package dev.thephonemod;
 
 import dev.thephonemod.games.Cosmetics;
-import dev.thephonemod.net.PhoneLooks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -73,13 +72,5 @@ public final class ThirdPersonPhone {
         if (seen.size() < 256) {
             seen.add(who);
         }
-    }
-
-    public static boolean debugSeen(UUID who) {
-        return seen.contains(who);
-    }
-
-    public static void debugForgetSeen() {
-        seen.clear();
     }
 }

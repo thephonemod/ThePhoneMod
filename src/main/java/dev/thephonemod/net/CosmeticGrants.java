@@ -21,7 +21,6 @@ public final class CosmeticGrants {
     public static final long KEEP_MS = 1209600000L;
     private static volatile Grant current;
     private static volatile byte[][] currentBytes;
-    public static volatile byte[][] debugLast;
     private static boolean loaded;
 
     private CosmeticGrants() {
@@ -54,7 +53,6 @@ public final class CosmeticGrants {
     public static void onFrame(Proto.Reader r) throws IOException {
         byte[] grant = r.b();
         byte[] sig = r.b();
-        debugLast = new byte[][]{grant, sig};
         load();
 
         for (byte[] issuer : Relays.issuers()) {
@@ -103,16 +101,16 @@ public final class CosmeticGrants {
             int n = r.i();
             if (to.equals(me) && n >= 0 && n <= 64) {
                 List<String> known = Proto.signatureItems();
-                Set<String> items = new LinkedHashSet<>();
+                Set<String> itms = new LinkedHashSet<>();
 
                 for (int i = 0; i < n; i++) {
                     String id = r.s();
                     if (known.contains(id)) {
-                        items.add(id);
+                        itms.add(id);
                     }
                 }
 
-                return new Grant(to, issued, items);
+                return new Grant(to, issued, itms);
             } else {
                 return null;
             }
@@ -172,28 +170,6 @@ public final class CosmeticGrants {
             Files.write(file(), b.toByteArray());
         } catch (IOException e) {
             ThePhoneMod.LOG.warn("The Phone Mod: couldn't keep the cosmetics grant", e);
-        }
-    }
-
-    public static void debugForget() {
-        current = null;
-        loaded = true;
-    }
-
-    public static boolean debugUse(byte[] grant, byte[] sig, byte[] testIssuer) {
-        UUID me = Compat.myId();
-        if (me != null && me.version() == 3 && System.getProperty("thephonemod.selftest") != null) {
-            Grant g = accept(grant, sig, testIssuer, me);
-            if (g == null) {
-                return false;
-            }
-
-            current = g;
-            currentBytes = new byte[][]{grant, sig};
-            loaded = true;
-            return true;
-        } else {
-            return false;
         }
     }
 

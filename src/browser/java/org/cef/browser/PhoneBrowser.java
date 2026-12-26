@@ -34,10 +34,10 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
     private int menuW;
     private int menuH;
 
-    public PhoneBrowser(CefClient client, String url, int width, int height, double scale, int fps, CefRequestContext context, Painter painter) {
+    public PhoneBrowser(CefClient client, String url, int w, int h, double scale, int fps, CefRequestContext context, Painter painter) {
         super(client, url, context, null, null, settings(fps));
-        this.width = width;
-        this.height = height;
+        this.width = w;
+        this.height = h;
         this.scale = scale;
         this.painter = painter;
     }
@@ -55,7 +55,6 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
         }
     }
 
-    // JCEF answers onGotFocus by setting focus again, which recurses until the stack overflows. Allow it once.
     @Override
     public void setFocus(boolean on) {
         if (on != this.focused) {
@@ -80,8 +79,8 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
     }
 
     private void mouse(int id, int held, int x, int y, int clicks) {
-        boolean button = id == MouseEvent.MOUSE_PRESSED || id == MouseEvent.MOUSE_RELEASED;
-        this.sendMouseEvent(new MouseEvent(SOURCE, id, System.currentTimeMillis(), held, x, y, clicks, false, button || held != 0 ? 1 : 0));
+        boolean btn = id == MouseEvent.MOUSE_PRESSED || id == MouseEvent.MOUSE_RELEASED;
+        this.sendMouseEvent(new MouseEvent(SOURCE, id, System.currentTimeMillis(), held, x, y, clicks, false, btn || held != 0 ? 1 : 0));
     }
 
     public void click(int x, int y) {
@@ -129,12 +128,12 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
     }
 
     @Override
-    public Rectangle getViewRect(CefBrowser browser) {
+    public Rectangle getViewRect(CefBrowser br) {
         return new Rectangle(0, 0, this.width, this.height);
     }
 
     @Override
-    public boolean getScreenInfo(CefBrowser browser, CefScreenInfo info) {
+    public boolean getScreenInfo(CefBrowser br, CefScreenInfo info) {
         Rectangle all = new Rectangle(0, 0, this.width, this.height);
         info.Set(this.scale, 32, 8, false, all, all);
         return true;
@@ -151,7 +150,7 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
     }
 
     @Override
-    public void onPopupShow(CefBrowser browser, boolean show) {
+    public void onPopupShow(CefBrowser br, boolean show) {
         this.menuOpen = show;
         if (!show) {
             this.menu = null;
@@ -164,14 +163,14 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
     }
 
     @Override
-    public void onPopupSize(CefBrowser browser, Rectangle size) {
+    public void onPopupSize(CefBrowser br, Rectangle size) {
         this.menu = new Rectangle(size);
     }
 
     @Override
-    public synchronized void onPaint(CefBrowser browser, boolean popup, Rectangle[] dirty, ByteBuffer buffer, int w, int h) {
+    public synchronized void onPaint(CefBrowser br, boolean popup, Rectangle[] dirty, ByteBuffer buf, int w, int h) {
         int n = w * h;
-        if (w <= 0 || h <= 0 || buffer.capacity() / 4 < n) {
+        if (w <= 0 || h <= 0 || buf.capacity() / 4 < n) {
             return;
         }
 
@@ -180,7 +179,7 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
             into = new int[n];
         }
 
-        buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(into, 0, n);
+        buf.duplicate().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(into, 0, n);
         if (popup) {
             this.menuPixels = into;
             this.menuW = w;
@@ -208,10 +207,10 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
         int x0 = (int)Math.round(at.x * this.scale);
         int y0 = (int)Math.round(at.y * this.scale);
         int from = Math.max(0, -x0);
-        int width = Math.min(this.menuW, this.pageW - x0) - from;
+        int wid = Math.min(this.menuW, this.pageW - x0) - from;
 
-        for (int y = Math.max(0, -y0); y < this.menuH && y + y0 < this.pageH && width > 0; y++) {
-            System.arraycopy(this.menuPixels, y * this.menuW + from, this.shown, (y + y0) * this.pageW + x0 + from, width);
+        for (int y = Math.max(0, -y0); y < this.menuH && y + y0 < this.pageH && wid > 0; y++) {
+            System.arraycopy(this.menuPixels, y * this.menuW + from, this.shown, (y + y0) * this.pageW + x0 + from, wid);
         }
 
         this.painter.paint(this.shown, this.pageW, this.pageH);
@@ -244,6 +243,6 @@ public final class PhoneBrowser extends CefBrowser_N implements CefRenderHandler
     }
 
     public interface Painter {
-        void paint(int[] argb, int width, int height);
+        void paint(int[] argb, int wid, int h);
     }
 }

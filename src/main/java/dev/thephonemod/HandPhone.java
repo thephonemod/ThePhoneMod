@@ -34,7 +34,6 @@ public final class HandPhone {
     private static boolean wasHoldable;
     public static boolean preview;
     private static boolean carried;
-    // Where PixelPhone holds a phone: y, z, yaw, pitch, roll, size
     public static float[] HELD = new float[]{-0.24F, -0.78F, -12.0F, -8.0F, 4.0F, 1.04F};
     public static float HELD_ARM = 1.0F;
     public static float[] BEHIND = new float[]{0.0F, 0.0F, -1.0F};
@@ -59,8 +58,6 @@ public final class HandPhone {
     private static Vector3f c10;
     private static Vector3f c01;
     public static int drawCount;
-    public static boolean debugTrace;
-    public static float[] debugMarker;
 
     private HandPhone() {
     }
@@ -292,10 +289,6 @@ public final class HandPhone {
         return Math.max(-most, Math.min(most, v));
     }
 
-    public static float debugPos() {
-        return MOTION.raised();
-    }
-
     public static boolean noVignette() {
         return Compat.phoneOpen() || visible();
     }
@@ -336,7 +329,6 @@ public final class HandPhone {
         return (o <= 0.6F ? 0.08F + 0.9F * o : 0.62F + 0.3F * (o - 0.6F)) * Math.max(0.55F, Math.min(1.35F, aspect));
     }
 
-    // x, y, z, yaw, pitch, roll, size
     private static float[] pose(HandMotion.Mode which) {
         float s = side() == HumanoidArm.LEFT ? -1.0F : 1.0F;
         float d = distance();
@@ -472,10 +464,6 @@ public final class HandPhone {
         }
     }
 
-    public static float debugZoomK() {
-        return zoomK;
-    }
-
     private static double handTan() {
         return HAND_TAN / zoomK;
     }
@@ -497,10 +485,6 @@ public final class HandPhone {
 
     public static boolean fadeArm() {
         return drawingArm && armAlpha() < 0.999F;
-    }
-
-    public static Vector3f debugCorner() {
-        return c00 == null ? null : new Vector3f(c00);
     }
 
     public static boolean skipHandThisPass() {
@@ -542,13 +526,10 @@ public final class HandPhone {
         Vector3f hit = dir.mul(t).sub(c00);
         float u = hit.dot(a) / a.lengthSquared();
         float v = hit.dot(b) / b.lengthSquared();
-        if (debugTrace) {
-            ThePhoneMod.LOG.info("[selftest] trace: c00={} c10={} c01={} dir={} t={} u={} v={}", new Object[]{c00, c10, c01, dir, t, u, v});
-        }
 
         if (!(u < -0.03F) && !(u > 1.03F) && !(v < -0.03F) && !(v > 1.03F)) {
-            int[] size = PhoneUi.phoneSize(w.getGuiScaledHeight());
-            return new float[]{u * size[0], v * size[1]};
+            int[] sz = PhoneUi.phoneSize(w.getGuiScaledHeight());
+            return new float[]{u * sz[0], v * sz[1]};
         } else {
             return null;
         }
@@ -583,7 +564,7 @@ public final class HandPhone {
         return new float[]{headX - (float) (Math.PI / 2) + 0.22F, headY + side * 0.12F, 0.0F, length};
     }
 
-    public static ItemStack offhand(LocalPlayer player, ItemStack real) {
+    public static ItemStack offhand(LocalPlayer plr, ItemStack real) {
         return visible() ? Compat.phoneStack() : real;
     }
 }

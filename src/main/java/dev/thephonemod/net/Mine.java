@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -41,7 +40,6 @@ public final class Mine {
     public static volatile String postError = "";
     public static long lastPosted;
     private static volatile boolean bigOffered;
-    public static volatile boolean debugForceSmall;
     public static volatile int bigMaxBytes;
     public static volatile int bigMaxSeconds;
     public static volatile long lastEncodeMs;
@@ -87,7 +85,7 @@ public final class Mine {
     }
 
     public static boolean bigOffered() {
-        return bigOffered && !debugForceSmall;
+        return bigOffered;
     }
 
     public static void onServices(int maxBytes, int maxSeconds) {
@@ -406,11 +404,11 @@ public final class Mine {
         }
     }
 
-    public static void post(Clip clip, Clip.Edit edit, String caption) {
-        post(clip, edit, caption, true);
+    public static void post(Clip clip, Clip.Edit edit, String cap) {
+        post(clip, edit, cap, true);
     }
 
-    public static void post(Clip clip, Clip.Edit edit, String caption, boolean withSound) {
+    public static void post(Clip clip, Clip.Edit edit, String cap, boolean withSound) {
         if (!ThePhoneMod.relay.online()) {
             postError = ThePhoneMod.noService();
         } else {
@@ -426,9 +424,9 @@ public final class Mine {
                     Clip rendered = clip.rendered(edit);
                     Sound edited = soundOk ? clip.soundFor(edit) : null;
                     if (bigOffered()) {
-                        postBig(rendered, edited, caption);
+                        postBig(rendered, edited, cap);
                     } else {
-                        postSmall(rendered, edited, caption);
+                        postSmall(rendered, edited, cap);
                     }
                 } catch (Mp4.Cancelled c) {
                     encoding = false;
@@ -441,7 +439,7 @@ public final class Mine {
         }
     }
 
-    private static void postSmall(Clip rendered, Sound edited, String caption) throws Exception {
+    private static void postSmall(Clip rendered, Sound edited, String cap) throws Exception {
         Clip small = rendered.withSound(edited).toSpec(Clip.SMALL);
         long t0 = System.currentTimeMillis();
         byte[] mp4 = Mp4.encode(small, 0, 1, null, (d, t) -> !cancelEncode);
@@ -466,13 +464,13 @@ public final class Mine {
             } else {
                 Minecraft.getInstance().execute(() -> {
                     posting = "Checking and posting...";
-                    ThePhoneMod.relay.send((byte)58, snd.length > 0 ? Proto.w().s(caption).b(mp4).b(snd).done() : Proto.w().s(caption).b(mp4).done());
+                    ThePhoneMod.relay.send((byte)58, snd.length > 0 ? Proto.w().s(cap).b(mp4).b(snd).done() : Proto.w().s(cap).b(mp4).done());
                 });
             }
         }
     }
 
-    private static void postBig(Clip rendered, Sound edited, String caption) throws Exception {
+    private static void postBig(Clip rendered, Sound edited, String cap) throws Exception {
         byte[] sound = new byte[0];
         if (edited != null && !edited.empty()) {
             sound = edited.encodeFitting(600000);
@@ -521,7 +519,7 @@ public final class Mine {
                     uploadPercent = 0;
                     posting = "Uploading 0%";
                     ThePhoneMod.relay
-                        .send((byte)-16, Proto.w().l(u.id).s(caption).i(data.length).i(sound.length).i((int)Math.ceil(c.seconds())).i(c.w).i(c.h).done());
+                        .send((byte)-16, Proto.w().l(u.id).s(cap).i(data.length).i(sound.length).i((int)Math.ceil(c.seconds())).i(c.w).i(c.h).done());
                     if (!u.await(() -> u.acked >= 0, 20000L)) {
                         uploadFailed(u, "The relay didn't take the video. Try again.");
                         return;
@@ -585,10 +583,10 @@ public final class Mine {
         }
     }
 
-    private static void finishPosting(String error) {
+    private static void finishPosting(String err) {
         Minecraft.getInstance().execute(() -> {
             posting = "";
-            postError = error;
+            postError = err;
         });
     }
 
@@ -618,41 +616,6 @@ public final class Mine {
         uploadPercent = -1;
         ThePhoneMod.ui().toast(msg);
         return true;
-    }
-
-    public static void debugPlay(long id, Clip c) {
-        Playing p = new Playing(id);
-        p.listW = c.w;
-        p.listH = c.h;
-        p.listFps = c.fps;
-        p.frames = c.frames;
-        p.sound = c.sound;
-        synchronized (players) {
-            players.put(id, p);
-        }
-    }
-
-    public static String debugPlayer(long id) {
-        Playing p = playing(id);
-        return p == null
-            ? "none"
-            : (p.failed ? "failed " : "")
-                + (p.ready() ? "ready " : "loading ")
-                + p.videoWidth()
-                + "x"
-                + p.videoHeight()
-                + " @"
-                + p.fps()
-                + " fps, "
-                + p.count()
-                + " frames ("
-                + String.format(Locale.ROOT, "%.1f", (float)p.count() / Math.max(1, p.fps()))
-                + " s), "
-                + (p.parts ? "chunked " + p.received + "/" + p.total + " bytes" : "one frame")
-                + ", sound "
-                + (p.sound != null)
-                + ", decoded "
-                + (p.stream == null ? 0L : p.stream.decoded);
     }
 
     public static final class Playing {
@@ -750,14 +713,14 @@ public final class Mine {
                     }
                 }
 
-                int count = this.count();
+                int cnt = this.count();
                 Sound snd = this.sound;
-                if (snd != null && !Config.mineMuted && count > 0 && this.shown >= 0L) {
-                    long len = count * 1000L / fps;
+                if (snd != null && !Config.mineMuted && cnt > 0 && this.shown >= 0L) {
+                    long len = cnt * 1000L / fps;
                     SoundPlayer.drive(
                         this,
                         snd,
-                        paused ? Math.max(0L, this.shown) % count * 1000L / fps : (now - this.startedAt) % len,
+                        paused ? Math.max(0L, this.shown) % cnt * 1000L / fps : (now - this.startedAt) % len,
                         len,
                         !paused,
                         SoundPlayer.masterVolume()
@@ -784,8 +747,8 @@ public final class Mine {
         }
 
         public float progress() {
-            int count = this.count();
-            return count <= 0 ? 0.0F : (float)(Math.max(0L, this.shown) % count) / count;
+            int cnt = this.count();
+            return cnt <= 0 ? 0.0F : (float)(Math.max(0L, this.shown) % cnt) / cnt;
         }
 
         public float download() {
@@ -810,11 +773,11 @@ public final class Mine {
         final byte[] thumbJpeg;
         Images.LiveTexture thumb;
 
-        Post(long id, UUID author, String name, String caption, long time, int likes, boolean liked, int views, byte[] thumb) {
+        Post(long id, UUID author, String name, String cap, long time, int likes, boolean liked, int views, byte[] thumb) {
             this.id = id;
             this.author = author;
             this.name = name;
-            this.caption = caption;
+            this.caption = cap;
             this.time = time;
             this.likes = likes;
             this.liked = liked;
@@ -831,9 +794,9 @@ public final class Mine {
         volatile boolean cancelled;
         volatile boolean sending;
 
-        Upload(long id, byte[] data) {
+        Upload(long id, byte[] dat) {
             this.id = id;
-            this.data = data;
+            this.data = dat;
         }
 
         synchronized void ack(int n) {

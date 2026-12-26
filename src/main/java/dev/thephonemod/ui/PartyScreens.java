@@ -167,8 +167,8 @@ abstract class PartyScreens extends PetScreens {
             this.toast("Invited " + name);
         });
         g.endScissor();
-        int content = y + this.scroll - top;
-        this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
+        int cont = y + this.scroll - top;
+        this.scroll = Math.max(0, Math.min(this.scroll, cont - (bottom - top)));
         this.clipHits(firstHit, top, bottom);
     }
 
@@ -225,27 +225,27 @@ abstract class PartyScreens extends PetScreens {
             int bx = this.sx + (this.sw - bw) / 2;
             int by = top + 22;
             int myDisc = this.fourMode == FourMode.ONLINE ? FourOnline.me : (this.fourMode == FourMode.BOT ? 1 : game.turn);
-            String status;
+            String stat;
             if (this.fourMode == FourMode.ONLINE && FourOnline.endedBy != null) {
-                status = FourOnline.endedBy;
+                stat = FourOnline.endedBy;
             } else if (game.winner == 3) {
-                status = "It's a draw";
+                stat = "It's a draw";
             } else if (game.winner != 0) {
-                status = this.fourMode == FourMode.LOCAL
+                stat = this.fourMode == FourMode.LOCAL
                     ? (game.winner == 1 ? "Red" : "Yellow") + " wins!"
                     : (game.winner == myDisc ? "You win!" : (this.fourMode == FourMode.BOT ? "The bot wins" : FourOnline.opponentName + " wins"));
             } else if (this.fourMode == FourMode.LOCAL) {
-                status = (game.turn == 1 ? "Red" : "Yellow") + "'s turn";
+                stat = (game.turn == 1 ? "Red" : "Yellow") + "'s turn";
             } else {
-                status = game.turn == myDisc
+                stat = game.turn == myDisc
                     ? "Your turn"
                     : (this.fourMode == FourMode.BOT ? "Bot is thinking..." : FourOnline.opponentName + "'s turn");
             }
 
-            this.centeredScaled(g, status, this.sx + this.sw / 2, top + 5, 0.8F, game.winner != 0 && game.winner == myDisc ? 0xFF34C759 : -1);
+            this.centeredScaled(g, stat, this.sx + this.sw / 2, top + 5, 0.8F, game.winner != 0 && game.winner == myDisc ? 0xFF34C759 : -1);
             if (game.winner == 0) {
                 int dc = game.turn == 1 ? 0xFFE53935 : 0xFFFFC928;
-                circle(g, this.sx + this.sw / 2 + Math.round(this.font().width(status) * 0.4F) + 8, top + 8, 3, dc);
+                circle(g, this.sx + this.sw / 2 + Math.round(this.font().width(stat) * 0.4F) + 8, top + 8, 3, dc);
             }
 
             roundRect(g, bx - 3, by - 3, bw + 6, bh + 6, 6, 0xFF1E5FD8);
@@ -341,9 +341,9 @@ abstract class PartyScreens extends PetScreens {
 
     void drawSketchMenu(Gfx g) {
         int top = this.header(g, "Guess the Drawing", true);
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int btm = this.sy + this.sh - 10;
+        g.scissor(this.sx, top, this.sx + this.sw, btm);
+        int fh = this.hits.size();
         int y = top + 6 - this.scroll;
         if (Sketch.started && !Sketch.gameOver) {
             this.button(g, this.sx + 5, y, this.sw - 10, 15, "Back to the game", 0xFF00A86B, -1, () -> this.go(PhoneUiBase.App.SKETCH_PLAY));
@@ -457,9 +457,9 @@ abstract class PartyScreens extends PetScreens {
         }
 
         g.endScissor();
-        int content = y + this.scroll - top;
-        this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        int cont = y + this.scroll - top;
+        this.scroll = Math.max(0, Math.min(this.scroll, cont - (btm - top)));
+        this.clipHits(fh, top, btm);
     }
 
     private float[] cursor() {
@@ -486,9 +486,9 @@ abstract class PartyScreens extends PetScreens {
                 int x = this.sx + 4 + i * cw;
                 boolean draws = e.getKey().equals(Sketch.drawer()) && !Sketch.gameOver;
                 roundRect(g, x, y, cw - 2, 12, 3, draws ? lerpColor(0xFF00A86B, 0xFF000000, 0.4F) : 0xFF1C1C22);
-                String label = (draws ? "✎" : "") + e.getValue();
-                float s = Math.min(0.55F, (float)(cw - 18) / Math.max(1, this.font().width(label)));
-                g.textScaled(label, x + 2, y + 4, s, -1);
+                String lab = (draws ? "✎" : "") + e.getValue();
+                float s = Math.min(0.55F, (float)(cw - 18) / Math.max(1, this.font().width(lab)));
+                g.textScaled(lab, x + 2, y + 4, s, -1);
                 String w = String.valueOf(Sketch.wins.getOrDefault(e.getKey(), 0));
                 g.textScaled("§l" + w, x + cw - 4 - this.font().width(w) * 0.65F, y + 3, 0.65F, 0xFFFFD60A);
                 i++;
@@ -517,22 +517,22 @@ abstract class PartyScreens extends PetScreens {
                 String t = Sketch.revealText != null ? "" : left / 1000L + "s";
                 g.textScaled(t, this.sx + this.sw - 6 - this.font().width(t) * 0.7F, y, 0.7F, left < 10000L ? 0xFFFF3B30 : 0xFF9A9AA4);
                 y += 9;
-                int size = Math.min(this.sw - 8, this.sh - (y - this.sy) - (drawer ? 56 : 52));
-                int cx = this.sx + (this.sw - size) / 2;
+                int sz = Math.min(this.sw - 8, this.sh - (y - this.sy) - (drawer ? 56 : 52));
+                int cx = this.sx + (this.sw - sz) / 2;
                 int cy = y;
                 this.canvasSX = cx;
                 this.canvasSY = cy;
-                this.canvasSS = size;
+                this.canvasSS = sz;
                 this.renderSketch();
-                g.fill(cx - 1, cy - 1, cx + size + 1, cy + size + 1, 0xFF4A4A55);
+                g.fill(cx - 1, cy - 1, cx + sz + 1, cy + sz + 1, 0xFF4A4A55);
                 if (this.sketchTex.prepare()) {
-                    g.image(this.sketchTex.id, cx, cy, size, size, 0, 0, 128, 128, 128, 128);
+                    g.image(this.sketchTex.id, cx, cy, sz, sz, 0, 0, 128, 128, 128, 128);
                 }
 
                 if (drawer) {
                     this.sketchInput(now);
                     if (!this.sketchPaletteOpen) {
-                        this.hit(cx, cy, cx + size, cy + size, () -> {
+                        this.hit(cx, cy, cx + sz, cy + sz, () -> {
                             int[] p = this.toCanvas((float)this.clickX, (float)this.clickY);
                             if (p != null) {
                                 this.toolDown(p[0], p[1]);
@@ -544,23 +544,23 @@ abstract class PartyScreens extends PetScreens {
                 }
 
                 if (Sketch.revealText != null) {
-                    int ry = cy + size / 2 - 14;
-                    roundRect(g, cx + 4, ry, size - 8, 28, 6, -535818220);
-                    List<String> lines = this.wrap(Sketch.revealText, (int)((size - 16) / 0.62F));
-                    int ly = ry + 14 - lines.size() * 4;
+                    int ry = cy + sz / 2 - 14;
+                    roundRect(g, cx + 4, ry, sz - 8, 28, 6, -535818220);
+                    List<String> lns = this.wrap(Sketch.revealText, (int)((sz - 16) / 0.62F));
+                    int ly = ry + 14 - lns.size() * 4;
 
-                    for (String l : lines) {
+                    for (String l : lns) {
                         this.centeredScaled(g, l, this.sx + this.sw / 2, ly, 0.62F, Sketch.roundWinners.contains(Compat.myId()) ? 0xFF34C759 : -1);
                         ly += 8;
                     }
                 }
 
-                y = cy + size + 3;
+                y = cy + sz + 3;
                 if (drawer) {
                     y = this.drawSketchTools(g, y);
                     this.drawGuessFeed(g, y, this.sy + this.sh - 10, true);
                     if (this.sketchPaletteOpen) {
-                        this.drawSketchPalette(g, cx, cy, size);
+                        this.drawSketchPalette(g, cx, cy, sz);
                     }
                 } else {
                     this.field(g, this.sketchGuessField, this.sx + 5, y, this.sw - 26, 13, Sketch.revealText != null ? "Next round soon..." : "Your guess");
@@ -668,15 +668,15 @@ abstract class PartyScreens extends PetScreens {
         }
     }
 
-    private void drawSketchPalette(Gfx g, int cx, int cy, int size) {
+    private void drawSketchPalette(Gfx g, int cx, int cy, int sz) {
         this.hit(-10000, -10000, 10000, 10000, () -> this.sketchPaletteOpen = false);
         int cols = 6;
         int rows = (SKETCH_PALETTE.length + cols - 1) / cols;
-        int cell = Math.min(18, (size - 10) / cols);
+        int cell = Math.min(18, (sz - 10) / cols);
         int w = cell * cols + 8;
         int ph = cell * rows + 16;
-        int px = cx + (size - w) / 2;
-        int py = cy + Math.max(2, (size - ph) / 2);
+        int px = cx + (sz - w) / 2;
+        int py = cy + Math.max(2, (sz - ph) / 2);
         roundRect(g, px - 1, py - 1, w + 2, ph + 2, 6, -2013265920);
         roundRect(g, px, py, w, ph, 5, -232644056);
         g.textScaled("§lColours", px + 5, py + 3, 0.6F, 0xFF9A9AA4);
@@ -703,16 +703,16 @@ abstract class PartyScreens extends PetScreens {
         }
     }
 
-    private void drawGuessFeed(Gfx g, int y, int bottom, boolean drawer) {
+    private void drawGuessFeed(Gfx g, int y, int yEnd, boolean drawer) {
         List<Sketch.Guess> gs = Sketch.guesses;
 
-        for (int k = gs.size() - 1; k >= 0 && y + 7 <= bottom; k--) {
+        for (int k = gs.size() - 1; k >= 0 && y + 7 <= yEnd; k--) {
             Sketch.Guess gu = gs.get(k);
             boolean mine = gu.from().equals(Compat.myId());
             String heat = gu.closeness() >= 1.0F ? "got it!" : (gu.closeness() > 0.7F ? "very close" : (gu.closeness() > 0.45F ? "warm" : "cold"));
-            String text = !mine && !drawer && Sketch.revealText == null ? "guessed, " + heat : "\"" + gu.text() + "\", " + heat;
+            String str = !mine && !drawer && Sketch.revealText == null ? "guessed, " + heat : "\"" + gu.text() + "\", " + heat;
             int col = gu.closeness() >= 1.0F ? 0xFF34C759 : (gu.closeness() > 0.7F ? 0xFFFF9F0A : (gu.closeness() > 0.45F ? 0xFFFFD60A : 0xFF9A9AA4));
-            g.textScaled(this.ellipsize(gu.name() + ": " + text, (int)((this.sw - 12) / 0.58F)), this.sx + 6, y, 0.58F, col);
+            g.textScaled(this.ellipsize(gu.name() + ": " + str, (int)((this.sw - 12) / 0.58F)), this.sx + 6, y, 0.58F, col);
             y += 7;
         }
     }
@@ -983,7 +983,7 @@ abstract class PartyScreens extends PetScreens {
             }
 
             List<Path> todo = List.copyOf(files);
-            PhoneUiBase.App target = this.app;
+            PhoneUiBase.App tgt = this.app;
             UUID peer = this.chatPeer;
             this.toast(
                 todo.size() == 1 ? "Reading " + this.ellipsize(String.valueOf(todo.get(0).getFileName()), 120) + "..." : "Reading " + todo.size() + " files..."
@@ -1003,7 +1003,7 @@ abstract class PartyScreens extends PetScreens {
 
                     Drops.Result res = r;
                     String rel = saved;
-                    Minecraft.getInstance().execute(() -> this.placeDrop(res, rel, target, peer));
+                    Minecraft.getInstance().execute(() -> this.placeDrop(res, rel, tgt, peer));
                 }
             }, "The Phone Mod drop");
             t.setDaemon(true);
@@ -1011,26 +1011,26 @@ abstract class PartyScreens extends PetScreens {
         }
     }
 
-    void placeDrop(Drops.Result r, String savedPhoto, PhoneUiBase.App target, UUID peer) {
+    void placeDrop(Drops.Result r, String savedPhoto, PhoneUiBase.App dest, UUID peer) {
         if (r instanceof Drops.Refused ref) {
             this.toast("Can't use " + this.ellipsize(ref.name(), 90) + ": " + ref.why());
         } else if (r instanceof Drops.Moving mv) {
             this.openEditor(mv.clip());
             this.toast(mv.name().toLowerCase(Locale.ROOT).endsWith(".gif") ? "GIF ready to post on Mine" : "Video ready to post on Mine");
         } else if (savedPhoto != null) {
-            if (target == PhoneUiBase.App.GALLERY && this.app == PhoneUiBase.App.GALLERY && this.galleryPicking()) {
+            if (dest == PhoneUiBase.App.GALLERY && this.app == PhoneUiBase.App.GALLERY && this.galleryPicking()) {
                 String why = this.blogPickMode ? "Picture added to your post" : (this.emojiPickMode ? "" : (this.pickFor != null ? "" : "Picture sent"));
                 this.pickGalleryPhoto(savedPhoto);
                 if (!why.isEmpty()) {
                     this.toast(why);
                 }
-            } else if (target == PhoneUiBase.App.CHAT && peer != null) {
+            } else if (dest == PhoneUiBase.App.CHAT && peer != null) {
                 ThePhoneMod.sendText(peer, "", savedPhoto);
                 this.toast("Picture sent");
-            } else if (target == PhoneUiBase.App.EMOJI_ADD && this.app == PhoneUiBase.App.EMOJI_ADD) {
+            } else if (dest == PhoneUiBase.App.EMOJI_ADD && this.app == PhoneUiBase.App.EMOJI_ADD) {
                 this.emojiPhoto = savedPhoto;
                 this.toast("Picture set for your emoji");
-            } else if (target == PhoneUiBase.App.PROFILE && this.app == PhoneUiBase.App.PROFILE) {
+            } else if (dest == PhoneUiBase.App.PROFILE && this.app == PhoneUiBase.App.PROFILE) {
                 String photo = savedPhoto;
                 this.openPopup(
                     "Use this picture as",
@@ -1039,127 +1039,19 @@ abstract class PartyScreens extends PetScreens {
                         new PhoneUiBase.PopItem("Wallpaper", -1, () -> this.usePhoto(photo, "wallpaper"))
                     )
                 );
-            } else if (target == PhoneUiBase.App.BLOG_WRITE) {
+            } else if (dest == PhoneUiBase.App.BLOG_WRITE) {
                 this.blogPhoto = savedPhoto;
                 this.toast("Picture added to your post");
-            } else if (target == PhoneUiBase.App.PIXEL) {
+            } else if (dest == PhoneUiBase.App.PIXEL) {
                 this.importPixel(savedPhoto);
             } else {
                 this.toast("Saved to Photos");
-                if (this.app == target && target != PhoneUiBase.App.GALLERY) {
+                if (this.app == dest && dest != PhoneUiBase.App.GALLERY) {
                     this.viewing = savedPhoto;
                     this.go(PhoneUiBase.App.PHOTO);
                 }
             }
         }
-    }
-
-    public String debugDropState() {
-        return "app="
-            + this.app
-            + " blogPhoto="
-            + this.blogPhoto
-            + " emojiPhoto="
-            + this.emojiPhoto
-            + " pickFor="
-            + this.pickFor
-            + " popup="
-            + (this.popup != null)
-            + " toast='"
-            + lastToast
-            + "'";
-    }
-
-    public void debugPickMode(String mode) {
-        this.blogPickMode = mode.equals("blog");
-        this.emojiPickMode = mode.equals("emoji");
-        this.attachMode = false;
-        this.pickFor = !mode.equals("avatar") && !mode.equals("wallpaper") ? null : mode;
-        this.go(PhoneUiBase.App.GALLERY);
-        Photos.refresh();
-    }
-
-    public void debugMineComments(boolean open) {
-        this.mineCommentsOpen = open;
-    }
-
-    public void debugSketchGuess(String text) {
-        this.sketchGuessField.set(text);
-        this.sendGuess();
-    }
-
-    public boolean debugStreamCorner() {
-        return this.streamCornerShown();
-    }
-
-    public Drops.Result debugDrop(Path p) {
-        return Drops.read(p);
-    }
-
-    public void debugFour(String mode) {
-        this.fourMode = FourMode.valueOf(mode);
-        this.four = new ConnectFour();
-        this.go(PhoneUiBase.App.CONNECT4_PLAY);
-    }
-
-    public ConnectFour debugFourGame() {
-        return this.fourGame();
-    }
-
-    public int[] debugSketchCanvas() {
-        return new int[]{this.canvasSX, this.canvasSY, this.canvasSS, this.sketchStroking ? 1 : 0, this.strokePts.size() / 2};
-    }
-
-    public void debugSketchStroke(int[] pts) {
-        Sketch.stroke(this.sketchColor, this.sketchWidth, pts);
-    }
-
-    public void debugSketchOpen() {
-        this.go(PhoneUiBase.App.SKETCH_PLAY);
-    }
-
-    public void debugSketchBrush(String tool, int color, int width, boolean filled) {
-        this.sketchTool = SketchTool.valueOf(tool);
-        this.sketchColor = color;
-        this.sketchWidth = width;
-        this.sketchFilled = filled;
-    }
-
-    public void debugSketchPress(int x, int y) {
-        this.toolDown(x, y);
-        this.sketchDebugHold = this.sketchStroking;
-    }
-
-    public void debugSketchMove(int... pts) {
-        for (int k = 0; k + 1 < pts.length; k += 2) {
-            this.toolMove(pts[k], pts[k + 1]);
-        }
-    }
-
-    public void debugSketchRelease() {
-        this.sketchDebugHold = false;
-        this.toolUp();
-    }
-
-    public void debugSketchDrag(int... pts) {
-        this.debugSketchPress(pts[0], pts[1]);
-        this.debugSketchMove(pts);
-        this.debugSketchRelease();
-    }
-
-    public void debugSketchPalette(boolean open) {
-        this.sketchPaletteOpen = open;
-    }
-
-    public void debugSketchAskClear() {
-        this.clickX = this.canvasSX + this.canvasSS / 2.0;
-        this.clickY = this.canvasSY + this.canvasSS / 2.0;
-        this.askSketchClear();
-    }
-
-    public int[] debugSketchPixels() {
-        this.renderSketch();
-        return this.sketchPixels == null ? new int[0] : (int[])this.sketchPixels.clone();
     }
 
     enum FourMode {

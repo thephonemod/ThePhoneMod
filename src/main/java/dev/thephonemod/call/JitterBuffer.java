@@ -36,8 +36,8 @@ public final class JitterBuffer {
         }
     }
 
-    public synchronized void push(byte[] packet) {
-        if (packet != null && packet.length >= 2) {
+    public synchronized void push(byte[] pkt) {
+        if (pkt != null && pkt.length >= 2) {
             if (this.starvedAt != 0L && !this.playing) {
                 if (this.clock.getAsLong() - this.starvedAt < 1000L) {
                     this.grow();
@@ -46,7 +46,7 @@ public final class JitterBuffer {
                 this.starvedAt = 0L;
             }
 
-            this.queue.add(packet);
+            this.queue.add(pkt);
 
             while (this.queue.size() > 25) {
                 this.queue.poll();
@@ -158,9 +158,9 @@ public final class JitterBuffer {
         }
     }
 
-    private short[] decode(byte[] packet, boolean fec) {
+    private short[] decode(byte[] pkt, boolean fec) {
         try {
-            int n = this.decoder.decode(packet, 2, packet.length - 2, this.pcm, 0, 960, fec);
+            int n = this.decoder.decode(pkt, 2, pkt.length - 2, this.pcm, 0, 960, fec);
             if (n < 960) {
                 Arrays.fill(this.pcm, Math.max(0, n), 960, (short)0);
             }

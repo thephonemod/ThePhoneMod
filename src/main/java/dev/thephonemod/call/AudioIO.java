@@ -148,31 +148,12 @@ public final class AudioIO {
         return any;
     }
 
-    public static void onRemoteAudio(long id, UUID from, byte[] packet) {
-        if (running && id == callId && packet.length >= 2 && packet.length <= 1500) {
+    public static void onRemoteAudio(long id, UUID from, byte[] pkt) {
+        if (running && id == callId && pkt.length >= 2 && pkt.length <= 1500) {
             if (ThePhoneMod.calls.participants().containsKey(from) && !ThePhoneMod.data.blocked.containsKey(from)) {
-                incoming.computeIfAbsent(from, k -> new JitterBuffer()).push(packet);
+                incoming.computeIfAbsent(from, k -> new JitterBuffer()).push(pkt);
             }
         }
-    }
-
-    public static String debugStats() {
-        StringBuilder sb = new StringBuilder();
-        incoming.forEach(
-            (id, jb) -> sb.append(ThePhoneMod.calls.nameOf(id))
-                .append(": buffer ")
-                .append(jb.target() * 20)
-                .append(" ms, lost ")
-                .append(jb.lost)
-                .append(", rebuilt ")
-                .append(jb.recovered)
-                .append(", gaps ")
-                .append(jb.underruns)
-                .append(", volume ")
-                .append(Math.round(Config.playerVolume(id) * 100.0F))
-                .append("%; ")
-        );
-        return sb.toString() + "speaker " + (speakerError == null ? "ok" : speakerError) + ", mic " + (micError == null ? "ok" : micError);
     }
 
     public static List<String> microphones() {
@@ -181,22 +162,22 @@ public final class AudioIO {
 
     public static void refreshMicrophones() {
         Thread t = new Thread(() -> {
-            List<String> names = new ArrayList<>();
+            List<String> nameList = new ArrayList<>();
             Info want = new Info(TargetDataLine.class, FORMAT_16K);
 
             for (javax.sound.sampled.Mixer.Info info : AudioSystem.getMixerInfo()) {
                 String n = info.getName();
                 if (!n.startsWith("Default Audio Device") && !n.startsWith("Primary Sound Capture") && !n.startsWith("Port ")) {
                     try {
-                        if (AudioSystem.getMixer(info).isLineSupported(want) && !names.contains(n)) {
-                            names.add(n);
+                        if (AudioSystem.getMixer(info).isLineSupported(want) && !nameList.contains(n)) {
+                            nameList.add(n);
                         }
                     } catch (Exception ignored) {
                     }
                 }
             }
 
-            micNames = List.copyOf(names);
+            micNames = List.copyOf(nameList);
         }, "The Phone Mod mic scan");
         t.setDaemon(true);
         t.start();
@@ -215,10 +196,10 @@ public final class AudioIO {
     }
 
     public static TargetDataLine openMic48() throws Exception {
-        TargetDataLine line = openMic(FORMAT_48K);
-        line.open(FORMAT_48K, 15360);
-        line.start();
-        return line;
+        TargetDataLine ln = openMic(FORMAT_48K);
+        ln.open(FORMAT_48K, 15360);
+        ln.start();
+        return ln;
     }
 
     private static TargetDataLine openMic(AudioFormat fmt) throws Exception {
@@ -251,14 +232,14 @@ public final class AudioIO {
     }
 
     private static void micTestLoop() {
-        TargetDataLine line = null;
+        TargetDataLine ln = null;
 
         try {
             while (System.currentTimeMillis() - testKeepAlive < 600L && !running) {
                 int generation = micGeneration;
-                line = openMic(FORMAT_48K);
-                line.open(FORMAT_48K, 11520);
-                line.start();
+                ln = openMic(FORMAT_48K);
+                ln.open(FORMAT_48K, 11520);
+                ln.start();
                 micError = null;
                 byte[] buf = new byte[1920];
                 short[] pcm = new short[960];
@@ -268,7 +249,7 @@ public final class AudioIO {
                     int read = 0;
 
                     while (read < buf.length) {
-                        read += Math.max(0, line.read(buf, read, buf.length - read));
+                        read += Math.max(0, ln.read(buf, read, buf.length - read));
                     }
 
                     for (int i = 0; i < 960; i++) {
@@ -279,15 +260,15 @@ public final class AudioIO {
                     testVoice = gate.process(pcm, Config.noiseSuppression);
                 }
 
-                line.close();
-                line = null;
+                ln.close();
+                ln = null;
             }
         } catch (Exception e) {
             micError = "Microphone unavailable";
             ThePhoneMod.LOG.warn("The Phone Mod mic test could not open the microphone", e);
         } finally {
-            if (line != null) {
-                line.close();
+            if (ln != null) {
+                ln.close();
             }
 
             rawLevel = 0.0F;
@@ -431,12 +412,12 @@ public final class AudioIO {
         byte[] out = new byte[1920];
 
         while (running && callId == myCall) {
-            SourceDataLine line = null;
+            SourceDataLine ln = null;
 
             try {
-                line = AudioSystem.getSourceDataLine(FORMAT_48K);
-                line.open(FORMAT_48K, 7680);
-                line.start();
+                ln = AudioSystem.getSourceDataLine(FORMAT_48K);
+                ln.open(FORMAT_48K, 7680);
+                ln.start();
 
                 for (speakerError = null; running && callId == myCall; failures = 0) {
                     Arrays.fill(mix, 0.0F);
@@ -469,7 +450,7 @@ public final class AudioIO {
                         out[2 * i + 1] = (byte)(v >> 8);
                     }
 
-                    line.write(out, 0, out.length);
+                    ln.write(out, 0, out.length);
                 }
             } catch (Exception e) {
                 failures++;
@@ -480,9 +461,9 @@ public final class AudioIO {
 
                 sleep(Math.min(5000L, 500L * failures));
             } finally {
-                if (line != null) {
-                    line.stop();
-                    line.close();
+                if (ln != null) {
+                    ln.stop();
+                    ln.close();
                 }
             }
         }

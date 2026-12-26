@@ -27,7 +27,6 @@ public final class Folders {
         return Loader.config().resolve(name);
     }
 
-    // The built-in browser. It is some 600 MB, so an old one is moved and not copied
     public static synchronized Path browser() {
         if (browser == null) {
             Path game = Loader.game();
@@ -47,7 +46,6 @@ public final class Folders {
         return browser;
     }
 
-    // Keys chosen before the rename are in options.txt under their old names
     public static void renameKeys() {
         Path file = Loader.game().resolve("options.txt");
         try {
@@ -72,7 +70,6 @@ public final class Folders {
         return Files.exists(now) ? now : game.resolve("config").resolve(OLD + ".properties");
     }
 
-    // The old folder stays in use unless everything was copied
     private static Path copied(Path now, Path old) {
         if (Files.exists(now) || !Files.exists(old)) {
             return now;

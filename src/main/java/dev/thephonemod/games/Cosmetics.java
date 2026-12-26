@@ -192,16 +192,16 @@ public final class Cosmetics {
         return null;
     }
 
-    public static void setColors(Item i, int color, int accent) {
+    public static void setColors(Item i, int col, int accent) {
         if (oneColor(i)) {
-            accent = mixColor(color, 0xFF000000, 0.3F);
+            accent = mixColor(col, 0xFF000000, 0.3F);
         }
 
         Item o = original(i.id());
-        if (o != null && (color | 0xFF000000) == o.color() && (accent | 0xFF000000) == o.accent()) {
+        if (o != null && (col | 0xFF000000) == o.color() && (accent | 0xFF000000) == o.accent()) {
             Config.itemColors.remove(i.id());
         } else {
-            Config.itemColors.put(i.id(), new int[]{color | 0xFF000000, accent | 0xFF000000});
+            Config.itemColors.put(i.id(), new int[]{col | 0xFF000000, accent | 0xFF000000});
         }
 
         Config.save();
@@ -293,7 +293,6 @@ public final class Cosmetics {
         }
     }
 
-    // New finishes start with "fx_", older versions don't know them
     static boolean inOldVersions(String id) {
         return !id.startsWith("fx_");
     }

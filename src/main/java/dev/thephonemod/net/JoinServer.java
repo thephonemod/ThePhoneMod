@@ -35,7 +35,6 @@ public final class JoinServer {
         }
     }
 
-    // Addresses that only work inside someone's own home network
     public static boolean home(String server) {
         return server.matches("(localhost|127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2\\d|3[01])\\.).*");
     }
@@ -54,15 +53,14 @@ public final class JoinServer {
                     Compat.leaveWorld(Component.literal("Joining " + ip));
                 }
 
-                // A server you saved keeps its name and what you chose for its resource pack
-                ServerList list = new ServerList(mc);
-                list.load();
-                ServerData data = list.get(ip);
-                if (data == null) {
-                    data = new ServerData(s.name.isEmpty() ? ip : s.name + "'s server", ip, ServerData.Type.OTHER);
+                ServerList all = new ServerList(mc);
+                all.load();
+                ServerData raw = all.get(ip);
+                if (raw == null) {
+                    raw = new ServerData(s.name.isEmpty() ? ip : s.name + "'s server", ip, ServerData.Type.OTHER);
                 }
 
-                ConnectScreen.startConnecting(new JoinMultiplayerScreen(new TitleScreen()), mc, ServerAddress.parseString(ip), data, false, null);
+                ConnectScreen.startConnecting(new JoinMultiplayerScreen(new TitleScreen()), mc, ServerAddress.parseString(ip), raw, false, null);
             } catch (RuntimeException e) {
                 ThePhoneMod.LOG.warn("Could not join a friend's server", e);
                 ThePhoneMod.ui().toast("Couldn't join that server");

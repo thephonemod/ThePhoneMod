@@ -12,7 +12,6 @@ import dev.thephonemod.proto.Proto;
 import dev.thephonemod.video.GameSounds;
 import java.util.Arrays;
 import java.util.UUID;
-import java.util.function.Supplier;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
@@ -29,9 +28,6 @@ public final class LiveAudio {
     private static volatile long lastPacketAt;
     public static volatile float sendLevel;
     public static volatile float hearLevel;
-    public static volatile int debugSent;
-    public static volatile int debugHeard;
-    public static volatile Supplier<short[]> debugMic;
 
     private LiveAudio() {
     }
@@ -69,57 +65,51 @@ public final class LiveAudio {
 
         try {
             while (micWanted()) {
-                Supplier<short[]> fake = debugMic;
                 short[] pcm;
-                if (fake != null) {
-                    pcm = fake.get();
-                    sleep(20L);
-                } else {
-                    try {
-                        if (line == null) {
-                            line = AudioIO.openMic48();
-                        }
-
-                        byte[] buf = new byte[1920];
-                        int read = 0;
-                        long start = System.nanoTime();
-
-                        while (read < buf.length && micWanted()) {
-                            int n = line.read(buf, read, buf.length - read);
-                            if (n <= 0 && System.nanoTime() - start > 2000000000L) {
-                                throw new IllegalStateException("microphone stopped");
-                            }
-
-                            read += Math.max(0, n);
-                        }
-
-                        if (read < buf.length) {
-                            break;
-                        }
-
-                        pcm = new short[960];
-
-                        for (int i = 0; i < 960; i++) {
-                            pcm[i] = (short)(buf[2 * i] & 0xFF | buf[2 * i + 1] << 8);
-                        }
-
-                        failures = 0;
-                    } catch (Exception e) {
-                        if (line != null) {
-                            line.close();
-                        }
-
-                        line = null;
-                        if (++failures == 1) {
-                            ThePhoneMod.LOG.warn("The Phone Mod: the stream couldn't use the microphone, retrying", e);
-                        }
-
-                        sleep(Math.min(5000L, 500L * failures));
-                        continue;
+                try {
+                    if (line == null) {
+                        line = AudioIO.openMic48();
                     }
+
+                    byte[] buf = new byte[1920];
+                    int read = 0;
+                    long start = System.nanoTime();
+
+                    while (read < buf.length && micWanted()) {
+                        int n = line.read(buf, read, buf.length - read);
+                        if (n <= 0 && System.nanoTime() - start > 2000000000L) {
+                            throw new IllegalStateException("microphone stopped");
+                        }
+
+                        read += Math.max(0, n);
+                    }
+
+                    if (read < buf.length) {
+                        break;
+                    }
+
+                    pcm = new short[960];
+
+                    for (int i = 0; i < 960; i++) {
+                        pcm[i] = (short)(buf[2 * i] & 0xFF | buf[2 * i + 1] << 8);
+                    }
+
+                    failures = 0;
+                } catch (Exception e) {
+                    if (line != null) {
+                        line.close();
+                    }
+
+                    line = null;
+                    if (++failures == 1) {
+                        ThePhoneMod.LOG.warn("The Phone Mod: the stream couldn't use the microphone, retrying", e);
+                    }
+
+                    sleep(Math.min(5000L, 500L * failures));
+                    continue;
                 }
 
-                if (pcm != null && pcm.length == 960) {
+                if (pcm.length == 960) {
                     boolean voice = gate.process(pcm, Config.noiseSuppression);
                     sendLevel = voice ? level(pcm) : 0.0F;
                     if (!voice) {
@@ -131,7 +121,6 @@ public final class LiveAudio {
                     } else {
                         wasSending = true;
                         send(enc.encode(pcm));
-                        debugSent++;
                     }
                 }
             }
@@ -172,7 +161,6 @@ public final class LiveAudio {
                 }
 
                 buffer.push(data);
-                debugHeard++;
                 if (speakerThread == null || !speakerThread.isAlive()) {
                     Thread t = new Thread(LiveAudio::speakerLoop, "The Phone Mod stream speaker");
                     t.setDaemon(true);

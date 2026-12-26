@@ -1,7 +1,6 @@
 package dev.thephonemod.ui;
 
 import dev.thephonemod.Config;
-import dev.thephonemod.HandPhone;
 import dev.thephonemod.ThePhoneMod;
 import dev.thephonemod.call.CallManager;
 import dev.thephonemod.compat.Compat;
@@ -189,25 +188,25 @@ abstract class LockScreens extends TubeScreens {
         int cx = this.sx + this.sw / 2;
         this.centeredScaled(g, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.ENGLISH)), cx, this.sy + 17, 0.8F, 0xE6FFFFFF);
         this.centeredScaled(g, clock(), cx, this.sy + 26, 3.0F, -1);
-        int bottom = this.sy + this.sh - 34;
+        int yEnd = this.sy + this.sh - 34;
         int y = this.sy + 54;
         if (widget("world")) {
             y = this.worldCard(g, y);
         }
 
         if (widget("place")) {
-            y = this.placeCard(g, y, bottom);
+            y = this.placeCard(g, y, yEnd);
         }
 
         if (widget("music")) {
-            y = this.musicCard(g, y, bottom);
+            y = this.musicCard(g, y, yEnd);
         }
 
         if (widget("gear")) {
-            y = this.gearCard(g, y, bottom);
+            y = this.gearCard(g, y, yEnd);
         }
 
-        if (widget("alarm") && y + 14 <= bottom) {
+        if (widget("alarm") && y + 14 <= yEnd) {
             String next = Alarms.nextText();
             if (next != null) {
                 roundRect(g, this.sx + 5, y, this.sw - 10, 12, 5, GLASS);
@@ -218,10 +217,10 @@ abstract class LockScreens extends TubeScreens {
         }
 
         if (widget("notifications")) {
-            y = this.missedCards(g, y, bottom);
+            y = this.missedCards(g, y, yEnd);
         }
 
-        if (widget("goals") && y + 20 <= bottom) {
+        if (widget("goals") && y + 20 <= yEnd) {
             y = this.goalsCard(g, y);
         }
 
@@ -298,9 +297,9 @@ abstract class LockScreens extends TubeScreens {
         return y + 24;
     }
 
-    private int placeCard(Gfx g, int y, int bottom) {
+    private int placeCard(Gfx g, int y, int bot) {
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p == null || y + 21 > bottom) {
+        if (p == null || y + 21 > bot) {
             return y;
         }
 
@@ -312,8 +311,8 @@ abstract class LockScreens extends TubeScreens {
         g.textScaled(at, this.sx + 26, y + 3, s, -1);
         String biome = dev.thephonemod.net.Share.biomeOf(p);
         String dir = p.getDirection().toString();
-        String line = biome + " · " + (dir.isEmpty() ? "" : Character.toUpperCase(dir.charAt(0)) + dir.substring(1).toLowerCase(Locale.ROOT));
-        g.textScaled(this.ellipsize(line, (int)((this.sw - 35) / 0.65F)), this.sx + 26, y + 12, 0.65F, 0xFFC8CCD8);
+        String ln = biome + " · " + (dir.isEmpty() ? "" : Character.toUpperCase(dir.charAt(0)) + dir.substring(1).toLowerCase(Locale.ROOT));
+        g.textScaled(this.ellipsize(ln, (int)((this.sw - 35) / 0.65F)), this.sx + 26, y + 12, 0.65F, 0xFFC8CCD8);
         return y + 24;
     }
 
@@ -373,10 +372,10 @@ abstract class LockScreens extends TubeScreens {
         return y;
     }
 
-    private int missedCards(Gfx g, int y, int bottom) {
+    private int missedCards(Gfx g, int y, int btm) {
         List<Notifications.Missed> all = this.alerts().missed();
-        int room = Math.max(0, (bottom - y) / 23);
-        int show = Math.min(all.size(), all.size() > room ? Math.max(0, room - (bottom - y - room * 23 >= 8 ? 0 : 1)) : room);
+        int room = Math.max(0, (btm - y) / 23);
+        int show = Math.min(all.size(), all.size() > room ? Math.max(0, room - (btm - y - room * 23 >= 8 ? 0 : 1)) : room);
 
         for (int i = 0; i < show; i++) {
             Notifications.Missed n = all.get(i);
@@ -449,9 +448,5 @@ abstract class LockScreens extends TubeScreens {
         this.bar(g, this.sx + 24, y + 13, this.sw - 34, 3, next == null ? 1.0F : (float)Rewards.dailyProgress(next) / next.target(), 0xFFFFC300);
         this.hit(this.sx + 5, y, this.sx + this.sw - 5, y + 20, () -> this.unlockTo(() -> this.go(PhoneUiBase.App.GOALS)));
         return y + 23;
-    }
-
-    static boolean handHeld() {
-        return HandPhone.handMode() && Compat.phoneOpen();
     }
 }

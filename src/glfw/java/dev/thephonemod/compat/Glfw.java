@@ -8,7 +8,6 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-// The UI and saved settings use SDL scancodes, GLFW versions translate here
 final class Glfw {
     private static final int[] KEYS = new int[]{
         39, 48, 30, 49, 31, 50, 32, 51, 33, 52, 34, 53, 35, 54, 36, 55, 37, 56, 38, 57, 4, 65, 5, 66,
@@ -50,21 +49,20 @@ final class Glfw {
         return ((m & 1) != 0 ? 1 : 0) | ((m & 2) != 0 ? 64 : 0) | ((m & 4) != 0 ? 256 : 0) | ((m & 8) != 0 ? 1024 : 0);
     }
 
-    // Hands over the file's path, null when nothing was picked, or "" when there is no dialog. Not on the game's thread
-    static void openFile(String title, String kind, String endings, Consumer<String> then) {
+    static void openFile(String ttl, String kind, String endings, Consumer<String> then) {
         Thread t = new Thread(() -> {
             String path;
 
-            try (MemoryStack stack = MemoryStack.stackPush()) {
+            try (MemoryStack stk = MemoryStack.stackPush()) {
                 String[] all = endings.split(";");
-                PointerBuffer filters = stack.mallocPointer(all.length);
+                PointerBuffer filters = stk.mallocPointer(all.length);
 
                 for (String s : all) {
-                    filters.put(stack.UTF8("*." + s));
+                    filters.put(stk.UTF8("*." + s));
                 }
 
                 filters.flip();
-                path = TinyFileDialogs.tinyfd_openFileDialog(title, null, filters, kind, false);
+                path = TinyFileDialogs.tinyfd_openFileDialog(ttl, null, filters, kind, false);
             } catch (Throwable e) {
                 ThePhoneMod.LOG.warn("No file dialog: {}", e.toString());
                 path = "";

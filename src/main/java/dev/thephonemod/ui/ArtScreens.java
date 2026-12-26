@@ -709,8 +709,8 @@ abstract class ArtScreens extends SocialScreens {
         }
 
         g.textScaled("Layers", x + 4, y + 3, 0.62F, -1);
-        String count = rows + "/8";
-        g.textScaled(count, x + pw - 4 - this.font().width(count) * 0.55F, y + 3.5F, 0.55F, 0xFF9A9AA4);
+        String num = rows + "/8";
+        g.textScaled(num, x + pw - 4 - this.font().width(num) * 0.55F, y + 3.5F, 0.55F, 0xFF9A9AA4);
         int ry = y + 12;
 
         for (int r = 0; r < rows; r++) {
@@ -807,10 +807,10 @@ abstract class ArtScreens extends SocialScreens {
         return false;
     }
 
-    private void smallButton(Gfx g, int x, int y, int w, int h, String label, int bg, Runnable r) {
+    private void smallButton(Gfx g, int x, int y, int w, int h, String lab, int bg, Runnable r) {
         roundRect(g, x, y, w, h, Math.min(4, h / 2), bg);
-        float s = Math.min(h >= 14 ? 0.8F : 0.62F, (float)(w - 3) / Math.max(1, this.font().width(label)));
-        this.centeredScaled(g, label, x + w / 2, y + Math.round((h - 8.0F * s) / 2.0F) + 1, s, -1);
+        float s = Math.min(h >= 14 ? 0.8F : 0.62F, (float)(w - 3) / Math.max(1, this.font().width(lab)));
+        this.centeredScaled(g, lab, x + w / 2, y + Math.round((h - 8.0F * s) / 2.0F) + 1, s, -1);
         this.hit(x, y, x + w, y + h, r);
     }
 
@@ -855,8 +855,8 @@ abstract class ArtScreens extends SocialScreens {
         });
     }
 
-    private void newArt(int size) {
-        this.art = new PixelArt(size);
+    private void newArt(int sz) {
+        this.art = new PixelArt(sz);
         this.art.save();
         this.pixelPlaying = false;
         this.pixelLayers = false;
@@ -864,7 +864,7 @@ abstract class ArtScreens extends SocialScreens {
         this.viewCX = this.viewCY = Float.NaN;
         this.drag = Drag.NONE;
         this.canvasFor = -1;
-        this.toast("New " + size + " x " + size + " drawing");
+        this.toast("New " + sz + " x " + sz + " drawing");
     }
 
     private void paintAt(int x, int y, boolean start) {
@@ -1028,8 +1028,8 @@ abstract class ArtScreens extends SocialScreens {
         int x = this.sx + 6;
         int w = this.sw - 12;
         int y = top + 5;
-        int size = Math.min(w, 80);
-        int cell = Math.max(1, size / a.size);
+        int sz = Math.min(w, 80);
+        int cell = Math.max(1, sz / a.size);
         int ps = cell * a.size;
         int pxl = this.sx + (this.sw - ps) / 2;
         this.updateCanvas(a, a.playing(System.currentTimeMillis()));
@@ -1092,10 +1092,10 @@ abstract class ArtScreens extends SocialScreens {
         }
     }
 
-    String savePng(PixelArt a, int frame) {
+    String savePng(PixelArt a, int fr) {
         try {
             int scale = Math.max(1, 384 / a.size);
-            BufferedImage img = a.image(frame, scale, 16777215);
+            BufferedImage img = a.image(fr, scale, 16777215);
             Files.createDirectories(Photos.dir());
             String name = "PL_pixel_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS")) + ".png";
             ImageIO.write(img, "png", Photos.dir().resolve(name).toFile());
@@ -1107,93 +1107,6 @@ abstract class ArtScreens extends SocialScreens {
             this.toast("Couldn't save the picture");
             return null;
         }
-    }
-
-    public void debugPixelPaint(int x, int y, int color) {
-        this.pixelColor = color;
-        this.pixelTool = Tool.PEN;
-        this.paintAt(x, y, true);
-        this.drag = Drag.NONE;
-        this.lastCellX = this.lastCellY = -1;
-        this.art().save();
-    }
-
-    public void debugPixelTool(String tool) {
-        this.setTool(Tool.valueOf(tool));
-    }
-
-    public void debugPixelFull(boolean on) {
-        this.pixelFull = on;
-    }
-
-    public int[] debugPixelCanvas() {
-        return new int[]{this.canvasX, this.canvasY, Math.round(this.canvasCell)};
-    }
-
-    public double[] debugCellPoint(int x, int y) {
-        int n = this.art().size;
-        return new double[]{this.canvasX + (x + 0.5) * this.canvasW / n, this.canvasY + (y + 0.5) * this.canvasW / n};
-    }
-
-    public float[] debugPixelView() {
-        return new float[]{this.viewX, this.viewY, this.viewS, ZOOMS[this.pixelZoom], this.canvasCell, this.canvasX, this.canvasY};
-    }
-
-    public PixelArt debugArt() {
-        return this.art();
-    }
-
-    public void debugNewArt(int size) {
-        this.newArt(size);
-    }
-
-    public void debugPixelPlaying(boolean on) {
-        this.pixelPlaying = on;
-    }
-
-    public void debugFillRect(int x0, int y0, int x1, int y1, int color) {
-        PixelArt a = this.art();
-        a.commitSelection();
-        a.checkpoint();
-
-        for (int y = y0; y <= y1; y++) {
-            for (int x = x0; x <= x1; x++) {
-                a.set(x, y, color);
-            }
-        }
-
-        a.save();
-    }
-
-    public boolean debugAddLayer() {
-        boolean ok = this.art().addLayer();
-        this.art().save();
-        return ok;
-    }
-
-    public void debugPixelLayer(int l) {
-        this.art().setLayer(l);
-    }
-
-    public void debugLayerVisible(int l, boolean on) {
-        this.art().setVisible(l, on);
-        this.art().save();
-    }
-
-    public void debugLayersPanel(boolean on) {
-        this.pixelLayers = on;
-    }
-
-    public void debugSelection(String act) {
-        this.selectionAction(act);
-    }
-
-    public void debugSelect(int x0, int y0, int x1, int y1) {
-        this.art().select(x0, y0, x1, y1);
-    }
-
-    public void debugZoom(int dir) {
-        this.zoomBy(dir);
     }
 
     private enum Drag {

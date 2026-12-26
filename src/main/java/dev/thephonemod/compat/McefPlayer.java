@@ -27,8 +27,8 @@ final class McefPlayer implements WebView.Backend {
         this("webview");
     }
 
-    McefPlayer(String texture) {
-        this.id = (Identifier)Compat.textureId(texture);
+    McefPlayer(String tex) {
+        this.id = (Identifier)Compat.textureId(tex);
     }
 
     @Override
@@ -42,7 +42,7 @@ final class McefPlayer implements WebView.Backend {
     }
 
     @Override
-    public void open(String url, String referrer, int width, int height) {
+    public void open(String url, String referrer, int wid, int height) {
         if (this.browser != null) {
             this.pendingUrl = url;
             this.pendingReferrer = referrer;
@@ -56,7 +56,7 @@ final class McefPlayer implements WebView.Backend {
             this.tries = 0;
             url = "about:blank";
             this.browser = MCEFApi.getInstance().createBrowser(url, false);
-            this.browser.resize(width, height);
+            this.browser.resize(wid, height);
             if (!this.registered) {
                 Minecraft.getInstance().getTextureManager().register(this.id, this.texture);
                 this.registered = true;
@@ -179,9 +179,9 @@ final class McefPlayer implements WebView.Backend {
     }
 
     @Override
-    public void resize(int width, int height) {
+    public void resize(int w, int height) {
         if (this.browser != null) {
-            this.browser.resize(width, height);
+            this.browser.resize(w, height);
         }
     }
 
@@ -213,10 +213,10 @@ final class McefPlayer implements WebView.Backend {
     }
 
     @Override
-    public void zoom(double level) {
+    public void zoom(double lvl) {
         CefBrowser c = this.cef();
         if (c != null) {
-            c.setZoomLevel(level);
+            c.setZoomLevel(lvl);
         }
     }
 }

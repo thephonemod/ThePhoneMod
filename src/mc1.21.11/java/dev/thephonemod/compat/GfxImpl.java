@@ -92,8 +92,8 @@ final class GfxImpl implements Gfx {
     }
 
     @Override
-    public void item(Object stack, int x, int y) {
-        ItemStack st = (ItemStack)stack;
+    public void item(Object stk, int x, int y) {
+        ItemStack st = (ItemStack)stk;
         this.g.renderItem(st, x, y);
         this.g.renderItemDecorations(Minecraft.getInstance().font, st, x, y);
     }

@@ -76,7 +76,7 @@ public final class PhoneScreenTexture {
         }
 
         Gpu.clear(target);
-        canvas.draw(draw, () -> drawing = !RenderQuirks.debugForceScreenLeak, () -> drawing = false);
+        canvas.draw(draw, () -> drawing = true, () -> drawing = false);
         double scale = win.getGuiScale();
         if (probing == 0 && RenderQuirks.phoneScreenCheckDue()) {
             probe((int)(w * scale), (int)(h * scale), Math.max(1, (int)(2.0 * scale)));
@@ -134,16 +134,16 @@ public final class PhoneScreenTexture {
             float z = 0.03325F;
             boolean glRows = flipped && RenderQuirks.bottomRowFirst();
             float top = glRows ? 1.0F : 0.0F;
-            float bottom = glRows ? 1.0F - v1 : v1;
+            float btm = glRows ? 1.0F - v1 : v1;
             float right = u1;
             boolean shaders = Shaders.active();
             int light = shaders ? shaderLight : 15728880;
-            int color = shaders ? gray(shaderDim) : -1;
+            int col = shaders ? gray(shaderDim) : -1;
             Gpu.submit(collector, pose, shaders ? shaderType(ID) : RenderTypes.beaconBeam(ID, false), (p, vc) -> {
-                vertex(vc, p, -x, -y, z, 0.0F, bottom, light, color);
-                vertex(vc, p, x, -y, z, right, bottom, light, color);
-                vertex(vc, p, x, y, z, right, top, light, color);
-                vertex(vc, p, -x, y, z, 0.0F, top, light, color);
+                vertex(vc, p, -x, -y, z, 0.0F, btm, light, col);
+                vertex(vc, p, x, -y, z, right, btm, light, col);
+                vertex(vc, p, x, y, z, right, top, light, col);
+                vertex(vc, p, -x, y, z, 0.0F, top, light, col);
             });
         }
     }
@@ -168,8 +168,8 @@ public final class PhoneScreenTexture {
         return 0xFF000000 | c << 16 | c << 8 | c;
     }
 
-    private static void vertex(VertexConsumer vc, Pose p, float x, float y, float z, float u, float v, int light, int color) {
-        vc.addVertex(p, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0.0F, 0.0F, 1.0F);
+    private static void vertex(VertexConsumer vc, Pose p, float x, float y, float z, float u, float v, int light, int col) {
+        vc.addVertex(p, x, y, z).setColor(col).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0.0F, 0.0F, 1.0F);
     }
 
     public static void drawLook(PoseStack pose, SubmitNodeCollector collector, int light, PhoneLooks.Look look) {

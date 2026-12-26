@@ -6,7 +6,6 @@ plugins {
     id 'com.gradleup.shadow' version '9.6.1' apply false
 }
 
-// src/main is shared, version specific code is in the folders listed here
 def versions = [
     '26.3'   : [api: '0.169.0+26.3', java: 25, remap: false, src: ['main', 'mc26', 'mc26.3']],
     '26.2'   : [api: '0.161.2+26.2', java: 25, remap: false, src: ['main', 'mc26', 'glfw', 'mc26.2']],
@@ -14,7 +13,6 @@ def versions = [
     '1.21.1' : [api: '0.116.19+1.21.1', java: 21, remap: true, src: ['main', 'glfw', 'mc1.21.1'], old: true],
     '1.21.1-neoforge': [neoforge: '21.1.259', java: 21, src: ['main', 'glfw', 'mc1.21.1', 'neoforge1.21.1'], old: true],
 ]
-// For versions marked old: classes that got a new name since get the old one back, and what those versions don't have is left out
 def renames = [
     'net.minecraft.resources.Identifier': 'net.minecraft.resources.ResourceLocation',
     'net.minecraft.util.Util'           : 'net.minecraft.Util',
@@ -54,7 +52,6 @@ subprojects {
         maven { name = 'Henkelmax'; url = 'https://maven.maxhenkel.de/repository/public' }
     }
 
-    // Old versions: a file replaces the one with the same name in the folders before it
     def javaDirs = v.src.collect { new File(home, "src/${it}/java") }
     if (v.old) {
         def dirs = javaDirs
@@ -90,24 +87,12 @@ subprojects {
             compileClasspath += sourceSets.main.compileClasspath
         }
         main { compileClasspath += sourceSets.mcef.output }
-        devtest {
-            def dirs = ['devtest', "devtest-${mc}"] + (v.neoforge ? ['devtest-1.21.1-neoforge'] : [])
-            if (v.neoforge) {
-                java.exclude { it.file.path.replace('\\', '/').endsWith('/devtest/java/dev/thephonemoddev/Start.java') }
-                resources.exclude 'fabric.mod.json'
-            }
-            java.srcDirs = dirs.collect { new File(home, "src/${it}/java") }
-            resources.srcDirs = dirs.collect { new File(home, "src/${it}/resources") }
-            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
-            runtimeClasspath += sourceSets.main.runtimeClasspath
-        }
     }
 
-    configurations { prodMods; inside }
+    configurations { inside }
     dependencies {
         if (!v.neoforge) {
             minecraft "com.mojang:minecraft:${mc}"
-            prodMods "net.fabricmc.fabric-api:fabric-api:${v.api}"
         }
         if (v.neoforge) {
             bundled.findAll { !it.startsWith('jcef') }.each { n -> inside files(new File(home, "libs/${n}.jar")) }
@@ -126,22 +111,15 @@ subprojects {
 
     if (v.neoforge) {
         neoForge { version = v.neoforge }
-        // The voice chat jar is made for a newer Java than the game
         tasks.withType(JavaCompile).configureEach { javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) } }
     } else loom {
         mods {
             thephonemod { sourceSet sourceSets.main }
-            thephonemoddev { sourceSet sourceSets.devtest }
         }
         runs {
-            ['A', 'B'].each { who ->
-                register("client${who}") {
-                    client()
-                    source sourceSets.devtest
-                    runDir "../../run/${mc}/${who}"
-                    programArgs '--username', "Tester${who}", '--width', '1280', '--height', '720'
-                    vmArgs '-Dthephonemod.selftest=1', '-Xmx1536m'
-                }
+            client {
+                client()
+                runDir "../../run/${mc}"
             }
         }
     }
@@ -166,7 +144,6 @@ subprojects {
         if (v.neoforge) { destinationDirectory = layout.buildDirectory.dir('tmp/plain') }
     }
     if (v.neoforge) {
-        // Other mods can have the same libraries, so these get names of their own
         tasks.register('modJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
             from zipTree(jar.archiveFile)
             configurations = [project.configurations.inside]
@@ -175,35 +152,6 @@ subprojects {
         }
     }
 
-    processDevtestResources {
-        def m = [mixins: v.src.contains('glfw') ? '"quiet.mixins.json"' : '']
-        inputs.properties m
-        filesMatching('fabric.mod.json') { expand m }
-    }
-    tasks.register('devtestJar', Jar) {
-        archiveClassifier = 'driver'
-        destinationDirectory = layout.buildDirectory.dir(v.remap ? 'tmp/driver' : 'driver')
-        from sourceSets.devtest.output
-    }
-    if (v.remap) {
-        tasks.register('remapDevtestJar', net.fabricmc.loom.task.RemapJarTask) {
-            inputFile = devtestJar.archiveFile
-            archiveClassifier = 'driver'
-            destinationDirectory = layout.buildDirectory.dir('driver')
-        }
-    }
-
-    // Runs the built jar like a launcher would: gradlew :1.21.11:prodClient -Pwho=A uses run/1.21.11/A
-    def who = providers.gradleProperty('who').getOrElse('prod')
-    if (!v.neoforge) tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-        group = 'phone'
-        mods.setFrom(configurations.prodMods)
-        outputs.upToDateWhen { false }
-        runDir = new File(home, "run/${mc}/${who}")
-        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(v.java) }
-        jvmArgs.addAll("-Xmx${providers.gradleProperty('mem').getOrElse('1536m')}", '-Dthephonemod.selftest=1')
-        programArgs.addAll('--username', "Tester${who}", '--width', '1280', '--height', '720')
-    }
 }
 
 
@@ -217,7 +165,6 @@ sourceSets {
     relay {
         compileClasspath = files('libs/relay/relay-base.jar')
     }
-    // Nested mod, the CEF classes have to be in org.cef.browser
     browser {
         java.srcDirs = ['src/browser/java']
         resources.srcDirs = ['src/browser/resources']
@@ -241,7 +188,6 @@ tasks.named('compileBrowserJava') { options.release = 21 }
 tasks.named('compileBrowserApiJava') { options.release = 21 }
 browserJar.configure { from sourceSets.browser.output }
 
-// The relay supports Java 17+
 tasks.named('compileRelayJava') { options.release = 17 }
 
 tasks.register('relayJar', Jar) {
@@ -274,7 +220,6 @@ tasks.register('relayPlugin', Jar) {
     manifest { attributes 'paperweight-mappings-namespace': 'mojang' }
 }
 
-// gradlew release [-Pkey=path/to/the-phone-mod-release.key]
 tasks.register('release') {
     description = 'Puts the mod for every Minecraft version, the relay and, with a key, signed updates in the release folder.'
     group = 'phone'

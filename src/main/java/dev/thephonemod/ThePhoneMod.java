@@ -41,7 +41,6 @@ import dev.thephonemod.ui.PhoneUi;
 import dev.thephonemod.video.GameSounds;
 import dev.thephonemod.video.Mp4;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -76,7 +75,6 @@ public final class ThePhoneMod {
     public static volatile int lostCount;
     public static volatile int pausedCount;
     public static volatile int resumedCount;
-    private static final Runnable selfTestTick = selfTestTick();
     private static final List<Waiting> waiting = new ArrayList<>();
     private static long lastWaitingSent;
     public static volatile int onlineCount = -1;
@@ -101,7 +99,6 @@ public final class ThePhoneMod {
         Compat.registerMenuHooks();
         relay = new RelayClient(ThePhoneMod::onFrame);
         relay.start();
-        // Saves on window close and again on JVM exit, some drivers crash in between
         Runtime.getRuntime().addShutdownHook(new Thread(data::save, "The Phone Mod save"));
     }
 
@@ -164,10 +161,6 @@ public final class ThePhoneMod {
         data.tick();
         sendWaiting();
         ui.tick();
-        if (selfTestTick != null) {
-            selfTestTick.run();
-        }
-
         if (ticks % 40 == 0) {
             countSongs();
         }
@@ -208,8 +201,8 @@ public final class ThePhoneMod {
             return "Singleplayer";
         }
 
-        ServerData server = mc.getCurrentServer();
-        return server == null ? "In game" : server.ip;
+        ServerData srv = mc.getCurrentServer();
+        return srv == null ? "In game" : srv.ip;
     }
 
     private static void onFrame(Proto.Frame f) {
@@ -230,14 +223,14 @@ public final class ThePhoneMod {
                     String name = r.s();
                     long msgId = r.l();
                     long time = r.l();
-                    String text = r.s();
+                    String txt = r.s();
                     byte[] image = r.b();
                     if (data.blocked.containsKey(from)) {
                         return;
                     }
 
-                    String photo = receivedPhoto(msgId, image, text);
-                    Minecraft.getInstance().execute(() -> onText(from, from, name, msgId, time, text, photo));
+                    String photo = receivedPhoto(msgId, image, txt);
+                    Minecraft.getInstance().execute(() -> onText(from, from, name, msgId, time, txt, photo));
                     break;
                 }
                 case 73:
@@ -247,19 +240,19 @@ public final class ThePhoneMod {
                     calls.onRemoteVideo(r.l(), r.u(), r.b());
                     break;
                 case 79: {
-                    UUID group = r.u();
+                    UUID grp = r.u();
                     UUID from = r.u();
                     String name = r.s();
                     long msgId = r.l();
-                    long time = r.l();
+                    long tm = r.l();
                     String text = r.s();
-                    byte[] image = r.b();
+                    byte[] img = r.b();
                     if (data.blocked.containsKey(from)) {
                         return;
                     }
 
-                    String photo = receivedPhoto(msgId, image, text);
-                    Minecraft.getInstance().execute(() -> onText(group, from, name, msgId, time, text, photo));
+                    String photo = receivedPhoto(msgId, img, text);
+                    Minecraft.getInstance().execute(() -> onText(grp, from, name, msgId, tm, text, photo));
                     break;
                 }
                 case 85:
@@ -293,13 +286,13 @@ public final class ThePhoneMod {
         }
     }
 
-    private static void onHistory(byte type, Proto.Reader r) throws IOException {
+    private static void onHistory(byte typ, Proto.Reader r) throws IOException {
         PhoneData.Message m = new PhoneData.Message();
         UUID from = null;
         String name = "";
         UUID thread;
         byte[] image;
-        switch (type) {
+        switch (typ) {
             case 68:
                 from = thread = r.u();
                 name = r.s();
@@ -319,10 +312,10 @@ public final class ThePhoneMod {
                 break;
             case 84:
                 long id = r.l();
-                long time = r.l();
-                String text = r.s();
+                long tm = r.l();
+                String str = r.s();
                 Minecraft.getInstance().execute(() -> {
-                    if (onAnnouncement(id, time, text, true)) {
+                    if (onAnnouncement(id, tm, str, true)) {
                         historyAdded++;
                     }
                 });
@@ -378,17 +371,17 @@ public final class ThePhoneMod {
         }
     }
 
-    private static String receivedPhoto(long msgId, byte[] image, String text) {
-        if (image.length == 0) {
+    private static String receivedPhoto(long msgId, byte[] img, String text) {
+        if (img.length == 0) {
             return "";
         }
 
-        if (Rich.video(text) != null && Mp4.looksLikeMp4(image)) {
-            return ChatVideos.saveReceived(image);
+        if (Rich.video(text) != null && Mp4.looksLikeMp4(img)) {
+            return ChatVideos.saveReceived(img);
         }
 
         try {
-            return Photos.saveReceived(msgId, image);
+            return Photos.saveReceived(msgId, img);
         } catch (Exception e) {
             LOG.warn("Ignored a received photo: {}", e.getMessage());
             return "";
@@ -668,7 +661,7 @@ public final class ThePhoneMod {
                     UUID id = r.u();
                     String name = r.s();
                     boolean online = r.z();
-                    String status = r.s();
+                    String stat = r.s();
                     int presence = r.more() ? r.i() : 0;
                     PhoneData.Contact cx = data.contacts.get(id);
                     if (cx != null) {
@@ -678,7 +671,7 @@ public final class ThePhoneMod {
                                 .post(
                                     Notifications.Kind.ONLINE,
                                     cx.shown() + " is online",
-                                    status.isEmpty() ? "Tap Messages to say hi" : "Playing on " + status,
+                                    stat.isEmpty() ? "Tap Messages to say hi" : "Playing on " + stat,
                                     "online:" + id
                                 );
                         }
@@ -689,7 +682,7 @@ public final class ThePhoneMod {
                         }
 
                         cx.online = online;
-                        cx.status = status;
+                        cx.status = stat;
                     }
                     break;
                 }
@@ -717,17 +710,17 @@ public final class ThePhoneMod {
                 }
                 case 80: {
                     long id = r.l();
-                    UUID group = r.u();
-                    calls.onIncoming(id, r.u(), r.s(), r.z(), group);
+                    UUID grp = r.u();
+                    calls.onIncoming(id, r.u(), r.s(), r.z(), grp);
                     break;
                 }
                 case 81: {
                     PhoneData.Group g = data.groups.get(r.u());
                     long id = r.l();
-                    boolean video = r.z();
+                    boolean vid = r.z();
                     if (g != null) {
                         g.activeCall = id;
-                        g.activeCallVideo = video;
+                        g.activeCallVideo = vid;
                     }
                     break;
                 }
@@ -742,13 +735,13 @@ public final class ThePhoneMod {
                 }
                 case 83: {
                     PhoneData.Message m = data.findOutgoing(r.l());
-                    String reason = r.s();
+                    String why = r.s();
                     if (m != null) {
                         m.state = 3;
                         data.markDirty();
                     }
 
-                    ui.toast(reason);
+                    ui.toast(why);
                     break;
                 }
                 case 84: {
@@ -757,11 +750,11 @@ public final class ThePhoneMod {
                 }
                 case 86: {
                     long relayTime = r.l();
-                    int count = r.i();
+                    int cnt = r.i();
                     Photos.async(() -> Minecraft.getInstance().execute(() -> {
                         data.lastSync = relayTime;
                         data.markDirty();
-                        LOG.info("The Phone Mod: history sync done: {} stored on the relay, {} new on this computer", count, historyAdded);
+                        LOG.info("The Phone Mod: history sync done: {} stored on the relay, {} new on this computer", cnt, historyAdded);
                         lastHistoryAdded = historyAdded;
                         if (historyAdded > 0) {
                             ui.toast("Loaded " + historyAdded + " message" + (historyAdded == 1 ? "" : "s") + " from your other devices");
@@ -866,9 +859,9 @@ public final class ThePhoneMod {
                     UUID st = r.u();
                     int kind = r.i();
                     long id = r.l();
-                    UUID target = r.u();
+                    UUID dest = r.u();
                     String tx = r.s();
-                    Minecraft.getInstance().execute(() -> Mitch.onEvent(st, kind, id, target, tx));
+                    Minecraft.getInstance().execute(() -> Mitch.onEvent(st, kind, id, dest, tx));
                     break;
                 }
                 case 115: {
@@ -934,25 +927,8 @@ public final class ThePhoneMod {
         }
     }
 
-    public static void debugTextWithAttachment(UUID thread, UUID from, String name, String text, byte[] attachment) {
-        long id = System.nanoTime();
-        long time = System.currentTimeMillis();
-        Photos.async(() -> {
-            String photo = receivedPhoto(id, attachment, text);
-            Minecraft.getInstance().execute(() -> onText(thread, from, name, id, time, text, photo));
-        });
-    }
-
-    public static void debugText(UUID thread, UUID from, String name, String text) {
-        onText(thread, from, name, System.nanoTime(), System.currentTimeMillis(), text, "");
-    }
-
-    public static void debugPhotoText(UUID thread, UUID from, String name, String text, String photo) {
-        onText(thread, from, name, System.nanoTime(), System.currentTimeMillis(), text, photo);
-    }
-
-    private static void onText(UUID thread, UUID from, String name, long msgId, long time, String text, String photo) {
-        boolean group = !thread.equals(from);
+    private static void onText(UUID th, UUID from, String name, long msgId, long tm, String str, String photo) {
+        boolean group = !th.equals(from);
         if (!data.blocked.containsKey(from)) {
             if (!group) {
                 data.remember(from, name);
@@ -963,33 +939,33 @@ public final class ThePhoneMod {
             m.outgoing = false;
             m.from = from;
             m.fromName = name;
-            m.time = time;
-            m.text = text;
+            m.time = tm;
+            m.text = str;
             m.photo = photo;
             m.state = 1;
-            if (data.add(thread, m)) {
-                List<PhoneData.Message> list = data.thread(thread);
+            if (data.add(th, m)) {
+                List<PhoneData.Message> list = data.thread(th);
 
                 while (list.size() > 5000) {
                     list.remove(0);
                 }
 
-                boolean muted = Config.isMuted(thread);
-                if (!ui.isViewingThread(thread)) {
-                    data.unread.merge(thread, 1, Integer::sum);
+                boolean muted = Config.isMuted(th);
+                if (!ui.isViewingThread(th)) {
+                    data.unread.merge(th, 1, Integer::sum);
                     if (muted) {
                         return;
                     }
 
                     boolean isPhoto = !photo.isEmpty();
-                    String shown = Rich.preview(text);
-                    String body = Rich.video(text) != null ? "Sent a video" : (isPhoto ? (shown.isEmpty() ? "Sent a photo" : "Photo: " + shown) : shown);
+                    String shown = Rich.preview(str);
+                    String bdy = Rich.video(str) != null ? "Sent a video" : (isPhoto ? (shown.isEmpty() ? "Sent a photo" : "Photo: " + shown) : shown);
                     ui.notifications
                         .post(
                             isPhoto ? Notifications.Kind.PHOTO : Notifications.Kind.MESSAGE,
-                            data.nameOf(thread),
-                            group ? name + ": " + body : body,
-                            "msg:" + thread
+                            data.nameOf(th),
+                            group ? name + ": " + bdy : bdy,
+                            "msg:" + th
                         );
                 }
 
@@ -1019,11 +995,11 @@ public final class ThePhoneMod {
         }
     }
 
-    private static void onContact(UUID id, String name, int state, boolean online, String status) {
+    private static void onContact(UUID id, String name, int st, boolean online, String status) {
         data.remember(id, name);
         PhoneData.Contact c = data.contacts.get(id);
         int before = c == null ? 0 : c.state;
-        if (state == 0) {
+        if (st == 0) {
             if (c != null) {
                 data.contacts.remove(id);
                 data.markDirty();
@@ -1036,21 +1012,21 @@ public final class ThePhoneMod {
             }
 
             c.name = name;
-            c.state = state;
+            c.state = st;
             c.online = online;
             c.status = status;
             data.markDirty();
-            if (state != before && !Moving.quiet()) {
-                if (state == 2) {
+            if (st != before && !Moving.quiet()) {
+                if (st == 2) {
                     ui.notifications.post(Notifications.Kind.REQUEST, name + " added you", "Add them back in Contacts", "contact:" + id);
-                } else if (state == 3 && before == 1) {
+                } else if (st == 3 && before == 1) {
                     ui.notifications.post(Notifications.Kind.REQUEST, name + " added you back", "You're now contacts", "contact:" + id);
                 }
             }
         }
     }
 
-    private static boolean onAnnouncement(long id, long time, String text, boolean quiet) {
+    private static boolean onAnnouncement(long id, long tm, String txt, boolean quiet) {
         for (PhoneData.Message m : data.thread(PhoneData.ANNOUNCEMENTS)) {
             if (m.id == id) {
                 return false;
@@ -1059,8 +1035,8 @@ public final class ThePhoneMod {
 
         PhoneData.Message m = new PhoneData.Message();
         m.id = id;
-        m.time = time;
-        m.text = text;
+        m.time = tm;
+        m.text = txt;
         m.fromName = "Announcement";
         m.state = 1;
         data.add(PhoneData.ANNOUNCEMENTS, m);
@@ -1072,7 +1048,7 @@ public final class ThePhoneMod {
             data.unread.merge(PhoneData.ANNOUNCEMENTS, 1, Integer::sum);
         }
 
-        ui.notifications.post(Notifications.Kind.ANNOUNCEMENT, "Announcement", text, "announce:" + id);
+        ui.notifications.post(Notifications.Kind.ANNOUNCEMENT, "Announcement", txt, "announce:" + id);
         playRing();
         return true;
     }
@@ -1179,26 +1155,6 @@ public final class ThePhoneMod {
         }
     }
 
-    private static Runnable selfTestTick() {
-        if (System.getProperty("thephonemod.selftest") == null) {
-            return null;
-        }
-
-        try {
-            Method m = Class.forName("dev.thephonemod.selftest.SelfTest").getMethod("tick");
-            m.setAccessible(true);
-            return () -> {
-                try {
-                    m.invoke(null);
-                } catch (ReflectiveOperationException ex) {
-                    LOG.warn("The Phone Mod self-test failed", ex);
-                }
-            };
-        } catch (ReflectiveOperationException e) {
-            return null;
-        }
-    }
-
     public static void onRelayLost() {
         lostCount++;
         calls.onRelayLost();
@@ -1225,26 +1181,26 @@ public final class ThePhoneMod {
         }
     }
 
-    public static void sendText(UUID to, String text, String photo) {
+    public static void sendText(UUID to, String txt, String photo) {
         PhoneData.Message m = new PhoneData.Message();
         m.id = ThreadLocalRandom.current().nextLong();
         m.outgoing = true;
         m.time = System.currentTimeMillis();
-        m.text = text;
+        m.text = txt;
         m.photo = photo == null ? "" : photo;
         m.state = 0;
-        boolean video = ChatVideos.isVideoFile(m.photo);
+        boolean vid = ChatVideos.isVideoFile(m.photo);
         boolean online = relay.online();
         if (!online) {
             String why = noService();
-            ui.toast(why + (video ? " - the video will be sent when you're back online" : " - it will be sent when you're back online"));
+            ui.toast(why + (vid ? " - the video will be sent when you're back online" : " - it will be sent when you're back online"));
         }
 
-        boolean control = data.applyControl(to, Compat.myId(), text);
+        boolean control = data.applyControl(to, Compat.myId(), txt);
         if (!control) {
             data.thread(to).add(m);
             dev.thephonemod.games.Rewards.count("texts");
-            if (!m.photo.isEmpty() && !video) {
+            if (!m.photo.isEmpty() && !vid) {
                 dev.thephonemod.games.Rewards.count("photo_texts");
             }
         }
@@ -1255,22 +1211,6 @@ public final class ThePhoneMod {
         } else {
             waiting.add(new Waiting(to, m, control));
         }
-    }
-
-    public static int waitingVideoCount() {
-        int n = 0;
-
-        for (Waiting w : waiting) {
-            if (ChatVideos.isVideoFile(w.m().photo)) {
-                n++;
-            }
-        }
-
-        return n;
-    }
-
-    public static int waitingCount() {
-        return waiting.size();
     }
 
     public static boolean isWaiting(PhoneData.Message m) {
@@ -1297,14 +1237,14 @@ public final class ThePhoneMod {
     }
 
     private static void transmit(UUID to, PhoneData.Message m) {
-        String text = m.text;
-        boolean group = data.isGroup(to);
-        byte type = (byte)(group ? 17 : 3);
+        String txt = m.text;
+        boolean grp = data.isGroup(to);
+        byte typ = (byte)(grp ? 17 : 3);
         if (ChatVideos.isVideoFile(m.photo)) {
             Photos.async(() -> {
                 try {
                     byte[] mp4 = ChatVideos.forSending(m.photo);
-                    relay.send(type, Proto.w().u(to).l(m.id).s(text).b(mp4).done());
+                    relay.send(typ, Proto.w().u(to).l(m.id).s(txt).b(mp4).done());
                 } catch (Exception e) {
                     LOG.warn("Could not send video", e);
                     Minecraft.getInstance().execute(() -> {
@@ -1314,12 +1254,12 @@ public final class ThePhoneMod {
                 }
             });
         } else if (m.photo.isEmpty()) {
-            relay.send(type, Proto.w().u(to).l(m.id).s(text).b(null).done());
+            relay.send(typ, Proto.w().u(to).l(m.id).s(txt).b(null).done());
         } else {
             Photos.async(() -> {
                 try {
                     byte[] jpeg = Photos.forSending(m.photo);
-                    relay.send(type, Proto.w().u(to).l(m.id).s(text).b(jpeg).done());
+                    relay.send(typ, Proto.w().u(to).l(m.id).s(txt).b(jpeg).done());
                 } catch (Exception e) {
                     LOG.warn("Could not send photo", e);
                     Minecraft.getInstance().execute(() -> {
@@ -1352,9 +1292,9 @@ public final class ThePhoneMod {
         }
     }
 
-    public static void leaveGroup(UUID group) {
+    public static void leaveGroup(UUID grp) {
         if (relay.online()) {
-            relay.send((byte)15, Proto.w().u(group).done());
+            relay.send((byte)15, Proto.w().u(grp).done());
         }
     }
 

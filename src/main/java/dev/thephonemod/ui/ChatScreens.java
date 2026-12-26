@@ -21,8 +21,6 @@ import dev.thephonemod.net.Directory;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -51,7 +49,6 @@ abstract class ChatScreens extends CallScreens {
     ChatVideos.Player chatVideo;
     UUID chatVideoThread;
     private PhoneData.Message chatVideoMsg;
-    final Map<Long, int[]> debugBubbles = new HashMap<>();
     int pinAt;
     static final List<String> REACTIONS = List.of(":heart:", ":thumbsup:", ":joy:", ":wow:", ":sad:", ":fire:");
     private String gifTyped = "";
@@ -89,59 +86,6 @@ abstract class ChatScreens extends CallScreens {
                 }
             }
         }
-    }
-
-    public void debugReplyTo(int fromEnd) {
-        List<PhoneData.Message> t = ThePhoneMod.data.thread(this.chatPeer);
-        PhoneData.Message m = t.get(t.size() - 1 - fromEnd);
-        this.startReply(m, m.outgoing ? "yourself" : ThePhoneMod.data.nameOf(this.chatPeer));
-    }
-
-    public void debugType(String s) {
-        this.chatField.set(s);
-        this.focused = this.chatField;
-    }
-
-    public void debugSend() {
-        this.sendChat();
-    }
-
-    public void debugEmojiPanel(boolean on) {
-        this.emojiOpen = on;
-        this.emojiScroll = 0;
-    }
-
-    public void debugInsertEmoji(String n) {
-        this.insertEmoji(n);
-    }
-
-    public void debugEmojiAdd(String photo, String name) {
-        this.emojiPhoto = photo;
-        this.emojiNameField.set(name);
-        this.go(PhoneUiBase.App.EMOJI_ADD);
-    }
-
-    public void debugUploadEmoji() {
-        this.uploadEmoji();
-    }
-
-    public void debugBlogPhoto(String photo) {
-        this.blogPhoto = photo;
-    }
-
-    public void debugNickname(String n) {
-        this.nickField.set(n);
-        this.saveNickname();
-    }
-
-    public void debugFocusChat(boolean on) {
-        this.focused = on ? this.chatField : null;
-    }
-
-    public void debugNewGroup(String name, Collection<UUID> members) {
-        this.go(PhoneUiBase.App.NEW_GROUP);
-        this.groupNameField.set(name);
-        this.groupPicks.addAll(members);
     }
 
     void sendChat() {
@@ -242,40 +186,40 @@ abstract class ChatScreens extends CallScreens {
             this.iconButton(g, Icons.PLUS, this.sx + this.sw - 9, this.sy + 22, 10, 0xFF2F7CF6, () -> this.go(PhoneUiBase.App.CONTACTS));
         }
 
-        List<UUID> order = ThePhoneMod.data.threadOrder();
+        List<UUID> ord = ThePhoneMod.data.threadOrder();
 
         for (UUID gid : ThePhoneMod.data.groups.keySet()) {
-            if (!order.contains(gid)) {
-                order.add(gid);
+            if (!ord.contains(gid)) {
+                ord.add(gid);
             }
         }
 
-        int bottom = this.sy + this.sh - 10;
-        if (order.isEmpty()) {
+        int yEnd = this.sy + this.sh - 10;
+        if (ord.isEmpty()) {
             this.centered(g, "No messages yet", this.sx + this.sw / 2, top + 30, 0xFF9A9AA4);
             this.centeredScaled(g, "Tap + to text a friend,", this.sx + this.sw / 2, top + 44, 0.75F, 0xFF5E5E68);
             this.centeredScaled(g, "or the people icon for a group", this.sx + this.sw / 2, top + 52, 0.75F, 0xFF5E5E68);
         } else {
             int rowH = 26;
-            this.scroll = Math.min(this.scroll, Math.max(0, order.size() * rowH - (bottom - top)));
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
+            this.scroll = Math.min(this.scroll, Math.max(0, ord.size() * rowH - (yEnd - top)));
+            g.scissor(this.sx, top, this.sx + this.sw, yEnd);
             int y = top - this.scroll;
 
-            for (UUID id : order) {
-                if (y + rowH > top && y < bottom) {
+            for (UUID id : ord) {
+                if (y + rowH > top && y < yEnd) {
                     List<PhoneData.Message> msgs = ThePhoneMod.data.threads.get(id);
                     PhoneData.Message last = msgs != null && !msgs.isEmpty() ? msgs.get(msgs.size() - 1) : null;
                     String name = ThePhoneMod.data.nameOf(id);
-                    boolean group = ThePhoneMod.data.isGroup(id);
+                    boolean grp = ThePhoneMod.data.isGroup(id);
                     int unread = ThePhoneMod.data.unread.getOrDefault(id, 0);
                     this.threadAvatar(g, id, this.sx + 14, y + 13, 9);
                     this.fitText(g, (unread > 0 ? "§l" : "") + name, this.sx + 27, y + 4, this.sw - 60, -1);
                     String preview;
                     if (last == null) {
-                        preview = group ? ThePhoneMod.data.groups.get(id).members.size() + " members - say hi!" : "";
+                        preview = grp ? ThePhoneMod.data.groups.get(id).members.size() + " members - say hi!" : "";
                     } else {
                         String body = Rich.video(last.text) != null ? "Video" : (last.photo.isEmpty() ? Rich.preview(last.text) : "Photo");
-                        String who = last.outgoing ? "You: " : (group && !last.fromName.isEmpty() ? PhoneData.nick(last.from, last.fromName) + ": " : "");
+                        String who = last.outgoing ? "You: " : (grp && !last.fromName.isEmpty() ? PhoneData.nick(last.from, last.fromName) + ": " : "");
                         preview = who + body;
                     }
 
@@ -285,7 +229,7 @@ abstract class ChatScreens extends CallScreens {
                         g.textScaled(t, this.sx + this.sw - 6 - this.font().width(t) * 0.75F, y + 5, 0.75F, 0xFF9A9AA4);
                     }
 
-                    if (group && ThePhoneMod.data.groups.get(id).activeCall != 0L) {
+                    if (grp && ThePhoneMod.data.groups.get(id).activeCall != 0L) {
                         Icons.centered(g, Icons.PHONE, this.sx + this.sw - 9, y + 17, 7.0F, 0xFF34C759);
                     } else if (Config.isMuted(id)) {
                         Icons.centered(g, Icons.SPEAKER_OFF, this.sx + this.sw - 9, y + 17, 7.0F, unread > 0 ? 0xFFD0D0D8 : 0xFF9A9AA4);
@@ -295,8 +239,8 @@ abstract class ChatScreens extends CallScreens {
 
                     g.fill(this.sx + 27, y + rowH - 1, this.sx + this.sw, y + rowH, 0xFF2A2A32);
                     if (y >= top) {
-                        this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, bottom), () -> this.openChat(id));
-                        this.hitButton(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, bottom), 1, () -> this.openMenu(id, false));
+                        this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, yEnd), () -> this.openChat(id));
+                        this.hitButton(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, yEnd), 1, () -> this.openMenu(id, false));
                     }
                 }
 
@@ -328,12 +272,12 @@ abstract class ChatScreens extends CallScreens {
             this.hit(this.sx, y, this.sx + 14, y + 20, this::goBack);
             this.threadAvatar(g, this.chatPeer, this.sx + 21, y + 10, 7);
             boolean announcements = PhoneData.ANNOUNCEMENTS.equals(this.chatPeer);
-            int textW = this.sw - 32 - (announcements ? 4 : 30);
-            this.fitText(g, name, this.sx + 31, y + 2, textW, -1);
-            String status;
+            int txtW = this.sw - 32 - (announcements ? 4 : 30);
+            this.fitText(g, name, this.sx + 31, y + 2, txtW, -1);
+            String stat;
             boolean good;
             if (announcements) {
-                status = "From the relay";
+                stat = "From the relay";
                 good = false;
             } else if (grp != null) {
                 int on = 0;
@@ -345,17 +289,17 @@ abstract class ChatScreens extends CallScreens {
                     }
                 }
 
-                status = grp.members.size() + " members" + (on > 0 ? " · " + on + " on" : "");
+                stat = grp.members.size() + " members" + (on > 0 ? " · " + on + " on" : "");
                 good = on > 0;
                 this.hit(this.sx + 14, y, this.sx + this.sw - 32, y + 20, () -> this.go(PhoneUiBase.App.GROUP_INFO));
             } else {
-                status = c != null && c.mutual() ? c.presenceText() : "@" + name;
+                stat = c != null && c.mutual() ? c.presenceText() : "@" + name;
                 good = c != null && c.mutual() && c.online;
                 UUID peer = this.chatPeer;
                 this.hit(this.sx + 14, y, this.sx + this.sw - 32, y + 20, () -> this.openPerson(peer));
             }
 
-            g.textScaled(this.ellipsize(status, (int)(textW / 0.75F)), this.sx + 31, y + 12, 0.75F, good ? 0xFF34C759 : 0xFF9A9AA4);
+            g.textScaled(this.ellipsize(stat, (int)(txtW / 0.75F)), this.sx + 31, y + 12, 0.75F, good ? 0xFF34C759 : 0xFF9A9AA4);
             if (!announcements) {
                 if (grp != null) {
                     this.iconButton(g, Icons.PHONE, this.sx + this.sw - 23, y + 10, 10, 0xFF2F7CF6, () -> this.startGroupCall(grp, false));
@@ -370,15 +314,15 @@ abstract class ChatScreens extends CallScreens {
             g.fill(this.sx, y + 20, this.sx + this.sw, y + 21, 0xFF2A2A32);
             int top = y + 21;
             if (grp == null && !announcements && (c == null || !c.mutual())) {
-                int state = c == null ? 0 : c.state;
-                String msg = state == 2 ? name + " added you" : (state != 1 && state != -1 ? "Not in your contacts" : "Contact request sent");
+                int st = c == null ? 0 : c.state;
+                String msg = st == 2 ? name + " added you" : (st != 1 && st != -1 ? "Not in your contacts" : "Contact request sent");
                 g.fill(this.sx, top, this.sx + this.sw, top + 16, 0xFF1C1C26);
                 g.textScaled(this.ellipsize(msg, (int)((this.sw - 56) / 0.75F)), this.sx + 6, top + 5, 0.75F, 0xFFB4A9FF);
-                if (state == 2 || state == 0) {
+                if (st == 2 || st == 0) {
                     UUID who = this.chatPeer;
-                    this.button(g, this.sx + this.sw - 46, top + 2, 42, 12, state == 2 ? "Add back" : "Add", 0xFF2F7CF6, -1, () -> {
+                    this.button(g, this.sx + this.sw - 46, top + 2, 42, 12, st == 2 ? "Add back" : "Add", 0xFF2F7CF6, -1, () -> {
                         ThePhoneMod.addContact(who);
-                        this.toast(state == 2 ? "You're now contacts" : "Request sent");
+                        this.toast(st == 2 ? "You're now contacts" : "Request sent");
                     });
                 }
 
@@ -408,8 +352,8 @@ abstract class ChatScreens extends CallScreens {
                 long pid = ids.get(n - 1 - k);
                 g.fill(this.sx, top, this.sx + this.sw, top + 14, 0xFF1C2230);
                 g.fill(this.sx, top, this.sx + 2, top + 14, 0xFFFFD60A);
-                String label = "Pinned" + (n > 1 ? " " + (k + 1) + "/" + n : "");
-                g.textScaled(label, this.sx + 5, top + 1.5F, 0.55F, 0xFFFFD60A);
+                String lbl = "Pinned" + (n > 1 ? " " + (k + 1) + "/" + n : "");
+                g.textScaled(lbl, this.sx + 5, top + 1.5F, 0.55F, 0xFFFFD60A);
                 String snip = pinned.get(pid);
 
                 for (PhoneData.Message pm : ThePhoneMod.data.thread(this.chatPeer)) {
@@ -431,13 +375,12 @@ abstract class ChatScreens extends CallScreens {
             }
 
             int panelH = announcements ? 0 : (this.emojiOpen ? 78 : 0) + (this.replyTo != null ? 14 : 0);
-            int bottom = inputY - 3 - panelH;
+            int btm = inputY - 3 - panelH;
             int maxBubble = (int)(this.sw * 0.72F);
             List<PhoneData.Message> msgs = ThePhoneMod.data.thread(this.chatPeer);
-            this.debugBubbles.clear();
             ThePhoneMod.data.unread.remove(this.chatPeer);
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int cursor = bottom - 2 + this.scroll;
+            g.scissor(this.sx, top, this.sx + this.sw, btm);
+            int cursor = btm - 2 + this.scroll;
             int lastOutgoing = -1;
 
             for (int i = msgs.size() - 1; i >= 0; i--) {
@@ -462,7 +405,7 @@ abstract class ChatScreens extends CallScreens {
                     };
                     cursor -= 8;
                     contentHeight += 8;
-                    if (cursor < bottom) {
+                    if (cursor < btm) {
                         g.textScaled(s, this.sx + this.sw - 6 - this.font().width(s) * 0.75F, cursor + 1, 0.75F, m.state == 3 ? 0xFFFF3B30 : 0xFF9A9AA4);
                     }
                 }
@@ -474,23 +417,23 @@ abstract class ChatScreens extends CallScreens {
                 Images.LiveTexture tex = null;
                 Rich.Reply reply = Rich.reply(m.text);
                 String gifUrl = Rich.gif(m.text);
-                String body = Rich.rest(m.text);
+                String bdy = Rich.rest(m.text);
                 if (!m.outgoing) {
-                    body = clean(body);
+                    bdy = clean(bdy);
                 }
 
                 Gifs.Anim anim = gifUrl != null ? Gifs.anim(gifUrl) : null;
-                Rich.Video video = Rich.video(m.text);
-                Rich.Shared shared = anim == null && video == null ? Rich.shared(m.text) : null;
-                String link = anim == null && shared == null && video == null ? Rich.link(m.text) : null;
-                List<List<RichText.Piece>> lines = List.of();
+                Rich.Video vid = Rich.video(m.text);
+                Rich.Shared shared = anim == null && vid == null ? Rich.shared(m.text) : null;
+                String link = anim == null && shared == null && vid == null ? Rich.link(m.text) : null;
+                List<List<RichText.Piece>> lns = List.of();
                 boolean fwd = Rich.forwarded(m.text);
                 int replyH = reply != null ? 21 : (fwd ? 9 : 0);
                 Map<UUID, String> rx = ThePhoneMod.data.reactions.get(m.id);
                 int rxH = rx != null && !rx.isEmpty() ? 12 : 0;
                 int bh;
                 int bw;
-                if (video != null) {
+                if (vid != null) {
                     bw = Math.max(40, maxBubble * 2 / 3);
                     bh = (bw - 4) * 256 / 144 + 4 + replyH;
                 } else if (shared != null) {
@@ -503,15 +446,15 @@ abstract class ChatScreens extends CallScreens {
                     tex = Photos.texture(m.photo, 160);
                     bw = maxBubble;
                     bh = (tex == null ? bw * 9 / 16 : Math.min(bw * 2, bw * tex.height / Math.max(1, tex.width))) + replyH;
-                    if (!body.isEmpty()) {
-                        lines = RichText.wrap(body, maxBubble - 10);
-                        bh += lines.size() * 10 + 4;
+                    if (!bdy.isEmpty()) {
+                        lns = RichText.wrap(bdy, maxBubble - 10);
+                        bh += lns.size() * 10 + 4;
                     }
                 } else {
-                    lines = RichText.wrap(body, maxBubble - 10);
+                    lns = RichText.wrap(bdy, maxBubble - 10);
                     int w = 0;
 
-                    for (List<RichText.Piece> l : lines) {
+                    for (List<RichText.Piece> l : lns) {
                         w = Math.max(w, RichText.width(l));
                     }
 
@@ -524,24 +467,23 @@ abstract class ChatScreens extends CallScreens {
                     }
 
                     bw = w + 10;
-                    bh = lines.size() * 10 + 5 + replyH;
+                    bh = lns.size() * 10 + 5 + replyH;
                 }
 
                 cursor -= rxH;
                 contentHeight += rxH;
                 if (rxH > 0) {
-                    this.drawReactions(g, m, rx, m.outgoing, this.sx, this.sx + this.sw, cursor + 1, top, bottom);
+                    this.drawReactions(g, m, rx, m.outgoing, this.sx, this.sx + this.sw, cursor + 1, top, btm);
                 }
 
                 cursor -= bh;
                 contentHeight += bh + 3;
                 int bx = m.outgoing ? this.sx + this.sw - 5 - bw : this.sx + 5;
-                if (cursor < bottom && cursor + bh > top) {
+                if (cursor < btm && cursor + bh > top) {
                     roundRect(g, bx, cursor, bw, bh, 6, m.outgoing ? 0xFF2F7CF6 : 0xFF2C2C33);
-                    this.debugBubbles.put(m.id, new int[]{bx, Math.max(cursor, top), bx + bw, Math.min(cursor + bh, bottom)});
                     if (!announcements) {
                         PhoneData.Group g2 = grp;
-                        this.hitButton(bx, Math.max(cursor, top), bx + bw, Math.min(cursor + bh, bottom), 1, () -> this.openMessageMenu(m, g2));
+                        this.hitButton(bx, Math.max(cursor, top), bx + bw, Math.min(cursor + bh, btm), 1, () -> this.openMessageMenu(m, g2));
                     }
 
                     int ty = cursor + 3;
@@ -556,13 +498,13 @@ abstract class ChatScreens extends CallScreens {
                         g.textScaled(this.ellipsize(reply.name(), (int)((bw - 14) / 0.7F)), bx + 7, cursor + 4.5F, 0.7F, m.outgoing ? 0xFFE0E8FF : 0xFF8AB4FF);
                         String snip = m.outgoing ? reply.snippet() : clean(reply.snippet());
                         g.textScaled(this.ellipsize(snip, (int)((bw - 14) / 0.7F)), bx + 7, cursor + 12, 0.7F, 0xFFD0D0D8);
-                        long target = reply.id();
-                        this.hitButton(bx + 4, Math.max(cursor + 3, top), bx + bw - 4, Math.min(cursor + 19, bottom), 0, () -> this.jumpTo(msgs, target));
+                        long tgt = reply.id();
+                        this.hitButton(bx + 4, Math.max(cursor + 3, top), bx + bw - 4, Math.min(cursor + 19, btm), 0, () -> this.jumpTo(msgs, tgt));
                         ty += replyH;
                     }
 
-                    if (video != null) {
-                        this.drawVideoBubble(g, m, video, bx, cursor + replyH, bw, bh - replyH, top, bottom);
+                    if (vid != null) {
+                        this.drawVideoBubble(g, m, vid, bx, cursor + replyH, bw, bh - replyH, top, btm);
                     }
 
                     if (shared != null) {
@@ -584,17 +526,17 @@ abstract class ChatScreens extends CallScreens {
                         }
 
                         g.textScaled(shared.label().toUpperCase(Locale.ROOT), bx + 5, cy + 2, 0.55F, m.outgoing ? 0xFFD6E4FF : 0xFF9A9AA4);
-                        String title = m.outgoing ? shared.title() : clean(shared.title());
-                        g.textScaled(this.ellipsize(title, (int)((bw - 10) / 0.7F)), bx + 5, cy + 9, 0.7F, -1);
+                        String heading = m.outgoing ? shared.title() : clean(shared.title());
+                        g.textScaled(this.ellipsize(heading, (int)((bw - 10) / 0.7F)), bx + 5, cy + 9, 0.7F, -1);
                         String sub = m.outgoing ? shared.subtitle() : clean(shared.subtitle());
                         g.textScaled(this.ellipsize(sub, (int)((bw - 10) / 0.55F)), bx + 5, cy + 17, 0.55F, m.outgoing ? 0xFFD6E4FF : 0xFF9A9AA4);
                         Rich.Shared open = shared;
-                        this.hitButton(bx, Math.max(cursor + replyH, top), bx + bw, Math.min(cursor + bh, bottom), 0, () -> this.openShared(open));
+                        this.hitButton(bx, Math.max(cursor + replyH, top), bx + bw, Math.min(cursor + bh, btm), 0, () -> this.openShared(open));
                     }
 
                     if (link != null) {
                         String url = link;
-                        this.hitButton(bx, Math.max(cursor + replyH, top), bx + bw, Math.min(cursor + bh, bottom), 0, () -> this.openLink(url));
+                        this.hitButton(bx, Math.max(cursor + replyH, top), bx + bw, Math.min(cursor + bh, btm), 0, () -> this.openLink(url));
                     }
 
                     if (anim != null) {
@@ -610,9 +552,9 @@ abstract class ChatScreens extends CallScreens {
                         g.textScaled("GIF", bx + bw - 19, gy + gh - 7.5F, 0.75F, -1);
                     }
 
-                    if (!m.photo.isEmpty() && video == null && !ChatVideos.isVideoFile(m.photo)) {
+                    if (!m.photo.isEmpty() && vid == null && !ChatVideos.isVideoFile(m.photo)) {
                         cursor += replyH;
-                        int ih = bh - replyH - (body.isEmpty() ? 0 : lines.size() * 10 + 4);
+                        int ih = bh - replyH - (bdy.isEmpty() ? 0 : lns.size() * 10 + 4);
                         if (tex != null) {
                             g.image(tex.id, bx + 2, cursor + 2, bw - 4, ih - 4, 0, 0, tex.width, tex.height, tex.width, tex.height);
                         } else {
@@ -620,7 +562,7 @@ abstract class ChatScreens extends CallScreens {
                         }
 
                         String photo = m.photo;
-                        this.hitButton(bx, Math.max(cursor, top), bx + bw, Math.min(cursor + ih, bottom), 0, () -> {
+                        this.hitButton(bx, Math.max(cursor, top), bx + bw, Math.min(cursor + ih, btm), 0, () -> {
                             this.viewing = photo;
                             this.go(PhoneUiBase.App.PHOTO);
                             this.photoFull = true;
@@ -630,7 +572,7 @@ abstract class ChatScreens extends CallScreens {
                         cursor -= replyH;
                     }
 
-                    for (List<RichText.Piece> l : lines) {
+                    for (List<RichText.Piece> l : lns) {
                         RichText.draw(g, l, bx + 5, ty, 1.0F, -1);
                         ty += 10;
                     }
@@ -638,7 +580,7 @@ abstract class ChatScreens extends CallScreens {
 
                 if (showSender) {
                     int nameY = cursor - 8;
-                    if (nameY < bottom && nameY + 8 > top) {
+                    if (nameY < btm && nameY + 8 > top) {
                         g.textScaled(
                             this.ellipsize(PhoneData.nick(m.from, m.fromName), (int)((this.sw - 20) / 0.75F)),
                             bx + 4,
@@ -658,9 +600,9 @@ abstract class ChatScreens extends CallScreens {
                 }
             }
 
-            this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (bottom - top) + 4));
+            this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (btm - top) + 4));
             if (msgs.isEmpty()) {
-                this.centered(g, grp != null ? "Say hi to the group!" : "Say hi!", this.sx + this.sw / 2, (top + bottom) / 2, 0xFF9A9AA4);
+                this.centered(g, grp != null ? "Say hi to the group!" : "Say hi!", this.sx + this.sw / 2, (top + btm) / 2, 0xFF9A9AA4);
             }
 
             g.endScissor();
@@ -719,7 +661,7 @@ abstract class ChatScreens extends CallScreens {
         }
     }
 
-    private void drawVideoBubble(Gfx g, PhoneData.Message m, Rich.Video video, int bx, int y, int bw, int h, int top, int bottom) {
+    private void drawVideoBubble(Gfx g, PhoneData.Message m, Rich.Video video, int bx, int y, int bw, int h, int top, int bot) {
         int vx = bx + 2;
         int vy = y + 2;
         int vw = bw - 4;
@@ -744,7 +686,7 @@ abstract class ChatScreens extends CallScreens {
         Icons.centered(g, Icons.VIDEO, vx + 8, vy + vh - 7, 5.0F, -1);
         g.textScaled(len, vx + 12, vy + vh - 9.5F, 0.6F, -1);
         if (have) {
-            this.hitButton(bx, Math.max(y, top), bx + bw, Math.min(y + h, bottom), 0, () -> this.openChatVideo(m));
+            this.hitButton(bx, Math.max(y, top), bx + bw, Math.min(y + h, bot), 0, () -> this.openChatVideo(m));
         }
     }
 
@@ -848,70 +790,17 @@ abstract class ChatScreens extends CallScreens {
         );
     }
 
-    public void debugCloseChatVideo() {
-        this.closeChatVideo();
-    }
-
-    public String debugChatVideo() {
-        ChatVideos.Player p = this.chatVideo;
-        return p == null
-            ? null
-            : (p.failed ? "failed" : (p.frames == null ? "loading" : p.frames.size() + " frames, sound " + (p.sound != null) + ", paused " + p.paused));
-    }
-
-    public int[] debugBubble(long id) {
-        return this.debugBubbles.get(id);
-    }
-
-    public String debugMenu() {
-        if (this.popup == null) {
-            return null;
-        }
-
-        StringBuilder b = new StringBuilder(this.popupTitle + (this.popupReacts != null ? " [reactions]" : "") + ":");
-
-        for (PhoneUiBase.PopItem p : this.popup) {
-            b.append(' ').append(p.label()).append(',');
-        }
-
-        return b.toString();
-    }
-
-    public void debugMenuReact(String emoji) {
-        if (this.popupReact != null) {
-            this.popupReact.accept(emoji);
-        }
-
-        this.popup = null;
-    }
-
-    public void debugMenuChoose(String label) {
-        List<PhoneUiBase.PopItem> items = this.popup;
-        this.popup = null;
-        if (items != null) {
-            for (PhoneUiBase.PopItem p : items) {
-                if (p.label().equals(label)) {
-                    p.action().run();
-                }
-            }
-        }
-    }
-
-    public void debugOpenChatWith(UUID peer) {
-        this.openChat(peer);
-    }
-
     void openMessageMenu(PhoneData.Message m, PhoneData.Group grp) {
-        UUID thread = this.chatPeer;
-        UUID author = m.outgoing ? null : (m.from != null ? m.from : this.chatPeer);
-        String shownName = m.outgoing ? "yourself" : (grp != null ? PhoneData.nick(m.from, m.fromName) : ThePhoneMod.data.nameOf(author));
+        UUID th = this.chatPeer;
+        UUID by = m.outgoing ? null : (m.from != null ? m.from : this.chatPeer);
+        String shownName = m.outgoing ? "yourself" : (grp != null ? PhoneData.nick(m.from, m.fromName) : ThePhoneMod.data.nameOf(by));
         List<PhoneUiBase.PopItem> items = new ArrayList<>();
         items.add(new PhoneUiBase.PopItem("Reply", -1, () -> this.startReply(m, shownName)));
         items.add(new PhoneUiBase.PopItem("Forward", -1, () -> this.forward(m)));
-        boolean pinnedNow = ThePhoneMod.data.pinsOf(thread).containsKey(m.id);
+        boolean pinnedNow = ThePhoneMod.data.pinsOf(th).containsKey(m.id);
         String quoted = !m.photo.isEmpty() && Rich.rest(m.text).isEmpty() ? "Photo" : m.text;
         items.add(new PhoneUiBase.PopItem(pinnedNow ? "Unpin" : "Pin", -1, () -> {
-            ThePhoneMod.sendText(thread, Rich.pinText(m.id, !pinnedNow, Rich.rest(quoted)), null);
+            ThePhoneMod.sendText(th, Rich.pinText(m.id, !pinnedNow, Rich.rest(quoted)), null);
             this.toast(pinnedNow ? "Unpinned" : "Pinned for everyone in this chat");
         }));
         String words = Rich.preview(Rich.rest(m.text));
@@ -933,20 +822,20 @@ abstract class ChatScreens extends CallScreens {
             String txt = m.text.isEmpty() ? "(a photo)" : (isVideo ? "(a video)" : m.text);
             int kind = grp != null ? 2 : 1;
             long mid = m.id;
-            items.add(new PhoneUiBase.PopItem("Report message", 0xFFFF3B30, () -> this.openReport(kind, mid, author, who, txt)));
+            items.add(new PhoneUiBase.PopItem("Report message", 0xFFFF3B30, () -> this.openReport(kind, mid, by, who, txt)));
         }
 
-        this.openPopup(m.outgoing ? "Your message" : ThePhoneMod.data.nameOf(author), items);
+        this.openPopup(m.outgoing ? "Your message" : ThePhoneMod.data.nameOf(by), items);
         Map<UUID, String> rx = ThePhoneMod.data.reactions.get(m.id);
         this.popupMine = rx == null ? null : rx.get(Compat.myId());
         this.popupReacts = REACTIONS;
-        this.popupReact = e -> this.react(thread, m, e);
+        this.popupReact = e -> this.react(th, m, e);
     }
 
-    void react(UUID thread, PhoneData.Message m, String emoji) {
+    void react(UUID th, PhoneData.Message m, String emoji) {
         Map<UUID, String> rx = ThePhoneMod.data.reactions.get(m.id);
         String mine = rx == null ? null : rx.get(Compat.myId());
-        ThePhoneMod.sendText(thread, Rich.reactionText(m.id, emoji.equals(mine) ? "" : emoji), null);
+        ThePhoneMod.sendText(th, Rich.reactionText(m.id, emoji.equals(mine) ? "" : emoji), null);
     }
 
     void forward(PhoneData.Message m) {
@@ -957,7 +846,7 @@ abstract class ChatScreens extends CallScreens {
         this.go(PhoneUiBase.App.MESSAGES);
     }
 
-    private void drawReactions(Gfx g, PhoneData.Message m, Map<UUID, String> rx, boolean right, int left, int rightEdge, int y, int top, int bottom) {
+    private void drawReactions(Gfx g, PhoneData.Message m, Map<UUID, String> rx, boolean right, int left, int rightEdge, int y, int top, int bot) {
         LinkedHashMap<String, Integer> counts = new LinkedHashMap<>();
 
         for (String e : rx.values()) {
@@ -965,15 +854,15 @@ abstract class ChatScreens extends CallScreens {
         }
 
         String mine = rx.get(Compat.myId());
-        int total = 0;
+        int tot = 0;
 
         for (Entry<String, Integer> e : counts.entrySet()) {
-            total += 14 + (e.getValue() > 1 ? this.font().width(String.valueOf(e.getValue())) * 6 / 10 + 2 : 0) + 2;
+            tot += 14 + (e.getValue() > 1 ? this.font().width(String.valueOf(e.getValue())) * 6 / 10 + 2 : 0) + 2;
         }
 
-        int x = right ? rightEdge - 6 - total : left + 6;
-        if (y + 10 >= top && y <= bottom) {
-            UUID thread = this.chatPeer;
+        int x = right ? rightEdge - 6 - tot : left + 6;
+        if (y + 10 >= top && y <= bot) {
+            UUID th = this.chatPeer;
 
             for (Entry<String, Integer> e : counts.entrySet()) {
                 int w = 14 + (e.getValue() > 1 ? this.font().width(String.valueOf(e.getValue())) * 6 / 10 + 2 : 0);
@@ -991,7 +880,7 @@ abstract class ChatScreens extends CallScreens {
                 }
 
                 String emoji = e.getKey();
-                this.hitButton(x, Math.max(y, top), x + w, Math.min(y + 10, bottom), 0, () -> this.react(thread, m, emoji));
+                this.hitButton(x, Math.max(y, top), x + w, Math.min(y + 10, bot), 0, () -> this.react(th, m, emoji));
                 x += w + 2;
             }
         }
@@ -1011,12 +900,12 @@ abstract class ChatScreens extends CallScreens {
     void drawEmojiPanel(Gfx g, int y, int h) {
         g.fill(this.sx, y, this.sx + this.sw, y + h, 0xFF17171C);
         g.fill(this.sx, y, this.sx + this.sw, y + 1, 0xFF2A2A32);
-        List<String> items = new ArrayList<>();
+        List<String> itms = new ArrayList<>();
         List<String> heads = new ArrayList<>();
         int cell = 13;
         int cols = Math.max(1, (this.sw - 12) / cell);
         if (!Config.recentEmoji.isEmpty()) {
-            section(items, heads, "Recent", Config.recentEmoji, cols);
+            section(itms, heads, "Recent", Config.recentEmoji, cols);
         }
 
         List<String> mine = new ArrayList<>();
@@ -1026,20 +915,20 @@ abstract class ChatScreens extends CallScreens {
         }
 
         mine.add("+");
-        section(items, heads, "Yours (custom)", mine, cols);
-        section(items, heads, "Emoji", new ArrayList<>(Emoji.ALL.keySet()), cols);
-        int rows = items.size() / cols;
+        section(itms, heads, "Yours (custom)", mine, cols);
+        section(itms, heads, "Emoji", new ArrayList<>(Emoji.ALL.keySet()), cols);
+        int rows = itms.size() / cols;
         int maxScroll = Math.max(0, rows * cell - (h - 4));
         this.emojiScroll = Math.max(0, Math.min(this.emojiScroll, maxScroll));
         g.scissor(this.sx, y + 1, this.sx + this.sw, y + h);
 
-        for (int i = 0; i < items.size(); i++) {
+        for (int i = 0; i < itms.size(); i++) {
             int r = i / cols;
             int c = i % cols;
             int cx = this.sx + 4 + c * cell;
             int cy = y + 3 + r * cell - this.emojiScroll;
             if (cy + cell >= y && cy <= y + h) {
-                String it = items.get(i);
+                String it = itms.get(i);
                 if (!it.isEmpty()) {
                     if (it.startsWith("#")) {
                         g.textScaled(it.substring(1), cx, cy + 3, 0.7F, 0xFF9A9AA4);
@@ -1088,17 +977,17 @@ abstract class ChatScreens extends CallScreens {
         this.emojiPanelY2 = y + h;
     }
 
-    private static void section(List<String> items, List<String> heads, String title, List<String> add, int cols) {
-        items.add("#" + title);
+    private static void section(List<String> itms, List<String> heads, String title, List<String> add, int cols) {
+        itms.add("#" + title);
 
         for (int i = 1; i < cols; i++) {
-            items.add("");
+            itms.add("");
         }
 
-        items.addAll(add);
+        itms.addAll(add);
 
-        while (items.size() % cols != 0) {
-            items.add("");
+        while (itms.size() % cols != 0) {
+            itms.add("");
         }
 
         heads.add(title);
@@ -1119,7 +1008,7 @@ abstract class ChatScreens extends CallScreens {
         }
 
         top += 22;
-        int bottom = this.sy + this.sh - 20;
+        int yEnd = this.sy + this.sh - 20;
         List<Gifs.Result> res = Gifs.results;
         if (res.isEmpty()) {
             String st = Gifs.status.isEmpty() ? "Search for a GIF to send" : Gifs.status;
@@ -1133,8 +1022,8 @@ abstract class ChatScreens extends CallScreens {
 
         int colW = (this.sw - 12) / 2;
         int[] colY = new int[]{top - this.scroll, top - this.scroll};
-        int content = 0;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        int stuff = 0;
+        g.scissor(this.sx, top, this.sx + this.sw, yEnd);
 
         for (Gifs.Result r : res) {
             int c = colY[0] <= colY[1] ? 0 : 1;
@@ -1142,8 +1031,8 @@ abstract class ChatScreens extends CallScreens {
             int y = colY[c];
             int h = Math.max(20, Math.min(colW * 2, colW * r.height() / Math.max(1, r.width())));
             colY[c] += h + 4;
-            content = Math.max(content, colY[c] + this.scroll - top);
-            if (y + h >= top && y <= bottom) {
+            stuff = Math.max(stuff, colY[c] + this.scroll - top);
+            if (y + h >= top && y <= yEnd) {
                 Gifs.Anim a = Gifs.anim(r.preview());
                 g.fill(x, y, x + colW, y + h, 0xFF26262C);
                 if (a.prepare()) {
@@ -1152,7 +1041,7 @@ abstract class ChatScreens extends CallScreens {
                     this.centeredScaled(g, "?", x + colW / 2, y + h / 2 - 3, 0.75F, 0xFF5E5E68);
                 }
 
-                this.hit(x, Math.max(y, top), x + colW, Math.min(y + h, bottom), () -> {
+                this.hit(x, Math.max(y, top), x + colW, Math.min(y + h, yEnd), () -> {
                     if (this.chatPeer != null) {
                         this.sendBody(Rich.gifText(r.send()));
                         this.goBack();
@@ -1162,8 +1051,8 @@ abstract class ChatScreens extends CallScreens {
         }
 
         g.endScissor();
-        this.scroll = Math.max(0, Math.min(this.scroll, content - (bottom - top)));
-        this.centeredScaled(g, "Powered by KLIPY", this.sx + this.sw / 2, bottom + 3, 0.7F, 0xFF5E5E68);
+        this.scroll = Math.max(0, Math.min(this.scroll, stuff - (yEnd - top)));
+        this.centeredScaled(g, "Powered by KLIPY", this.sx + this.sw / 2, yEnd + 3, 0.7F, 0xFF5E5E68);
     }
 
     void searchGifs() {
@@ -1229,14 +1118,6 @@ abstract class ChatScreens extends CallScreens {
         }
     }
 
-    public void debugOpenPlayers() {
-        this.openPlayers();
-    }
-
-    public void debugPlayerSearch(String s) {
-        this.playerSearch.set(s);
-    }
-
     void openPlayers() {
         this.playerSearch.set("");
         this.playerSearchSent = this.playerTyped = "";
@@ -1262,24 +1143,24 @@ abstract class ChatScreens extends CallScreens {
         }
 
         top += 22;
-        int bottom = this.sy + this.sh - 10;
-        List<Directory.Player> list = Directory.players;
+        int bot = this.sy + this.sh - 10;
+        List<Directory.Player> lst = Directory.players;
         String note = !Directory.supported
             ? "This relay doesn't have a player list yet"
-            : (Directory.loading && list.isEmpty() ? "Loading..." : (list.isEmpty() ? (typed.isEmpty() ? "Nobody else here yet" : "Nobody called that") : null));
+            : (Directory.loading && lst.isEmpty() ? "Loading..." : (lst.isEmpty() ? (typed.isEmpty() ? "Nobody else here yet" : "Nobody called that") : null));
         g.textScaled(Directory.matching + (typed.isEmpty() ? " players" : " found"), this.sx + 6, top, 0.6F, 0xFF9A9AA4);
         top += 8;
         if (note != null) {
             this.centeredScaled(g, note, this.sx + this.sw / 2, top + 20, 0.75F, 0xFF9A9AA4);
         } else {
             int rowH = 20;
-            this.scroll = Math.min(this.scroll, Math.max(0, list.size() * rowH - (bottom - top)));
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int firstHit = this.hits.size();
+            this.scroll = Math.min(this.scroll, Math.max(0, lst.size() * rowH - (bot - top)));
+            g.scissor(this.sx, top, this.sx + this.sw, bot);
+            int fh = this.hits.size();
             int y = top - this.scroll;
 
-            for (Directory.Player p : list) {
-                if (y + rowH > top && y < bottom) {
+            for (Directory.Player p : lst) {
+                if (y + rowH > top && y < bot) {
                     this.avatar(g, p.id(), p.name(), this.sx + 13, y + 10, 7);
                     PhoneData.Contact c = ThePhoneMod.data.contacts.get(p.id());
                     String tag = c == null ? "" : (c.mutual() ? "Contact" : (c.state == 2 ? "Added you" : "Requested"));
@@ -1291,7 +1172,7 @@ abstract class ChatScreens extends CallScreens {
 
                     UUID id = p.id();
                     String name = p.name();
-                    this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, bottom), () -> {
+                    this.hit(this.sx, Math.max(y, top), this.sx + this.sw, Math.min(y + rowH, bot), () -> {
                         ThePhoneMod.data.remember(id, name);
                         this.openPerson(id);
                     });
@@ -1300,9 +1181,9 @@ abstract class ChatScreens extends CallScreens {
                 y += rowH;
             }
 
-            this.clipHits(firstHit, top, bottom);
+            this.clipHits(fh, top, bot);
             g.endScissor();
-            if (list.size() * rowH - this.scroll < bottom - top + rowH * 5) {
+            if (lst.size() * rowH - this.scroll < bot - top + rowH * 5) {
                 Directory.more();
             }
         }
@@ -1326,7 +1207,7 @@ abstract class ChatScreens extends CallScreens {
             }
         }
 
-        int bottom = this.sy + this.sh - 10;
+        int bot = this.sy + this.sh - 10;
         List<PhoneData.Contact> requests = picking ? List.of() : ThePhoneMod.data.requests();
         List<PhoneData.Contact> mutual = ThePhoneMod.data.sortedContacts();
         List<PhoneData.Contact> waiting = picking ? List.of() : ThePhoneMod.data.pending();
@@ -1335,14 +1216,14 @@ abstract class ChatScreens extends CallScreens {
             int headH = 12;
             Map<UUID, String> blockedList = picking ? Map.of() : ThePhoneMod.data.blocked;
             long favCount = mutual.stream().filter(c -> Config.isFavorite(c.id)).count();
-            int total = (requests.isEmpty() ? 0 : headH + requests.size() * rowH)
+            int sum = (requests.isEmpty() ? 0 : headH + requests.size() * rowH)
                 + (mutual.isEmpty() ? 0 : headH + mutual.size() * rowH)
                 + (favCount > 0L ? headH : 0)
                 + (waiting.isEmpty() ? 0 : headH + waiting.size() * 20)
                 + (blockedList.isEmpty() ? 0 : headH + blockedList.size() * 20);
-            this.scroll = Math.min(this.scroll, Math.max(0, total - (bottom - top)));
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int firstHit = this.hits.size();
+            this.scroll = Math.min(this.scroll, Math.max(0, sum - (bot - top)));
+            g.scissor(this.sx, top, this.sx + this.sw, bot);
+            int fh = this.hits.size();
             int y = top - this.scroll;
             if (!requests.isEmpty()) {
                 g.textScaled("REQUESTS (" + requests.size() + ")", this.sx + 6, y + 3, 0.75F, 0xFFB4A9FF);
@@ -1413,10 +1294,10 @@ abstract class ChatScreens extends CallScreens {
                         circle(g, this.sx + 20, y + 19, 3, c.presenceColor());
                     }
 
-                    int textW = this.sw - 27 - (picking ? 6 : 46);
-                    this.fitText(g, c.shown(), this.sx + 27, y + 4, textW, -1);
+                    int tw = this.sw - 27 - (picking ? 6 : 46);
+                    this.fitText(g, c.shown(), this.sx + 27, y + 4, tw, -1);
                     String sub = c.presenceText();
-                    g.textScaled(this.ellipsize(sub, (int)(textW / 0.75F)), this.sx + 27, y + 15, 0.75F, c.online ? c.presenceColor() : 0xFF9A9AA4);
+                    g.textScaled(this.ellipsize(sub, (int)(tw / 0.75F)), this.sx + 27, y + 15, 0.75F, c.online ? c.presenceColor() : 0xFF9A9AA4);
                     if (!picking) {
                         int cy = y + rowH / 2;
                         int bx = this.sx + this.sw - 38;
@@ -1482,8 +1363,8 @@ abstract class ChatScreens extends CallScreens {
             }
 
             g.endScissor();
-            int listTop = top;
-            this.clipHits(firstHit, listTop, bottom);
+            int listY = top;
+            this.clipHits(fh, listY, bot);
         } else {
             this.centered(g, "No contacts", this.sx + this.sw / 2, top + 20, 0xFF9A9AA4);
             int ty = top + 36;
@@ -1499,22 +1380,22 @@ abstract class ChatScreens extends CallScreens {
         int top = this.header(g, "New group", true);
         this.field(g, this.groupNameField, this.sx + 5, top + 4, this.sw - 10, 14, "Group name");
         g.textScaled("ADD FRIENDS (" + this.groupPicks.size() + " picked)", this.sx + 6, top + 23, 0.75F, 0xFF9A9AA4);
-        int listTop = top + 32;
+        int listY = top + 32;
         int bottom = this.sy + this.sh - 32;
         List<PhoneData.Contact> list = ThePhoneMod.data.sortedContacts();
         if (list.isEmpty()) {
             for (String l : this.wrap("Add friends in Contacts first - they need The Phone Mod too.", this.sw - 16)) {
-                this.centeredScaled(g, l, this.sx + this.sw / 2, listTop + 10, 0.75F, 0xFF5E5E68);
-                listTop += 9;
+                this.centeredScaled(g, l, this.sx + this.sw / 2, listY + 10, 0.75F, 0xFF5E5E68);
+                listY += 9;
             }
         } else {
             int rowH = 20;
-            this.scroll = Math.min(this.scroll, Math.max(0, list.size() * rowH - (bottom - listTop)));
-            g.scissor(this.sx, listTop, this.sx + this.sw, bottom);
-            int y = listTop - this.scroll;
+            this.scroll = Math.min(this.scroll, Math.max(0, list.size() * rowH - (bottom - listY)));
+            g.scissor(this.sx, listY, this.sx + this.sw, bottom);
+            int y = listY - this.scroll;
 
             for (PhoneData.Contact c : list) {
-                if (y + rowH > listTop && y < bottom) {
+                if (y + rowH > listY && y < bottom) {
                     boolean picked = this.groupPicks.contains(c.id);
                     this.avatar(g, c.id, c.shown(), this.sx + 13, y + 10, 7);
                     g.text(this.ellipsize(c.shown(), this.sw - 50), this.sx + 25, y + 6, -1);
@@ -1527,7 +1408,7 @@ abstract class ChatScreens extends CallScreens {
                         circle(g, bx, y + 10, 5, 0xFF0F0F13);
                     }
 
-                    this.hit(this.sx, Math.max(y, listTop), this.sx + this.sw, Math.min(y + rowH, bottom), () -> {
+                    this.hit(this.sx, Math.max(y, listY), this.sx + this.sw, Math.min(y + rowH, bottom), () -> {
                         if (!this.groupPicks.remove(c.id) && this.groupPicks.size() < 15) {
                             this.groupPicks.add(c.id);
                         }
@@ -1552,9 +1433,9 @@ abstract class ChatScreens extends CallScreens {
             this.goBack();
         } else {
             int top = this.header(g, grp.name, true);
-            int bottom = this.sy + this.sh - 10;
-            g.scissor(this.sx, top, this.sx + this.sw, bottom);
-            int firstHit = this.hits.size();
+            int yEnd = this.sy + this.sh - 10;
+            g.scissor(this.sx, top, this.sx + this.sw, yEnd);
+            int hit0 = this.hits.size();
             int y = top + 5 - this.scroll;
             this.field(g, this.groupNameField, this.sx + 5, y, this.sw - 26, 14, "Group name");
             boolean changed = !this.groupNameField.get().trim().equals(grp.name) && !this.groupNameField.get().isBlank();
@@ -1573,8 +1454,8 @@ abstract class ChatScreens extends CallScreens {
                     circle(g, this.sx + 18, y + 14, 2, c.presenceColor());
                 }
 
-                String label = memberName + (id.equals(me) ? " (you)" : "") + (id.equals(grp.owner) ? " - owner" : "");
-                g.text(this.ellipsize(label, this.sw - 30), this.sx + 25, y + 2, -1);
+                String lab = memberName + (id.equals(me) ? " (you)" : "") + (id.equals(grp.owner) ? " - owner" : "");
+                g.text(this.ellipsize(lab, this.sw - 30), this.sx + 25, y + 2, -1);
                 String sub = id.equals(me) ? "" : (c == null ? "Not in your contacts" : c.presenceText());
                 g.textScaled(
                     this.ellipsize(sub, (int)((this.sw - 30) / 0.75F)), this.sx + 25, y + 11, 0.75F, c != null && c.online ? c.presenceColor() : 0xFF9A9AA4
@@ -1637,9 +1518,9 @@ abstract class ChatScreens extends CallScreens {
             );
             y += 20;
             g.endScissor();
-            int contentHeight = y + this.scroll - top;
-            this.scroll = Math.min(this.scroll, Math.max(0, contentHeight - (bottom - top)));
-            this.clipHits(firstHit, top, bottom);
+            int contentH = y + this.scroll - top;
+            this.scroll = Math.min(this.scroll, Math.max(0, contentH - (yEnd - top)));
+            this.clipHits(hit0, top, yEnd);
         }
     }
 
@@ -1859,10 +1740,6 @@ abstract class ChatScreens extends CallScreens {
         });
     }
 
-    public void debugPerson(UUID id) {
-        this.openPerson(id);
-    }
-
     private void openMenu(UUID id, boolean fromContacts) {
         this.menuFor = id;
         this.menuFromContacts = fromContacts;
@@ -1873,32 +1750,32 @@ abstract class ChatScreens extends CallScreens {
     void drawMenu(Gfx g) {
         UUID id = this.menuFor;
         if (id != null) {
-            boolean group = ThePhoneMod.data.isGroup(id);
-            if (group && !ThePhoneMod.data.groups.containsKey(id)) {
+            boolean grp = ThePhoneMod.data.isGroup(id);
+            if (grp && !ThePhoneMod.data.groups.containsKey(id)) {
                 this.menuFor = null;
             } else {
                 boolean announcements = PhoneData.ANNOUNCEMENTS.equals(id);
                 boolean muted = Config.isMuted(id);
                 String name = ThePhoneMod.data.nameOf(id);
-                List<MenuItem> items = new ArrayList<>();
+                List<MenuItem> itms = new ArrayList<>();
                 if (!this.menuFromContacts) {
-                    items.add(new MenuItem("Open chat", Icons.MESSAGE, -1, () -> this.openChat(id)));
+                    itms.add(new MenuItem("Open chat", Icons.MESSAGE, -1, () -> this.openChat(id)));
                 }
 
-                if (group) {
-                    items.add(new MenuItem("Group info", Icons.GROUP, -1, () -> {
+                if (grp) {
+                    itms.add(new MenuItem("Group info", Icons.GROUP, -1, () -> {
                         this.chatPeer = id;
                         this.go(PhoneUiBase.App.GROUP_INFO);
                     }));
                 } else if (!announcements) {
-                    items.add(new MenuItem("View profile", Icons.PERSON, -1, () -> this.openPerson(id)));
+                    itms.add(new MenuItem("View profile", Icons.PERSON, -1, () -> this.openPerson(id)));
                 }
 
                 if (this.menuFromContacts) {
-                    items.add(new MenuItem("Message", Icons.MESSAGE, -1, () -> this.openChat(id)));
+                    itms.add(new MenuItem("Message", Icons.MESSAGE, -1, () -> this.openChat(id)));
                 }
 
-                items.add(new MenuItem(muted ? "Unmute" : "Mute", muted ? Icons.SPEAKER : Icons.SPEAKER_OFF, -1, () -> {
+                itms.add(new MenuItem(muted ? "Unmute" : "Mute", muted ? Icons.SPEAKER : Icons.SPEAKER_OFF, -1, () -> {
                     if (!Config.setMuted(id, !muted)) {
                         this.toast("You've muted too many chats");
                     } else {
@@ -1909,7 +1786,7 @@ abstract class ChatScreens extends CallScreens {
                 if (this.menuFromContacts) {
                     PhoneData.Contact c = ThePhoneMod.data.contacts.get(id);
                     if (c != null) {
-                        items.add(new MenuItem("Remove contact", Icons.MINUS, 0xFFFF3B30, () -> {
+                        itms.add(new MenuItem("Remove contact", Icons.MINUS, 0xFFFF3B30, () -> {
                             ThePhoneMod.removeContact(id);
                             this.toast("Removed " + c.shown());
                         }));
@@ -1918,7 +1795,7 @@ abstract class ChatScreens extends CallScreens {
 
                 int rowH = 15;
                 int w = 86;
-                int h = 13 + items.size() * rowH + 3;
+                int h = 13 + itms.size() * rowH + 3;
                 int x = Math.max(this.sx + 2, Math.min(this.menuX, this.sx + this.sw - w - 2));
                 int y = Math.max(this.sy + 14, Math.min(this.menuY, this.sy + this.sh - h - 10));
                 this.hits.add(new PhoneUiBase.Hit(-10000, -10000, 10000, 10000, -1, () -> this.menuFor = null));
@@ -1927,7 +1804,7 @@ abstract class ChatScreens extends CallScreens {
                 this.fitText(g, "§l" + name, x + 6, y + 3, w - 12, 0xFF9A9AA4);
                 int iy = y + 13;
 
-                for (MenuItem it : items) {
+                for (MenuItem it : itms) {
                     boolean hover = this.lastMouseX >= x
                         && this.lastMouseX < x + w
                         && this.lastMouseY >= iy
@@ -1949,23 +1826,6 @@ abstract class ChatScreens extends CallScreens {
                 }
             }
         }
-    }
-
-    public void debugMenu(UUID id, boolean fromContacts, int x, int y) {
-        this.clickX = x;
-        this.clickY = y;
-        this.openMenu(id, fromContacts);
-    }
-
-    public void debugMenuClick(int index) {
-        int n = 0;
-
-        for (int i = this.hits.size() - 1; i >= 0 && this.hits.get(i).x1() > -10000; i--) {
-            n++;
-        }
-
-        List<PhoneUiBase.Hit> items = this.hits.subList(this.hits.size() - n, this.hits.size());
-        items.get(index).action().run();
     }
 
     private record MenuItem(String label, String[] icon, int color, Runnable action) {

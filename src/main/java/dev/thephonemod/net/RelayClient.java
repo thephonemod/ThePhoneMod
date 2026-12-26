@@ -67,17 +67,10 @@ public final class RelayClient {
     private volatile int late;
     private final LineDelay outgoing = new LineDelay();
     private final LineDelay incoming = new LineDelay();
-    // Longest silence during a call before the connection counts as dead. An answer to a ping comes every few seconds
     private static final long CALL_SILENCE_MS = 18000L;
 
     public String reconnectingText() {
         return this.restartAnnounced ? "Relay restarting, reconnecting..." : "Reconnecting...";
-    }
-
-    public int heldCount() {
-        synchronized (this.writeLock) {
-            return this.held.size();
-        }
     }
 
     public void releaseHeld(boolean send) {
@@ -199,7 +192,6 @@ public final class RelayClient {
         }
     }
 
-    // Newer relays answer a ping with when it was sent and when it came in, which tells which way is slow
     private void onPong(Proto.Reader r) throws IOException {
         if (r.more()) {
             long sent = r.l();
@@ -213,9 +205,9 @@ public final class RelayClient {
         }
     }
 
-    private static byte[] typed(byte type, byte[] payload) {
+    private static byte[] typed(byte typ, byte[] payload) {
         byte[] f = new byte[payload.length + 1];
-        f[0] = type;
+        f[0] = typ;
         System.arraycopy(payload, 0, f, 1, payload.length);
         return f;
     }
@@ -422,7 +414,6 @@ public final class RelayClient {
         s.connect(new InetSocketAddress(host, port), 8000);
         s.setTcpNoDelay(true);
         s.setSoTimeout(90000);
-        // Keep the send buffer small, voice gets stuck behind video otherwise
         s.setSendBufferSize(131072);
         this.outgoing.reset();
         this.incoming.reset();
@@ -460,14 +451,9 @@ public final class RelayClient {
                 } else {
                     String trusted = Config.relayKeys.get(key);
                     if (trusted == null) {
-                        if (localAddress(s.getInetAddress()) && System.getProperty("thephonemod.selftest") != null) {
-                            Config.relayKeys.put(key, fp);
-                            Config.save();
-                        } else {
-                            this.pendingKeyName = key;
-                            this.pendingFingerprint = fp;
-                            throw new NewRelay();
-                        }
+                        this.pendingKeyName = key;
+                        this.pendingFingerprint = fp;
+                        throw new NewRelay();
                     } else {
                         if (!trusted.equals(fp)) {
                             ThePhoneMod.LOG.warn("The Phone Mod: relay {} presented key {} but we trust {}; refusing to connect", new Object[]{key, fp, trusted});

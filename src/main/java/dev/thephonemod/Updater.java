@@ -35,7 +35,6 @@ public final class Updater {
     private static boolean swapArmed;
     private static Runnable pendingSwap;
     public static volatile boolean answered;
-    // Keeps these updates apart from older phones' on the relay
     private static final String CHANNEL = "-thephonemod";
     private static String announced = "";
 
@@ -68,15 +67,15 @@ public final class Updater {
         return b != null && offeredSize > 0L ? (int)Math.min(100L, b.size() * 100 / offeredSize) : 0;
     }
 
-    private static boolean signed(String channel, String version, byte[] sha, byte[] sig) {
-        return Proto.Secure.verifyRelease(Proto.Secure.unhex(Proto.RELEASE_KEY), channel, version, sha, sig);
+    private static boolean signed(String chan, String version, byte[] sha, byte[] sig) {
+        return Proto.Secure.verifyRelease(Proto.Secure.unhex(Proto.RELEASE_KEY), chan, version, sha, sig);
     }
 
     public static void init() {
         Path mods = modsDir();
         if (Files.isDirectory(mods)) {
-            try (Stream<Path> files = Files.list(mods)) {
-                for (Path p : (Iterable<Path>)files::iterator) {
+            try (Stream<Path> fileList = Files.list(mods)) {
+                for (Path p : (Iterable<Path>)fileList::iterator) {
                     String n = p.getFileName().toString();
                     if (n.startsWith("the-phone-mod-")) {
                         if (n.endsWith(".jar.new.tmp") || n.endsWith(".jar.new.sig.tmp") || n.endsWith(".jar.old")) {
@@ -129,12 +128,6 @@ public final class Updater {
         }
     }
 
-    public static void debugReset() {
-        wanted = false;
-        state = State.IDLE;
-        offered = "";
-    }
-
     static boolean shouldDownload() {
         return state == State.AVAILABLE && (Config.autoUpdate || wanted);
     }
@@ -153,44 +146,44 @@ public final class Updater {
         }
     }
 
-    private static void onOffer(String version, String mc, long size, byte[] sha, byte[] sig) {
+    private static void onOffer(String ver, String mc, long size, byte[] sha, byte[] sig) {
         if (state != State.DOWNLOADING && state != State.READY) {
-            if (version.isEmpty()) {
+            if (ver.isEmpty()) {
                 state = State.IDLE;
                 offered = "";
                 answered = true;
-            } else if (!Proto.validVersion(version)
+            } else if (!Proto.validVersion(ver)
                 || !mc.equals(channel())
-                || Proto.compareVersions(version, modVersion()) <= 0
+                || Proto.compareVersions(ver, modVersion()) <= 0
                 || size <= 0L
                 || size > 67108864L
                 || sha.length != 32) {
                 answered = true;
-            } else if (!signed(mc, version, sha, sig)) {
-                ThePhoneMod.LOG.warn("The Phone Mod: the relay offered version {} that isn't signed with a release key; ignoring it", version);
+            } else if (!signed(mc, ver, sha, sig)) {
+                ThePhoneMod.LOG.warn("The Phone Mod: the relay offered version {} that isn't signed with a release key; ignoring it", ver);
                 answered = true;
             } else {
-                offered = version;
+                offered = ver;
                 offeredMc = mc;
                 offeredSize = size;
                 offeredSha = sha;
                 offeredSig = sig;
                 state = State.AVAILABLE;
-                ThePhoneMod.LOG.info("The Phone Mod {} is available", version);
+                ThePhoneMod.LOG.info("The Phone Mod {} is available", ver);
                 if (shouldDownload()) {
                     startDownload();
                 } else {
                     answered = true;
-                    announce(version, "The Phone Mod " + version + " is out", "Settings, then About, to install it");
+                    announce(ver, "The Phone Mod " + ver + " is out", "Settings, then About, to install it");
                 }
             }
         }
     }
 
-    private static void announce(String version, String title, String body) {
-        if (!announced.equals(title)) {
-            announced = title;
-            Minecraft.getInstance().execute(() -> ThePhoneMod.ui().notifications.post(dev.thephonemod.ui.Notifications.Kind.SYSTEM, title, body, "update:" + version));
+    private static void announce(String ver, String ttl, String body) {
+        if (!announced.equals(ttl)) {
+            announced = ttl;
+            Minecraft.getInstance().execute(() -> ThePhoneMod.ui().notifications.post(dev.thephonemod.ui.Notifications.Kind.SYSTEM, ttl, body, "update:" + ver));
         }
     }
 
@@ -266,7 +259,7 @@ public final class Updater {
         }
     }
 
-    static void verify(byte[] jar, String version, String mc, byte[] sha, byte[] sig) throws IOException {
+    static void verify(byte[] jar, String ver, String mc, byte[] sha, byte[] sig) throws IOException {
         if (jar.length != offeredSize && offeredSize > 0L) {
             throw new IOException("the download was cut short");
         }
@@ -275,17 +268,17 @@ public final class Updater {
             throw new IOException("the download was damaged");
         }
 
-        verifyJar(jar, version, mc, sig);
+        verifyJar(jar, ver, mc, sig);
     }
 
-    static void verifyJar(byte[] jar, String version, String mc, byte[] sig) throws IOException {
+    static void verifyJar(byte[] jar, String ver, String mc, byte[] sig) throws IOException {
         if (jar.length > 67108864) {
             throw new IOException("the update is too big");
         }
 
         byte[] actual = Proto.Secure.sha256(jar);
         if (sig != null
-            && signed(mc + CHANNEL, version, actual, sig)) {
+            && signed(mc + CHANNEL, ver, actual, sig)) {
             String meta = null;
             try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(jar))) {
                 ZipEntry e;
@@ -299,8 +292,8 @@ public final class Updater {
 
             if (meta == null
                 || !Pattern.compile("\"id\"\\s*:\\s*\"thephonemod\"").matcher(meta).find()
-                || !Pattern.compile("\"version\"\\s*:\\s*\"" + Pattern.quote(version + "+" + mc) + "\"").matcher(meta).find()) {
-                throw new IOException("the download isn't The Phone Mod " + version);
+                || !Pattern.compile("\"version\"\\s*:\\s*\"" + Pattern.quote(ver + "+" + mc) + "\"").matcher(meta).find()) {
+                throw new IOException("the download isn't The Phone Mod " + ver);
             }
         } else {
             throw new IOException("the update isn't signed");
@@ -412,12 +405,12 @@ public final class Updater {
             String version = modVersion();
             Path match = null;
             Path any = null;
-            int count = 0;
+            int num = 0;
 
-            try (Stream<Path> files = Files.list(mods)) {
-                for (Path p : (Iterable<Path>)files::iterator) {
+            try (Stream<Path> fileList = Files.list(mods)) {
+                for (Path p : (Iterable<Path>)fileList::iterator) {
                     if (isModJar(p, null)) {
-                        count++;
+                        num++;
                         any = p.toAbsolutePath().normalize();
                         if (isModJar(p, version)) {
                             match = any;
@@ -430,7 +423,7 @@ public final class Updater {
                 return match;
             }
 
-            if (count == 1) {
+            if (num == 1) {
                 return any;
             }
         } catch (Exception e) {
@@ -440,7 +433,7 @@ public final class Updater {
         return null;
     }
 
-    private static synchronized void armSwap(Path staged, String version) {
+    private static synchronized void armSwap(Path staged, String ver) {
         if (!swapArmed) {
             Path old = runningJar();
             if (old == null) {
@@ -448,11 +441,11 @@ public final class Updater {
             } else {
                 swapArmed = true;
                 ThePhoneMod.LOG.info("The Phone Mod: the update will replace {} when the game closes", old);
-                Path target = old.resolveSibling(staged.getFileName().toString().replaceFirst("\\.new$", ""));
+                Path dest = old.resolveSibling(staged.getFileName().toString().replaceFirst("\\.new$", ""));
                 String mc = mcVersion();
                 pendingSwap = () -> {
-                    if (stagedValid(staged, version, mc)) {
-                        swap(old, staged, target);
+                    if (stagedValid(staged, ver, mc)) {
+                        swap(old, staged, dest);
                     } else {
                         try {
                             Files.deleteIfExists(staged);
@@ -466,7 +459,6 @@ public final class Updater {
         }
     }
 
-    // Runs once, on window close or JVM exit
     public static void onStopping() {
         Runnable swap;
         synchronized (Updater.class) {
@@ -479,17 +471,17 @@ public final class Updater {
         }
     }
 
-    static void swap(Path old, Path staged, Path target) {
+    static void swap(Path old, Path staged, Path dest) {
         if (!Files.isRegularFile(staged)) {
             return;
         }
 
         try {
             if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
-                swapAfterExit(old, staged, target);
+                swapAfterExit(old, staged, dest);
             } else {
-                Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
-                if (!old.equals(target)) {
+                Files.move(staged, dest, StandardCopyOption.REPLACE_EXISTING);
+                if (!old.equals(dest)) {
                     Files.deleteIfExists(old);
                 }
 
@@ -500,8 +492,6 @@ public final class Updater {
         }
     }
 
-    // Windows locks the jar until the game has exited, so a script swaps it afterwards and restores the old one if that fails.
-    // Paths are passed as env vars to avoid quoting problems.
     private static void swapAfterExit(Path old, Path staged, Path target) throws IOException {
         Path bat = Files.createTempFile("the-phone-mod-update", ".bat");
         Files.writeString(

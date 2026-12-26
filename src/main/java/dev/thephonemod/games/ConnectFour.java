@@ -125,27 +125,27 @@ public final class ConnectFour {
         return best;
     }
 
-    private static int negamax(ConnectFour g, int depth, int alpha, int beta, int player) {
+    private static int negamax(ConnectFour g, int depth, int alpha, int beta, int plr) {
         if (g.winner == 3) {
             return 0;
         }
 
         if (g.winner != 0) {
-            return g.winner == player ? 100000 + depth : -100000 - depth;
+            return g.winner == plr ? 100000 + depth : -100000 - depth;
         }
 
         if (depth == 0) {
-            return g.score(player) - g.score(3 - player);
+            return g.score(plr) - g.score(3 - plr);
         }
 
-        int[] order = new int[]{3, 2, 4, 1, 5, 0, 6};
+        int[] ord = new int[]{3, 2, 4, 1, 5, 0, 6};
         int best = -2147483647;
 
-        for (int col : order) {
+        for (int col : ord) {
             if (g.canDrop(col)) {
                 ConnectFour n = g.copy();
                 n.drop(col);
-                int v = -negamax(n, depth - 1, -beta, -alpha, 3 - player);
+                int v = -negamax(n, depth - 1, -beta, -alpha, 3 - plr);
                 best = Math.max(best, v);
                 alpha = Math.max(alpha, v);
                 if (alpha >= beta) {

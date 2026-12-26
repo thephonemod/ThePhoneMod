@@ -260,16 +260,16 @@ public final class Sound {
     public static Event readEvent(DataInputStream in) throws IOException {
         int ms = in.readInt();
         String id = in.readUTF();
-        String source = in.readUTF();
+        String src = in.readUTF();
         float vol = in.readFloat();
         float pitch = in.readFloat();
         float r = in.readFloat();
         float u = in.readFloat();
         float f = in.readFloat();
         boolean rel = in.readBoolean();
-        if (id.length() <= 120 && source.length() <= 20 && Float.isFinite(vol + pitch + r + u + f)) {
+        if (id.length() <= 120 && src.length() <= 20 && Float.isFinite(vol + pitch + r + u + f)) {
             return new Event(
-                ms, id, source, Math.max(0.0F, Math.min(4.0F, vol)), Math.max(0.1F, Math.min(4.0F, pitch)), clampPos(r), clampPos(u), clampPos(f), rel
+                ms, id, src, Math.max(0.0F, Math.min(4.0F, vol)), Math.max(0.1F, Math.min(4.0F, pitch)), clampPos(r), clampPos(u), clampPos(f), rel
             );
         } else {
             throw new IOException("bad sound event");

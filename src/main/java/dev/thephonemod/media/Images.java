@@ -48,27 +48,6 @@ public final class Images {
         return fromArgb(px, w, h);
     }
 
-    public static int[] cropScaled(NativeImage img, int outW, int outH) {
-        int sw = img.getWidth();
-        int sh = img.getHeight();
-        float target = (float)outW / outH;
-        int cw = sw;
-        int ch = sh;
-        if ((float)sw / sh > target) {
-            cw = Math.max(1, Math.round(sh * target));
-        } else {
-            ch = Math.max(1, Math.round(sw / target));
-        }
-
-        int x0 = (sw - cw) / 2;
-        int y0 = (sh - ch) / 2;
-
-        try (NativeImage small = new NativeImage(outW, outH, false)) {
-            img.resizeSubRectTo(x0, y0, cw, ch, small);
-            return Compat.argbPixels(small);
-        }
-    }
-
     public static BufferedImage fromArgb(int[] px, int w, int h) {
         BufferedImage img = new BufferedImage(w, h, 1);
         img.setRGB(0, 0, w, h, px, 0, w);
@@ -108,16 +87,16 @@ public final class Images {
         return bytes.toByteArray();
     }
 
-    public static BufferedImage decode(byte[] data) throws IOException {
-        return decode(data, 8192, 8192);
+    public static BufferedImage decode(byte[] raw) throws IOException {
+        return decode(raw, 8192, 8192);
     }
 
-    public static BufferedImage decode(byte[] data, int maxW, int maxH) throws IOException {
-        return safeRead(ImageIO.createImageInputStream(new ByteArrayInputStream(data)), "image", maxW, maxH);
+    public static BufferedImage decode(byte[] dat, int maxW, int maxH) throws IOException {
+        return safeRead(ImageIO.createImageInputStream(new ByteArrayInputStream(dat)), "image", maxW, maxH);
     }
 
-    public static BufferedImage decodeVideoFrame(byte[] data) throws IOException {
-        return decode(data, 1280, 1280);
+    public static BufferedImage decodeVideoFrame(byte[] raw) throws IOException {
+        return decode(raw, 1280, 1280);
     }
 
     public static BufferedImage read(Path file) throws IOException {
@@ -132,8 +111,8 @@ public final class Images {
         check(data, 8192, 8192);
     }
 
-    public static void check(byte[] data, int maxW, int maxH) throws IOException {
-        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+    public static void check(byte[] raw, int maxW, int maxH) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(raw))) {
             readerFor(in, "image", maxW, maxH).dispose();
         }
     }
@@ -194,12 +173,12 @@ public final class Images {
         private final boolean smooth;
         private final boolean alpha;
 
-        public LiveTexture(String path) {
-            this(path, false);
+        public LiveTexture(String pth) {
+            this(pth, false);
         }
 
-        public LiveTexture(String path, boolean smooth) {
-            this(path, smooth, false);
+        public LiveTexture(String where, boolean smooth) {
+            this(where, smooth, false);
         }
 
         public LiveTexture(String path, boolean smooth, boolean alpha) {

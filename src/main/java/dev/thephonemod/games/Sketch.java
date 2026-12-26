@@ -202,7 +202,6 @@ public final class Sketch {
     private static final List<Integer> redoActions = new ArrayList<>();
     private static boolean actionOpen;
     private static boolean actionCounted;
-    public static List<byte[]> debugSent;
     public static final List<Guess> guesses = new ArrayList<>();
     public static boolean gameOver;
     private static boolean ended;
@@ -290,8 +289,8 @@ public final class Sketch {
 
     public static UUID drawer() {
         if (started && !players.isEmpty()) {
-            List<UUID> order = new ArrayList<>(players.keySet());
-            return order.get(round % order.size());
+            List<UUID> ord = new ArrayList<>(players.keySet());
+            return ord.get(round % ord.size());
         } else {
             return null;
         }
@@ -367,8 +366,8 @@ public final class Sketch {
         }
     }
 
-    public static void guess(String text) {
-        String t = text.strip();
+    public static void guess(String txt) {
+        String t = txt.strip();
         if (!t.isEmpty() && started && !gameOver && revealText == null && !Compat.myId().equals(drawer())) {
             if (t.length() > 32) {
                 t = t.substring(0, 32);
@@ -379,9 +378,9 @@ public final class Sketch {
         }
     }
 
-    private static void addGuess(UUID from, String name, String text) {
-        float c = closeness(text, word());
-        guesses.add(new Guess(from, name, text, c, System.currentTimeMillis()));
+    private static void addGuess(UUID from, String name, String txt) {
+        float c = closeness(txt, word());
+        guesses.add(new Guess(from, name, txt, c, System.currentTimeMillis()));
         if (Compat.myId().equals(drawer()) && c >= 1.0F) {
             Set<UUID> got = new HashSet<>();
 
@@ -413,10 +412,10 @@ public final class Sketch {
         }
     }
 
-    public static void shape(int kind, int color, int width, int[] points, int seed) {
+    public static void shape(int kind, int clr, int wid, int[] points, int seed) {
         if (drawing() && points.length >= 2 && kind != 0) {
             int n = Math.min(points.length / 2, 512);
-            piece(Proto.w().i(5).i(kind).i(color).i(width).i(seed).i(n).b(pointBytes(points, n)));
+            piece(Proto.w().i(5).i(kind).i(clr).i(wid).i(seed).i(n).b(pointBytes(points, n)));
         }
     }
 
@@ -446,14 +445,11 @@ public final class Sketch {
     }
 
     private static void emit(Proto.Writer w) {
-        byte[] data = w.done();
-        send(data);
-        if (debugSent != null) {
-            debugSent.add(data);
-        }
+        byte[] dat = w.done();
+        send(dat);
 
         try {
-            Proto.Reader d = new Proto.Frame((byte)0, data).reader();
+            Proto.Reader d = new Proto.Frame((byte)0, dat).reader();
             applyDraw(d.i(), d);
         } catch (IOException e) {
             ThePhoneMod.LOG.warn("The Phone Mod: sketch message didn't read back", e);
@@ -493,18 +489,18 @@ public final class Sketch {
         }
     }
 
-    private static boolean applyDraw(int type, Proto.Reader d) throws IOException {
-        switch (type) {
+    private static boolean applyDraw(int typ, Proto.Reader d) throws IOException {
+        switch (typ) {
             case 1: {
                 int color = 0xFF000000 | d.i() & 16777215;
-                int width = Math.max(1, Math.min(40, d.i()));
+                int w = Math.max(1, Math.min(40, d.i()));
                 int n = d.i();
                 byte[] b = d.b();
                 if (n < 1 || n > 512 || b.length != n * 2) {
                     return true;
                 }
 
-                add(new Stroke(0, color, width, unpack(b), 0));
+                add(new Stroke(0, color, w, unpack(b), 0));
                 break;
             }
             case 2:
@@ -519,8 +515,8 @@ public final class Sketch {
             }
             case 5: {
                 int kind = d.i();
-                int color = 0xFF000000 | d.i() & 16777215;
-                int width = Math.max(1, Math.min(40, d.i()));
+                int clr = 0xFF000000 | d.i() & 16777215;
+                int wid = Math.max(1, Math.min(40, d.i()));
                 int seed = d.i();
                 int n = d.i();
                 byte[] b = d.b();
@@ -528,7 +524,7 @@ public final class Sketch {
                     return true;
                 }
 
-                add(new Stroke(kind, color, width, unpack(b), seed));
+                add(new Stroke(kind, clr, wid, unpack(b), seed));
                 break;
             }
             case 6: {
@@ -593,11 +589,11 @@ public final class Sketch {
         return p;
     }
 
-    public static int[] render(List<Stroke> list, int n) {
+    public static int[] render(List<Stroke> lst, int n) {
         int[] px = new int[n * n];
         Arrays.fill(px, -1);
 
-        for (Stroke s : list) {
+        for (Stroke s : lst) {
             paint(px, n, s);
         }
 
@@ -684,50 +680,50 @@ public final class Sketch {
         }
     }
 
-    private static void disc(int[] px, int n, float x, float y, float r, int color) {
+    private static void disc(int[] px, int n, float x, float y, float r, int clr) {
         for (int yy = (int)Math.floor(y - r); yy <= (int)Math.ceil(y + r); yy++) {
             for (int xx = (int)Math.floor(x - r); xx <= (int)Math.ceil(x + r); xx++) {
                 if (xx >= 0 && yy >= 0 && xx < n && yy < n) {
                     float dx = xx + 0.5F - x;
                     float dy = yy + 0.5F - y;
                     if (dx * dx + dy * dy <= r * r) {
-                        px[yy * n + xx] = color;
+                        px[yy * n + xx] = clr;
                     }
                 }
             }
         }
     }
 
-    private static void flood(int[] px, int n, int x, int y, int color) {
+    private static void flood(int[] px, int n, int x, int y, int clr) {
         int target = px[y * n + x];
-        if (target != color) {
+        if (target != clr) {
             int[] queue = new int[n * n];
             int head = 0;
             int tail = 0;
             queue[tail++] = y * n + x;
-            px[y * n + x] = color;
+            px[y * n + x] = clr;
 
             while (head < tail) {
                 int i = queue[head++];
                 int cx = i % n;
                 int cy = i / n;
                 if (cx > 0 && px[i - 1] == target) {
-                    px[i - 1] = color;
+                    px[i - 1] = clr;
                     queue[tail++] = i - 1;
                 }
 
                 if (cx < n - 1 && px[i + 1] == target) {
-                    px[i + 1] = color;
+                    px[i + 1] = clr;
                     queue[tail++] = i + 1;
                 }
 
                 if (cy > 0 && px[i - n] == target) {
-                    px[i - n] = color;
+                    px[i - n] = clr;
                     queue[tail++] = i - n;
                 }
 
                 if (cy < n - 1 && px[i + n] == target) {
-                    px[i + n] = color;
+                    px[i + n] = clr;
                     queue[tail++] = i + n;
                 }
             }
@@ -899,14 +895,14 @@ public final class Sketch {
                     return;
                 }
 
-                Map<UUID, String> order = new LinkedHashMap<>();
+                Map<UUID, String> ord = new LinkedHashMap<>();
 
                 for (int n = r.i(); n > 0; n--) {
-                    order.put(r.u(), r.s());
+                    ord.put(r.u(), r.s());
                 }
 
                 players.clear();
-                players.putAll(order);
+                players.putAll(ord);
                 wins.clear();
 
                 for (UUID u : players.keySet()) {
@@ -938,7 +934,7 @@ public final class Sketch {
             }
             case 98: {
                 long id = r.l();
-                String reason = r.s();
+                String why = r.s();
                 invites.removeIf(i -> i.room() == id);
                 if (id != room) {
                     return;
@@ -947,8 +943,8 @@ public final class Sketch {
                 if (started && !gameOver) {
                     gameOver = true;
                 } else if (!started) {
-                    if (!reason.isEmpty()) {
-                        ThePhoneMod.ui().toast(reason);
+                    if (!why.isEmpty()) {
+                        ThePhoneMod.ui().toast(why);
                     }
 
                     reset();
@@ -957,17 +953,17 @@ public final class Sketch {
         }
     }
 
-    private static void onData(UUID from, byte[] data) throws IOException {
+    private static void onData(UUID from, byte[] dat) throws IOException {
         if (started && players.containsKey(from)) {
-            Proto.Reader d = new Proto.Frame((byte)0, data).reader();
-            int type = d.i();
-            switch (type) {
+            Proto.Reader d = new Proto.Frame((byte)0, dat).reader();
+            int typ = d.i();
+            switch (typ) {
                 case 1:
                 case 5:
                 case 6:
                 case 7:
                     if (from.equals(drawer()) && revealText == null) {
-                        applyDraw(type, d);
+                        applyDraw(typ, d);
                     }
                     break;
                 case 2:
@@ -986,17 +982,9 @@ public final class Sketch {
                     break;
                 case 4:
                     if (from.equals(drawer())) {
-                        applyDraw(type, d);
+                        applyDraw(typ, d);
                     }
             }
-        }
-    }
-
-    public static void debugReceive(UUID from, byte[] data) {
-        try {
-            onData(from, data);
-        } catch (IOException e) {
-            ThePhoneMod.LOG.warn("The Phone Mod: sketch debugReceive", e);
         }
     }
 
@@ -1006,36 +994,6 @@ public final class Sketch {
         }
 
         invites.clear();
-    }
-
-    public static void debugStart(long s, Map<UUID, String> order) {
-        room = 42L;
-        host = order.keySet().iterator().next();
-        players.clear();
-        players.putAll(order);
-        wins.clear();
-
-        for (UUID u : players.keySet()) {
-            wins.put(u, 0);
-        }
-
-        seed = s;
-        round = 0;
-        rounds = 3;
-        roundStart = System.currentTimeMillis();
-        revealText = null;
-        clearDrawing();
-        guesses.clear();
-        gameOver = false;
-        started = true;
-    }
-
-    public static void debugGuess(UUID from, String name, String text) {
-        addGuess(from, name, text);
-    }
-
-    public static void debugFinish() {
-        finishRound();
     }
 
     public record Guess(UUID from, String name, String text, float closeness, long at) {

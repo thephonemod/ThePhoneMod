@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// Priority: has to run before mods that cancel hand rendering, e.g. Punchy
 @Mixin(value = FirstPersonHandsAndItemsRenderer.class, priority = 500)
 abstract class HandPhoneRenderMixin {
     @Shadow

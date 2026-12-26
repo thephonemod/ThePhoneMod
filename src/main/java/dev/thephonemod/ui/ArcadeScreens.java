@@ -9,7 +9,6 @@ import dev.thephonemod.games.Chess;
 import dev.thephonemod.games.ChessOnline;
 import dev.thephonemod.games.Digger;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -196,8 +195,8 @@ abstract class ArcadeScreens extends ToolScreens {
     void drawChessMenu(Gfx g) {
         this.loadChess();
         int top = this.header(g, "Chess", true);
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        int btm = this.sy + this.sh - 10;
+        g.scissor(this.sx, top, this.sx + this.sw, btm);
         int firstHit = this.hits.size();
         int y = top + 6 - this.scroll;
         if (this.chess != null && this.chessMode == ChessMode.BOT && this.chess.result() == Chess.Result.PLAYING && this.chessEnded == null) {
@@ -309,8 +308,8 @@ abstract class ArcadeScreens extends ToolScreens {
         y += 10;
         g.endScissor();
         int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.scroll = Math.min(this.scroll, Math.max(0, content - (btm - top)));
+        this.clipHits(firstHit, top, btm);
     }
 
     void drawChessPlay(Gfx g) {
@@ -320,12 +319,12 @@ abstract class ArcadeScreens extends ToolScreens {
         } else {
             this.tickBot(c);
 
-            String title = switch (this.chessMode) {
+            String ttl = switch (this.chessMode) {
                 case BOT -> "vs Bot (" + this.chessLevel.label + ")";
                 case LOCAL -> "Pass and play";
                 case ONLINE -> "vs " + ChessOnline.opponentName;
             };
-            int top = this.header(g, title, true);
+            int top = this.header(g, ttl, true);
             int cell = Math.min((this.sw - 6) / 8, (this.sh - 120) / 8);
             int bs = cell * 8;
             int bx = this.sx + (this.sw - bs) / 2;
@@ -356,20 +355,20 @@ abstract class ArcadeScreens extends ToolScreens {
                 int x = bx + col * cell;
                 int y = by + row * cell;
                 boolean light = (f + r) % 2 == 1;
-                int color = light ? 0xFFEBD9B4 : 0xFFB07D4E;
+                int clr = light ? 0xFFEBD9B4 : 0xFFB07D4E;
                 if (c.last != null && (c.last.from() == i || c.last.to() == i)) {
-                    color = lerpColor(color, 0xFFD6D25A, 0.45F);
+                    clr = lerpColor(clr, 0xFFD6D25A, 0.45F);
                 }
 
                 if (i == this.chessPick) {
-                    color = lerpColor(color, 0xFF6FA8DC, 0.55F);
+                    clr = lerpColor(clr, 0xFF6FA8DC, 0.55F);
                 }
 
                 if (i == check) {
-                    color = lerpColor(color, 0xFFE0352B, 0.6F);
+                    clr = lerpColor(clr, 0xFFE0352B, 0.6F);
                 }
 
-                g.fill(x, y, x + cell, y + cell, color);
+                g.fill(x, y, x + cell, y + cell, clr);
                 int px = Math.max(1, cell / 12);
                 this.piece(g, c.board[i], x + (cell - 10 * px) / 2, y + (cell - 10 * px) / 2, px);
                 for (Chess.Move m : targets) {
@@ -396,15 +395,15 @@ abstract class ArcadeScreens extends ToolScreens {
                 this.hit(x, y, x + cell, y + cell, () -> this.chessTap(sq));
             }
 
-            String status = this.chessStatus(c);
+            String stat = this.chessStatus(c);
             int sy2 = by + bs + 14;
             this.centeredScaled(
                 g,
-                this.ellipsize(status, (int)((this.sw - 8) / 0.8F)),
+                this.ellipsize(stat, (int)((this.sw - 8) / 0.8F)),
                 this.sx + this.sw / 2,
                 sy2,
                 0.8F,
-                !status.contains("win") && (!status.startsWith("You") || !status.contains("won")) ? -1 : 0xFF34C759
+                !stat.contains("win") && (!stat.startsWith("You") || !stat.contains("won")) ? -1 : 0xFF34C759
             );
             boolean over = c.result() != Chess.Result.PLAYING
                 || this.localEnded() != null
@@ -582,10 +581,10 @@ abstract class ArcadeScreens extends ToolScreens {
                     copy.play(m);
                 }
 
-                Chess.Level level = this.chessLevel;
+                Chess.Level lvl = this.chessLevel;
                 long minDone = System.currentTimeMillis() + 350L;
                 this.botThinking = CompletableFuture.supplyAsync(() -> {
-                    Chess.Move m = copy.botMove(level, new Random());
+                    Chess.Move m = copy.botMove(lvl, new Random());
                     long wait = minDone - System.currentTimeMillis();
                     if (wait > 0L) {
                         try {
@@ -680,14 +679,14 @@ abstract class ArcadeScreens extends ToolScreens {
             ? "GEM RUSH x" + Digger.frenzyMult() + " · " + (Digger.frenzyUntil - now) / 1000L + "s"
             : Digger.format(Digger.rate()) + " per second";
         this.centeredScaled(g, rate, this.sx + this.sw / 2, top + 6 + Math.round(8.0F * gs), 0.7F, Digger.frenzy() ? 0xFFFF9F0A : 0xFF9A9AA4);
-        int size = Math.min(64, this.sw - 60);
-        int ox = this.sx + (this.sw - size) / 2;
+        int sz = Math.min(64, this.sw - 60);
+        int ox = this.sx + (this.sw - sz) / 2;
         int oy = top + 26;
         float squash = now - this.diggerPressed < 90L ? 0.92F : 1.0F;
-        int px = size / 16;
-        float cx = ox + size / 2.0F;
-        float cy = oy + size / 2.0F;
-        g.push(cx - size / 2.0F * squash, cy - size / 2.0F * squash, squash);
+        int px = sz / 16;
+        float cx = ox + sz / 2.0F;
+        float cy = oy + sz / 2.0F;
+        g.push(cx - sz / 2.0F * squash, cy - sz / 2.0F * squash, squash);
         sprite(g, ORE, 0, 0, px, false, cxx -> {
             return switch (cxx) {
                 case 100 -> 0xFF6A6A70;
@@ -697,10 +696,10 @@ abstract class ArcadeScreens extends ToolScreens {
             };
         });
         g.pop();
-        this.hit(ox, oy, ox + size, oy + size, () -> this.diggerTap(cx, cy));
+        this.hit(ox, oy, ox + sz, oy + sz, () -> this.diggerTap(cx, cy));
         if (Digger.luckyUntil != 0L) {
             int lx = this.sx + 6 + Math.round(Digger.luckyX * (this.sw - 24));
-            int ly = oy - 6 + Math.round(Digger.luckyY * (size + 4));
+            int ly = oy - 6 + Math.round(Digger.luckyY * (sz + 4));
             float bob = (float)Math.sin(now / 150.0) * 1.5F;
             if (now / 120L % 4L != 0L) {
                 circle(g, lx + 8, Math.round(ly + 8 + bob), 9, 872407142);
@@ -724,7 +723,7 @@ abstract class ArcadeScreens extends ToolScreens {
             this.centeredScaled(g, f.text(), Math.round(f.x()), Math.round(f.y() - t * 20.0F), 0.75F, alpha << 24 | 8255999);
         }
 
-        int ty = oy + size + 6;
+        int ty = oy + sz + 6;
         String[] tabs = new String[]{"Miners", "Pickaxes", Digger.relicsToGain() > 0L ? "Relics •" : "Relics"};
         int tw = (this.sw - 12) / 3;
         roundRect(g, this.sx + 5, ty, this.sw - 10, 13, 6, 0xFF202027);
@@ -746,9 +745,9 @@ abstract class ArcadeScreens extends ToolScreens {
         }
 
         int listTop = ty + 16;
-        int bottom = this.sy + this.sh - 10;
-        g.scissor(this.sx, listTop, this.sx + this.sw, bottom);
-        int firstHit = this.hits.size();
+        int yEnd = this.sy + this.sh - 10;
+        g.scissor(this.sx, listTop, this.sx + this.sw, yEnd);
+        int fh = this.hits.size();
         int y = listTop - this.scroll;
         if (this.diggerTab == 0) {
             for (int i = 0; i < Digger.MINERS.length; i++) {
@@ -821,20 +820,14 @@ abstract class ArcadeScreens extends ToolScreens {
         }
 
         g.endScissor();
-        int content = y + this.scroll - listTop;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - listTop)));
-        this.clipHits(firstHit, listTop, bottom);
+        int stuff = y + this.scroll - listTop;
+        this.scroll = Math.min(this.scroll, Math.max(0, stuff - (yEnd - listTop)));
+        this.clipHits(fh, listTop, yEnd);
     }
 
-    private void fitText(Gfx g, String text, int x, int y, int maxW, float scale, int color) {
+    private void fitText(Gfx g, String text, int x, int y, int maxW, float scale, int col) {
         float sc = Math.max(0.5F, Math.min(scale, (float)maxW / Math.max(1, this.font().width(text))));
-        g.textScaled(this.ellipsize(text, (int)(maxW / sc)), x, y + Math.round((scale - sc) * 4.0F), sc, color);
-    }
-
-    public void debugDiggerTab(int tab) {
-        this.diggerTab = tab;
-        this.confirmDescend = false;
-        this.scroll = 0;
+        g.textScaled(this.ellipsize(text, (int)(maxW / sc)), x, y + Math.round((scale - sc) * 4.0F), sc, col);
     }
 
     private int drawRelics(Gfx g, int y) {
@@ -947,8 +940,8 @@ abstract class ArcadeScreens extends ToolScreens {
 
     void drawHopMenu(Gfx g) {
         int top = this.header(g, "Beat Hop", true);
-        int bottom = this.sy + this.sh - 26;
-        g.scissor(this.sx, top, this.sx + this.sw, bottom);
+        int btm = this.sy + this.sh - 26;
+        g.scissor(this.sx, top, this.sx + this.sw, btm);
         int firstHit = this.hits.size();
         int y = top + 4 - this.scroll;
         List<BeatHop.Level> levels = BeatHop.LEVELS;
@@ -976,8 +969,8 @@ abstract class ArcadeScreens extends ToolScreens {
 
         g.endScissor();
         int content = y + this.scroll - top;
-        this.scroll = Math.min(this.scroll, Math.max(0, content - (bottom - top)));
-        this.clipHits(firstHit, top, bottom);
+        this.scroll = Math.min(this.scroll, Math.max(0, content - (btm - top)));
+        this.clipHits(firstHit, top, btm);
         this.button(
             g,
             this.sx + 5,
@@ -995,9 +988,9 @@ abstract class ArcadeScreens extends ToolScreens {
         return new int[]{0xFF7EE0FF, 0xFF7CFC9A, -8090, 0xFFFFA94D, 0xFFFF6B6B, 0xFFE05BFF, 0xFFB388FF, 0xFFFF3B6B}[i];
     }
 
-    private void startHop(int level) {
-        this.hopLevel = level;
-        this.hop = new BeatHop(BeatHop.LEVELS.get(level), this.hopPractice);
+    private void startHop(int lvl) {
+        this.hopLevel = lvl;
+        this.hop = new BeatHop(BeatHop.LEVELS.get(lvl), this.hopPractice);
         this.hopAttempt = 1;
         this.hopLast = System.nanoTime();
         this.hopAcc = 0.0F;
@@ -1220,11 +1213,11 @@ abstract class ArcadeScreens extends ToolScreens {
         }
     }
 
-    private void triangle(Gfx g, int x, int y, int size, boolean up, int fill, int edge) {
-        for (int r = 0; r < size; r++) {
-            float t = up ? (float)(r + 1) / size : (float)(size - r) / size;
-            int half = Math.max(0, Math.round(t * size / 2.0F));
-            int cx = x + size / 2;
+    private void triangle(Gfx g, int x, int y, int sz, boolean up, int fill, int edge) {
+        for (int r = 0; r < sz; r++) {
+            float t = up ? (float)(r + 1) / sz : (float)(sz - r) / sz;
+            int half = Math.max(0, Math.round(t * sz / 2.0F));
+            int cx = x + sz / 2;
             g.fill(cx - half, y + r, cx + half, y + r + 1, edge);
             if (half > 1) {
                 g.fill(cx - half + 1, y + r, cx + half - 1, y + r + 1, fill);
@@ -1232,9 +1225,9 @@ abstract class ArcadeScreens extends ToolScreens {
         }
     }
 
-    private void cube(Gfx g, float cx, float cy, int size, float deg, int fill, int inner) {
+    private void cube(Gfx g, float cx, float cy, int sz, float deg, int fill, int inner) {
         double a = Math.toRadians(deg);
-        float h = size / 2.0F;
+        float h = sz / 2.0F;
         float[][] pts = new float[4][2];
 
         for (int i = 0; i < 4; i++) {
@@ -1256,7 +1249,7 @@ abstract class ArcadeScreens extends ToolScreens {
         fillPoly(g, in, inner);
     }
 
-    private static void fillPoly(Gfx g, float[][] p, int color) {
+    private static void fillPoly(Gfx g, float[][] p, int clr) {
         float minY = Float.MAX_VALUE;
         float maxY = -Float.MAX_VALUE;
 
@@ -1281,18 +1274,9 @@ abstract class ArcadeScreens extends ToolScreens {
             }
 
             if (hi > lo) {
-                g.fill(Math.round(lo), y, Math.round(hi), y + 1, color);
+                g.fill(Math.round(lo), y, Math.round(hi), y + 1, clr);
             }
         }
-    }
-
-    public void debugHop(int level, boolean practice) {
-        this.hopPractice = practice;
-        this.startHop(level);
-    }
-
-    public BeatHop debugHopGame() {
-        return this.hop;
     }
 
     @Override
@@ -1305,43 +1289,6 @@ abstract class ArcadeScreens extends ToolScreens {
         if (from == PhoneUiBase.App.DIGGER) {
             Digger.save();
         }
-    }
-
-    public Chess debugChess() {
-        return this.board();
-    }
-
-    public void debugChessBot(String level, boolean white) {
-        this.chessLevel = Chess.Level.valueOf(level);
-        this.menuColour = white ? 0 : 1;
-        this.newBotGame();
-    }
-
-    public void debugChessTap(int sq) {
-        this.chessTap(sq);
-    }
-
-    public void debugChessResign() {
-        this.chessEnded = "You resigned";
-    }
-
-    public String debugChessStatus() {
-        Chess c = this.board();
-        return c == null ? null : this.chessStatus(c);
-    }
-
-    public boolean debugChessOver() {
-        Chess c = this.board();
-        return c != null
-            && (
-                c.result() != Chess.Result.PLAYING
-                    || this.localEnded() != null
-                    || this.chessMode == ChessMode.ONLINE && ChessOnline.endedBy != null
-            );
-    }
-
-    public boolean debugBotThinking() {
-        return this.botThinking != null;
     }
 
     enum ChessMode {
